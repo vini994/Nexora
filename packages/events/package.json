@@ -1,0 +1,22 @@
+{
+  "name": "@nexora/events",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\""
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.0.12",
+    "@nexora/common": "workspace:*",
+    "@nexora/config": "workspace:*",
+    "@nexora/contracts": "workspace:*",
+    "@nexora/database": "workspace:*",
+    "@nexora/observability": "workspace:*",
+    "@opentelemetry/api": "^1.10.0",
+    "kafkajs": "^2.2.4"
+  }
+}

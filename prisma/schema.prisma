@@ -1,0 +1,1068 @@
+// Nexora Prisma Schema — Phase 2 (Auth, Users, Tenants, Memberships, RBAC, Audit)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  DISABLED
+}
+
+enum MembershipStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+  REMOVED
+}
+
+enum RoleCode {
+  OWNER
+  ADMIN
+  MANAGER
+  MEMBER
+  VIEWER
+}
+
+/// Infrastructure-level key/value metadata for schema bootstrap and operational state.
+model SystemMetadata {
+  key       String   @id @db.VarChar(128)
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("system_metadata")
+}
+
+model Tenant {
+  id        String       @id @default(uuid()) @db.Uuid
+  name      String       @db.VarChar(120)
+  slug      String       @unique @db.VarChar(80)
+  status    TenantStatus @default(ACTIVE)
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  memberships Membership[]
+  auditLogs   AuditLog[]
+  projects    Project[]
+  tasks       Task[]
+  comments    Comment[]
+  activities  Activity[]
+  outboxEvents OutboxEvent[]
+  documents   Document[]
+  documentChunks DocumentChunk[]
+  meetings    Meeting[]
+  decisions   Decision[]
+  transcripts Transcript[]
+  transcriptSegments TranscriptSegment[]
+  meetingDecisions MeetingDecision[]
+  meetingActionItems MeetingActionItem[]
+  meetingRisks MeetingRisk[]
+  integrations Integration[]
+  aiUsageRecords AiUsageRecord[]
+  aiBudget       TenantAiBudget?
+  riskAnalyses   ProjectRiskAnalysis[]
+  agentRuns      AgentRun[]
+  agentActions   AgentAction[]
+  agentApprovals AgentApproval[]
+  notifications  Notification[]
+  notificationPreferences NotificationPreference[]
+  automationRules         AutomationRule[]
+  notificationDeliveries  NotificationDelivery[]
+
+  @@map("tenants")
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique @db.VarChar(255)
+  passwordHash String     @map("password_hash") @db.Text
+  name         String     @db.VarChar(120)
+  avatarUrl    String?    @map("avatar_url") @db.VarChar(512)
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  memberships    Membership[]
+  auditLogs      AuditLog[]
+  ownedProjects  Project[]       @relation("ProjectOwner")
+  createdProjects Project[]      @relation("ProjectCreator")
+  projectMembers ProjectMember[]
+  assignedTasks  Task[]          @relation("TaskAssignee")
+  createdTasks   Task[]          @relation("TaskCreator")
+  comments       Comment[]
+  uploadedDocuments Document[]   @relation("DocumentUploader")
+  createdMeetings Meeting[]      @relation("MeetingCreator")
+  createdDecisions Decision[]    @relation("DecisionCreator")
+  actionItems    MeetingActionItem[] @relation("ActionItemOwner")
+  aiUsageRecords AiUsageRecord[]
+  agentRuns      AgentRun[]
+  approvedActions AgentAction[]  @relation("ActionApprover")
+  approvedApprovals AgentApproval[] @relation("ApprovalApprover")
+  notifications  Notification[]
+  notificationPreferences NotificationPreference[]
+  createdAutomationRules  AutomationRule[] @relation("RuleCreator")
+
+  @@map("users")
+}
+
+model Membership {
+  id        String           @id @default(uuid()) @db.Uuid
+  tenantId  String           @map("tenant_id") @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  role      RoleCode         @default(MEMBER)
+  status    MembershipStatus @default(ACTIVE)
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  @@index([userId, status])
+  @@index([tenantId, status])
+  @@map("memberships")
+}
+
+model Role {
+  code        RoleCode @id
+  name        String   @db.VarChar(64)
+  description String   @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  code        String   @id @db.VarChar(100)
+  description String   @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleCode       RoleCode @map("role_code")
+  permissionCode String   @map("permission_code") @db.VarChar(100)
+
+  role       Role       @relation(fields: [roleCode], references: [code], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionCode], references: [code], onDelete: Cascade)
+
+  @@id([roleCode, permissionCode])
+  @@map("role_permissions")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String?  @map("tenant_id") @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String   @db.VarChar(120)
+  targetType  String?  @map("target_type") @db.VarChar(80)
+  targetId    String?  @map("target_id") @db.VarChar(120)
+  metadata    Json?
+  requestId   String?  @map("request_id") @db.VarChar(128)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  tenant    Tenant? @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  actorUser User?   @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("audit_logs")
+}
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  ARCHIVED
+}
+
+enum ProjectRole {
+  OWNER
+  EDITOR
+  COMMENTER
+  VIEWER
+}
+
+enum TaskStatus {
+  BACKLOG
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  IN_REVIEW
+  DONE
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum DependencyType {
+  BLOCKS
+  BLOCKED_BY
+  RELATED_TO
+  DUPLICATES
+}
+
+model Project {
+  id          String        @id @default(uuid()) @db.Uuid
+  tenantId    String        @map("tenant_id") @db.Uuid
+  name        String        @db.VarChar(160)
+  slug        String        @db.VarChar(100)
+  description String?       @db.Text
+  status      ProjectStatus @default(PLANNING)
+  ownerId     String        @map("owner_id") @db.Uuid
+  createdBy   String        @map("created_by") @db.Uuid
+  version     Int           @default(1)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  deletedAt   DateTime?     @map("deleted_at")
+
+  tenant  Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  owner   User            @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  creator User            @relation("ProjectCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  members ProjectMember[]
+  tasks   Task[]
+  documents Document[]
+  meetings  Meeting[]
+  decisions Decision[]
+  riskAnalyses ProjectRiskAnalysis[]
+  agentRuns    AgentRun[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, updatedAt])
+  @@map("projects")
+}
+
+model ProjectMember {
+  id        String      @id @default(uuid()) @db.Uuid
+  projectId String      @map("project_id") @db.Uuid
+  userId    String      @map("user_id") @db.Uuid
+  role      ProjectRole @default(VIEWER)
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([userId])
+  @@map("project_members")
+}
+
+model Task {
+  id             String       @id @default(uuid()) @db.Uuid
+  tenantId       String       @map("tenant_id") @db.Uuid
+  projectId      String       @map("project_id") @db.Uuid
+  parentTaskId   String?      @map("parent_task_id") @db.Uuid
+  title          String       @db.VarChar(255)
+  description    String?      @db.Text
+  status         TaskStatus   @default(BACKLOG)
+  priority       TaskPriority @default(MEDIUM)
+  assigneeId     String?      @map("assignee_id") @db.Uuid
+  createdBy      String       @map("created_by") @db.Uuid
+  startDate      DateTime?    @map("start_date")
+  dueDate        DateTime?    @map("due_date")
+  estimatedHours Float?       @map("estimated_hours")
+  actualHours    Float?       @map("actual_hours")
+  version        Int          @default(1)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  deletedAt      DateTime?    @map("deleted_at")
+
+  tenant               Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project              Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parentTask           Task?            @relation("TaskSubtasks", fields: [parentTaskId], references: [id], onDelete: SetNull)
+  subtasks             Task[]           @relation("TaskSubtasks")
+  assignee             User?            @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  creator              User             @relation("TaskCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  outgoingDependencies TaskDependency[]   @relation("DependencySource")
+  incomingDependencies TaskDependency[]   @relation("DependencyTarget")
+  actionItem           MeetingActionItem? @relation("ActionItemTask")
+
+  @@index([tenantId, projectId, status])
+  @@index([tenantId, assigneeId, status])
+  @@index([tenantId, dueDate])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, updatedAt])
+  @@index([parentTaskId])
+  @@map("tasks")
+}
+
+model TaskDependency {
+  id             String         @id @default(uuid()) @db.Uuid
+  tenantId       String         @map("tenant_id") @db.Uuid
+  sourceTaskId   String         @map("source_task_id") @db.Uuid
+  targetTaskId   String         @map("target_task_id") @db.Uuid
+  dependencyType DependencyType @map("dependency_type")
+  createdBy      String         @map("created_by") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at")
+
+  sourceTask Task @relation("DependencySource", fields: [sourceTaskId], references: [id], onDelete: Cascade)
+  targetTask Task @relation("DependencyTarget", fields: [targetTaskId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceTaskId, targetTaskId, dependencyType])
+  @@index([tenantId, sourceTaskId])
+  @@index([tenantId, targetTaskId])
+  @@map("task_dependencies")
+}
+
+enum CommentEntityType {
+  TASK
+  PROJECT
+  MEETING
+  DOCUMENT
+}
+
+enum ActivityActorType {
+  USER
+  AGENT
+  SYSTEM
+  INTEGRATION
+}
+
+model Comment {
+  id         String            @id @default(uuid()) @db.Uuid
+  tenantId   String            @map("tenant_id") @db.Uuid
+  authorId   String            @map("author_id") @db.Uuid
+  entityType CommentEntityType @map("entity_type")
+  entityId   String            @map("entity_id") @db.Uuid
+  content    String            @db.Text
+  version    Int               @default(1)
+  createdAt  DateTime          @default(now()) @map("created_at")
+  updatedAt  DateTime          @updatedAt @map("updated_at")
+  deletedAt  DateTime?         @map("deleted_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  author User   @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, entityType, entityId, createdAt])
+  @@index([tenantId, authorId, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("comments")
+}
+
+model Activity {
+  id         String            @id @default(uuid()) @db.Uuid
+  tenantId   String            @map("tenant_id") @db.Uuid
+  actorType  ActivityActorType @default(USER) @map("actor_type")
+  actorId    String            @map("actor_id") @db.Uuid
+  action     String            @db.VarChar(120)
+  entityType String            @map("entity_type") @db.VarChar(64)
+  entityId   String            @map("entity_id") @db.Uuid
+  metadata   Json?             @db.JsonB
+  createdAt  DateTime          @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, entityType, entityId, createdAt])
+  @@index([tenantId, actorType, actorId, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("activities")
+}
+
+model OutboxEvent {
+  id            String    @id @default(uuid()) @db.Uuid
+  eventId       String    @unique @map("event_id") @db.VarChar(64)
+  tenantId      String    @map("tenant_id") @db.Uuid
+  eventType     String    @map("event_type") @db.VarChar(128)
+  version       Int       @default(1)
+  aggregateType String    @map("aggregate_type") @db.VarChar(64)
+  aggregateId   String    @map("aggregate_id") @db.VarChar(64)
+  payload       Json      @db.JsonB
+  occurredAt    DateTime  @map("occurred_at")
+  correlationId String?   @map("correlation_id") @db.VarChar(64)
+  causationId   String?   @map("causation_id") @db.VarChar(64)
+  createdAt     DateTime  @default(now()) @map("created_at")
+  publishedAt   DateTime? @map("published_at")
+  retryCount    Int       @default(0) @map("retry_count")
+  lastError     String?   @map("last_error") @db.Text
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([publishedAt, createdAt])
+  @@index([tenantId, createdAt])
+  @@index([aggregateType, aggregateId])
+  @@map("outbox_events")
+}
+
+model ProcessedEvent {
+  id            String   @id @default(uuid()) @db.Uuid
+  eventId       String   @map("event_id") @db.VarChar(64)
+  consumerGroup String   @map("consumer_group") @db.VarChar(128)
+  tenantId      String?  @map("tenant_id") @db.Uuid
+  processedAt   DateTime @default(now()) @map("processed_at")
+
+  @@unique([eventId, consumerGroup])
+  @@index([tenantId, processedAt])
+  @@map("processed_events")
+}
+
+model DeadLetterEvent {
+  id            String   @id @default(uuid()) @db.Uuid
+  eventId       String   @map("event_id") @db.VarChar(64)
+  topic         String   @db.VarChar(128)
+  consumerGroup String   @map("consumer_group") @db.VarChar(128)
+  tenantId      String?  @map("tenant_id") @db.Uuid
+  payload       Json     @db.JsonB
+  errorMessage  String   @map("error_message") @db.Text
+  errorStack    String?  @map("error_stack") @db.Text
+  retryCount    Int      @default(0) @map("retry_count")
+  failedAt      DateTime @default(now()) @map("failed_at")
+
+  @@index([topic, failedAt])
+  @@index([tenantId, failedAt])
+  @@map("dead_letter_events")
+}
+
+enum DocumentStatus {
+  UPLOADING
+  UPLOADED
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+model Document {
+  id          String         @id @default(uuid()) @db.Uuid
+  tenantId    String         @map("tenant_id") @db.Uuid
+  projectId   String         @map("project_id") @db.Uuid
+  name        String         @db.VarChar(255)
+  mimeType    String         @map("mime_type") @db.VarChar(128)
+  sizeBytes   BigInt         @map("size_bytes")
+  storageKey  String         @unique @map("storage_key") @db.VarChar(512)
+  uploadedBy  String         @map("uploaded_by") @db.Uuid
+  status      DocumentStatus @default(UPLOADING)
+  errorReason String?        @map("error_reason") @db.Text
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+  deletedAt   DateTime?      @map("deleted_at")
+
+  tenant   Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project  Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  uploader User            @relation("DocumentUploader", fields: [uploadedBy], references: [id], onDelete: Restrict)
+  chunks   DocumentChunk[]
+
+  @@index([tenantId, projectId, status])
+  @@index([tenantId, createdAt])
+  @@map("documents")
+}
+
+model DocumentChunk {
+  id         String   @id @default(uuid()) @db.Uuid
+  documentId String   @map("document_id") @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  chunkIndex Int      @map("chunk_index")
+  content    String   @db.Text
+  tokenCount Int      @map("token_count")
+  metadata   Json?    @db.JsonB
+  embedding  Json?                                  @db.JsonB
+  embeddingVector Unsupported("vector(1536)")?      @map("embedding_vector")
+  createdAt  DateTime                               @default(now()) @map("created_at")
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, chunkIndex])
+  @@index([tenantId, createdAt])
+  @@index([documentId])
+  @@map("document_chunks")
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  PROCESSING
+  PROCESSED
+  FAILED
+  CANCELLED
+}
+
+model Meeting {
+  id              String        @id @default(uuid()) @db.Uuid
+  tenantId        String        @map("tenant_id") @db.Uuid
+  projectId       String?       @map("project_id") @db.Uuid
+  title           String        @db.VarChar(255)
+  description     String?       @db.Text
+  scheduledAt     DateTime?     @map("scheduled_at")
+  durationSeconds Int?          @map("duration_seconds")
+  status          MeetingStatus @default(SCHEDULED)
+  recordingUrl    String?       @map("recording_url") @db.VarChar(1024)
+  transcriptId    String?       @unique @map("transcript_id") @db.Uuid
+  errorReason     String?       @map("error_reason") @db.Text
+  createdBy       String        @map("created_by") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  deletedAt       DateTime?     @map("deleted_at")
+
+  tenant          Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project         Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  creator         User          @relation("MeetingCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  transcript      Transcript?   @relation("MeetingTranscript", fields: [transcriptId], references: [id], onDelete: SetNull)
+  decisions       MeetingDecision[]
+  actionItems     MeetingActionItem[]
+  risks           MeetingRisk[]
+
+  @@index([tenantId, projectId, status])
+  @@index([tenantId, createdAt])
+  @@map("meetings")
+}
+
+enum TranscriptStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model Transcript {
+  id              String             @id @default(uuid()) @db.Uuid
+  tenantId        String             @map("tenant_id") @db.Uuid
+  meetingId       String             @unique @map("meeting_id") @db.Uuid
+  provider        String             @default("default") @db.VarChar(64)
+  rawText         String?            @map("raw_text") @db.Text
+  language        String?            @default("en") @db.VarChar(16)
+  durationSeconds Int?               @map("duration_seconds")
+  wordCount       Int?               @map("word_count")
+  status          TranscriptStatus   @default(PENDING)
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+
+  tenant          Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  meeting         Meeting?           @relation("MeetingTranscript")
+  segments        TranscriptSegment[]
+
+  @@index([tenantId, meetingId])
+  @@map("transcripts")
+}
+
+model TranscriptSegment {
+  id           String     @id @default(uuid()) @db.Uuid
+  tenantId     String     @map("tenant_id") @db.Uuid
+  transcriptId String     @map("transcript_id") @db.Uuid
+  segmentIndex Int        @map("segment_index")
+  speaker      String?    @db.VarChar(128)
+  startTime    Float      @map("start_time")
+  endTime      Float      @map("end_time")
+  text         String     @db.Text
+  confidence   Float?
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  tenant       Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  transcript   Transcript @relation(fields: [transcriptId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, transcriptId, segmentIndex])
+  @@map("transcript_segments")
+}
+
+model MeetingDecision {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  meetingId   String   @map("meeting_id") @db.Uuid
+  title       String   @db.VarChar(255)
+  description String?  @db.Text
+  context     String?  @db.Text
+  confidence  Float?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  meeting     Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, meetingId])
+  @@map("meeting_decisions")
+}
+
+enum ActionItemStatus {
+  PENDING
+  CONVERTED
+  DISMISSED
+}
+
+model MeetingActionItem {
+  id          String           @id @default(uuid()) @db.Uuid
+  tenantId    String           @map("tenant_id") @db.Uuid
+  meetingId   String           @map("meeting_id") @db.Uuid
+  title       String           @db.VarChar(255)
+  description String?          @db.Text
+  ownerName   String?          @map("owner_name") @db.VarChar(128)
+  ownerId     String?          @map("owner_id") @db.Uuid
+  deadline    DateTime?
+  status      ActionItemStatus @default(PENDING)
+  taskId      String?          @unique @map("task_id") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  meeting     Meeting          @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  owner       User?            @relation("ActionItemOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  task        Task?            @relation("ActionItemTask", fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, meetingId, status])
+  @@map("meeting_action_items")
+}
+
+enum RiskSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model MeetingRisk {
+  id          String       @id @default(uuid()) @db.Uuid
+  tenantId    String       @map("tenant_id") @db.Uuid
+  meetingId   String       @map("meeting_id") @db.Uuid
+  title       String       @db.VarChar(255)
+  description String?      @db.Text
+  severity    RiskSeverity @default(MEDIUM)
+  mitigation  String?      @db.Text
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  meeting     Meeting      @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, meetingId, severity])
+  @@map("meeting_risks")
+}
+
+enum DecisionStatus {
+  PROPOSED
+  ACCEPTED
+  SUPERSEDED
+  REJECTED
+}
+
+model Decision {
+  id          String         @id @default(uuid()) @db.Uuid
+  tenantId    String         @map("tenant_id") @db.Uuid
+  projectId   String?        @map("project_id") @db.Uuid
+  title       String         @db.VarChar(255)
+  description String         @db.Text
+  status      DecisionStatus @default(PROPOSED)
+  createdBy   String         @map("created_by") @db.Uuid
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+  deletedAt   DateTime?      @map("deleted_at")
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  creator User     @relation("DecisionCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, projectId, status])
+  @@index([tenantId, createdAt])
+  @@map("decisions")
+}
+
+// ---------------------------------------------------------------------------
+// Phase 9: Integrations Framework, GitHub & Calendar
+// ---------------------------------------------------------------------------
+
+enum IntegrationProvider {
+  GITHUB
+  GOOGLE_CALENDAR
+}
+
+enum IntegrationStatus {
+  CONNECTED
+  DISCONNECTED
+  ERROR
+  SYNCING
+}
+
+model Integration {
+  id                   String              @id @default(uuid()) @db.Uuid
+  tenantId             String              @map("tenant_id") @db.Uuid
+  provider             IntegrationProvider
+  status               IntegrationStatus   @default(CONNECTED)
+  externalAccountId    String?             @map("external_account_id") @db.VarChar(255)
+  encryptedCredentials String              @map("encrypted_credentials") @db.Text
+  metadata             Json                @default("{}") @db.JsonB
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
+
+  tenant               Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  webhookDeliveries    IntegrationWebhookDelivery[]
+  calendarEvents       CalendarEvent[]
+
+  @@unique([tenantId, provider, externalAccountId])
+  @@index([tenantId, provider])
+  @@index([tenantId, status])
+  @@map("integrations")
+}
+
+model IntegrationWebhookDelivery {
+  id            String              @id @default(uuid()) @db.Uuid
+  tenantId      String              @map("tenant_id") @db.Uuid
+  integrationId String?             @map("integration_id") @db.Uuid
+  provider      IntegrationProvider
+  deliveryId    String              @map("delivery_id") @db.VarChar(128)
+  eventType     String              @map("event_type") @db.VarChar(128)
+  payloadHash   String              @map("payload_hash") @db.VarChar(64)
+  status        String              @default("PROCESSED") @db.VarChar(32)
+  receivedAt    DateTime            @default(now()) @map("received_at")
+  processedAt   DateTime?           @map("processed_at")
+  error         String?             @db.Text
+
+  integration   Integration?        @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, deliveryId])
+  @@index([tenantId, provider, eventType])
+  @@map("integration_webhook_deliveries")
+}
+
+model CalendarEvent {
+  id            String              @id @default(uuid()) @db.Uuid
+  tenantId      String              @map("tenant_id") @db.Uuid
+  integrationId String              @map("integration_id") @db.Uuid
+  externalId    String              @map("external_id") @db.VarChar(255)
+  title         String              @db.VarChar(255)
+  description   String?             @db.Text
+  location      String?             @db.VarChar(255)
+  startTime     DateTime            @map("start_time")
+  endTime       DateTime            @map("end_time")
+  status        String              @default("confirmed") @db.VarChar(32)
+  attendees     Json?               @default("[]") @db.JsonB
+  metadata      Json?               @default("{}") @db.JsonB
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+
+  integration   Integration         @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@unique([integrationId, externalId])
+  @@index([tenantId, startTime])
+  @@map("calendar_events")
+}
+
+// ---------------------------------------------------------------------------
+// Phase 10: AI Provider Abstractions, Context Engine, RAG & Risk Engine
+// ---------------------------------------------------------------------------
+
+model AiUsageRecord {
+  id             String    @id @default(uuid()) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  userId         String?   @map("user_id") @db.Uuid
+  requestId      String?   @map("request_id") @db.VarChar(128)
+  provider       String    @db.VarChar(64)
+  model          String    @db.VarChar(128)
+  operation      String    @db.VarChar(64)
+  inputTokens    Int       @default(0) @map("input_tokens")
+  outputTokens   Int       @default(0) @map("output_tokens")
+  totalTokens    Int       @default(0) @map("total_tokens")
+  latencyMs      Int       @default(0) @map("latency_ms")
+  estimatedCost  Decimal   @default(0) @map("estimated_cost") @db.Decimal(10, 6)
+  metadata       Json?     @default("{}") @db.JsonB
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  tenant         Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user           User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, provider, model])
+  @@index([requestId])
+  @@map("ai_usage_records")
+}
+
+model TenantAiBudget {
+  id                 String    @id @default(uuid()) @db.Uuid
+  tenantId           String    @unique @map("tenant_id") @db.Uuid
+  monthlyTokenBudget BigInt    @default(1000000) @map("monthly_token_budget")
+  monthlyCostBudget  Decimal   @default(50.00) @map("monthly_cost_budget") @db.Decimal(10, 2)
+  currentMonthTokens BigInt    @default(0) @map("current_month_tokens")
+  currentMonthCost   Decimal   @default(0.00) @map("current_month_cost") @db.Decimal(10, 4)
+  resetAt            DateTime  @default(now()) @map("reset_at")
+  hardLimitEnabled   Boolean   @default(true) @map("hard_limit_enabled")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  tenant             Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("tenant_ai_budgets")
+}
+
+model ProjectRiskAnalysis {
+  id                String    @id @default(uuid()) @db.Uuid
+  tenantId          String    @map("tenant_id") @db.Uuid
+  projectId         String    @map("project_id") @db.Uuid
+  overallScore      Float     @map("overall_score")
+  overallSeverity   String    @map("overall_severity") @db.VarChar(32)
+  signals           Json      @db.JsonB
+  risks             Json      @db.JsonB
+  recommendedAction String?   @map("recommended_action") @db.Text
+  analyzedAt        DateTime  @default(now()) @map("analyzed_at")
+  analyzedBy        String?   @map("analyzed_by") @db.Uuid
+
+  tenant            Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project           Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, projectId, analyzedAt])
+  @@map("project_risk_analyses")
+}
+
+// ---------------------------------------------------------------------------
+// Phase 11: Autonomous Agent Architecture & Tool Execution Engine
+// ---------------------------------------------------------------------------
+
+enum AgentRunStatus {
+  QUEUED
+  PLANNING
+  WAITING_FOR_APPROVAL
+  EXECUTING
+  COMPLETED
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+
+enum AgentActionStatus {
+  PENDING
+  WAITING_APPROVAL
+  APPROVED
+  REJECTED
+  EXECUTING
+  COMPLETED
+  FAILED
+  SKIPPED
+}
+
+enum ToolRiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model AgentRun {
+  id            String         @id @default(uuid()) @db.Uuid
+  tenantId      String         @map("tenant_id") @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  projectId     String?        @map("project_id") @db.Uuid
+  title         String         @db.VarChar(255)
+  prompt        String         @db.Text
+  status        AgentRunStatus @default(QUEUED)
+  plan          Json?          @db.JsonB
+  currentStep   Int            @default(0) @map("current_step")
+  totalSteps    Int            @default(0) @map("total_steps")
+  totalTokens   Int            @default(0) @map("total_tokens")
+  estimatedCost Decimal        @default(0) @map("estimated_cost") @db.Decimal(10, 6)
+  error         String?        @db.Text
+  metadata      Json?          @default("{}") @db.JsonB
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  tenant        Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  project       Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  actions       AgentAction[]
+  approvals     AgentApproval[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, userId, createdAt])
+  @@index([tenantId, projectId])
+  @@map("agent_runs")
+}
+
+model AgentAction {
+  id               String            @id @default(uuid()) @db.Uuid
+  agentRunId       String            @map("agent_run_id") @db.Uuid
+  tenantId         String            @map("tenant_id") @db.Uuid
+  stepIndex        Int               @map("step_index")
+  toolName         String            @map("tool_name") @db.VarChar(128)
+  input            Json              @db.JsonB
+  output           Json?             @db.JsonB
+  status           AgentActionStatus @default(PENDING)
+  riskLevel        ToolRiskLevel     @default(LOW) @map("risk_level")
+  requiresApproval Boolean           @default(false) @map("requires_approval")
+  idempotencyKey   String            @map("idempotency_key") @db.VarChar(128)
+  approvedBy       String?           @map("approved_by") @db.Uuid
+  approvedAt       DateTime?         @map("approved_at")
+  rejectionReason  String?           @map("rejection_reason") @db.Text
+  error            String?           @db.Text
+  latencyMs        Int               @default(0) @map("latency_ms")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+
+  agentRun         AgentRun          @relation(fields: [agentRunId], references: [id], onDelete: Cascade)
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  approver         User?             @relation("ActionApprover", fields: [approvedBy], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, idempotencyKey])
+  @@index([agentRunId, stepIndex])
+  @@index([tenantId, status])
+  @@map("agent_actions")
+}
+
+enum AgentApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+  CANCELLED
+  EXECUTED
+}
+
+model AgentApproval {
+  id              String              @id @default(uuid()) @db.Uuid
+  tenantId        String              @map("tenant_id") @db.Uuid
+  agentRunId      String              @map("agent_run_id") @db.Uuid
+  actionId        String?             @map("action_id") @db.Uuid
+  toolName        String              @map("tool_name") @db.VarChar(128)
+  input           Json                @db.JsonB
+  inputHash       String              @map("input_hash") @db.VarChar(64)
+  riskLevel       ToolRiskLevel       @map("risk_level")
+  status          AgentApprovalStatus @default(PENDING)
+  requestedAt     DateTime            @default(now()) @map("requested_at")
+  approvedBy      String?             @map("approved_by") @db.Uuid
+  approvedAt      DateTime?           @map("approved_at")
+  expiresAt       DateTime            @map("expires_at")
+  rejectionReason String?             @map("rejection_reason") @db.Text
+  createdAt       DateTime            @default(now()) @map("created_at")
+  updatedAt       DateTime            @updatedAt @map("updated_at")
+
+  tenant          Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  agentRun        AgentRun            @relation(fields: [agentRunId], references: [id], onDelete: Cascade)
+  approver        User?               @relation("ApprovalApprover", fields: [approvedBy], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status])
+  @@index([agentRunId])
+  @@index([expiresAt])
+  @@map("agent_approvals")
+}
+
+enum NotificationType {
+  TASK_ASSIGNED
+  TASK_OVERDUE
+  TASK_BLOCKED
+  MENTION
+  MEETING_ACTION_ITEM
+  APPROVAL_REQUESTED
+  AGENT_COMPLETED
+  INTEGRATION_ERROR
+  PROJECT_RISK
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+}
+
+enum DigestFrequency {
+  DAILY
+  WEEKLY
+  NEVER
+}
+
+model Notification {
+  id         String           @id @default(uuid()) @db.Uuid
+  tenantId   String           @map("tenant_id") @db.Uuid
+  userId     String           @map("user_id") @db.Uuid
+  type       NotificationType @map("type")
+  title      String           @db.VarChar(255)
+  body       String           @db.Text
+  entityType String           @map("entity_type") @db.VarChar(64)
+  entityId   String           @map("entity_id") @db.VarChar(128)
+  readAt     DateTime?        @map("read_at")
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  tenant     Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries NotificationDelivery[]
+
+  @@index([tenantId, userId, readAt])
+  @@index([tenantId, createdAt])
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model NotificationPreference {
+  id              String             @id @default(uuid()) @db.Uuid
+  tenantId        String             @map("tenant_id") @db.Uuid
+  userId          String             @map("user_id") @db.Uuid
+  emailEnabled    Boolean            @default(true) @map("email_enabled")
+  inAppEnabled    Boolean            @default(true) @map("in_app_enabled")
+  digestFrequency DigestFrequency    @default(DAILY) @map("digest_frequency")
+  mutedTypes      NotificationType[] @default([]) @map("muted_types")
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+
+  tenant          Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  @@index([tenantId])
+  @@map("notification_preferences")
+}
+
+model AutomationRule {
+  id           String   @id @default(uuid()) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  name         String   @db.VarChar(128)
+  trigger      String   @db.VarChar(64)
+  conditions   Json     @default("{}") @db.JsonB
+  action       String   @db.VarChar(64)
+  actionConfig Json     @default("{}") @db.JsonB
+  enabled      Boolean  @default(true)
+  createdBy    String   @map("created_by") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  creator      User     @relation("RuleCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, trigger, enabled])
+  @@map("automation_rules")
+}
+
+model NotificationDelivery {
+  id             String              @id @default(uuid()) @db.Uuid
+  tenantId       String              @map("tenant_id") @db.Uuid
+  notificationId String              @map("notification_id") @db.Uuid
+  channel        NotificationChannel @map("channel")
+  recipient      String              @db.VarChar(255)
+  status         String              @default("PENDING") @db.VarChar(32)
+  attempts       Int                 @default(0)
+  error          String?             @db.Text
+  sentAt         DateTime?           @map("sent_at")
+  idempotencyKey String              @unique @map("idempotency_key") @db.VarChar(128)
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+
+  tenant         Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  notification   Notification        @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@index([notificationId])
+  @@map("notification_deliveries")
+}
+
+
+
+
+

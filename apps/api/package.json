@@ -1,0 +1,41 @@
+{
+  "name": "@nexora/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "dev": "ts-node --transpile-only src/main.ts",
+    "start": "node dist/main.js",
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\""
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.0.12",
+    "@nestjs/core": "^11.0.12",
+    "@nestjs/platform-express": "^11.0.12",
+    "@nestjs/swagger": "^11.2.0",
+    "@nestjs/throttler": "^6.4.0",
+    "@nexora/auth": "workspace:*",
+    "@nexora/common": "workspace:*",
+    "@nexora/config": "workspace:*",
+    "@nexora/contracts": "workspace:*",
+    "@nexora/database": "workspace:*",
+    "@nexora/events": "workspace:*",
+    "@nexora/integrations": "workspace:*",
+    "@nexora/intelligence": "workspace:*",
+    "@nexora/observability": "workspace:*",
+    "@nexora/redis": "workspace:*",
+    "@nexora/search": "workspace:*",
+    "@nexora/storage": "workspace:*",
+    "@prisma/client": "^6.6.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.1",
+    "helmet": "^8.1.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.1"
+  }
+}

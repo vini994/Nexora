@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@nexora/auth": ["packages/auth/src/index.ts"],
+      "@nexora/common": ["packages/common/src/index.ts"],
+      "@nexora/config": ["packages/config/src/index.ts"],
+      "@nexora/contracts": ["packages/contracts/src/index.ts"],
+      "@nexora/database": ["packages/database/src/index.ts"],
+      "@nexora/events": ["packages/events/src/index.ts"],
+      "@nexora/observability": ["packages/observability/src/index.ts"],
+      "@nexora/redis": ["packages/redis/src/index.ts"],
+      "@nexora/search": ["packages/search/src/index.ts"],
+      "@nexora/storage": ["packages/storage/src/index.ts"],
+      "@nexora/intelligence": ["packages/intelligence/src/index.ts"],
+      "@nexora/integrations": ["packages/integrations/src/index.ts"]
+    }
+  },
+  "include": ["tests/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}
