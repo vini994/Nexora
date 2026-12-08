@@ -2,7 +2,7 @@
   "name": "nexora",
   "version": "0.1.0",
   "private": true,
-  "description": "Nexora - Production-grade AI Operating System for Teams (Phase 0 Foundation)",
+  "description": "Nexora - AI Operating System for Teams",
   "packageManager": "pnpm@10.34.9",
   "engines": {
     "node": ">=22.0.0",
@@ -37,7 +37,16 @@
     "dev:realtime": "pnpm --filter @nexora/realtime dev",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
-    "docker:ps": "docker compose ps"
+    "docker:ps": "docker compose ps",
+    "openapi:generate": "node scripts/generate-wire-schemas.mjs && pnpm -r --filter @nexora/api... --if-present build && node scripts/generate-api-client.mjs",
+    "openapi:check": "node scripts/generate-wire-schemas.mjs --check && node scripts/generate-api-client.mjs --check",
+    "release:seed": "node scripts/release-seed.mjs",
+    "release:benchmark-gate": "node scripts/release-benchmark-gate.mjs",
+    "release:benchmark": "node scripts/release-benchmark.mjs",
+    "release:migrations": "node scripts/release-migrations.mjs",
+    "release:local": "node scripts/release-local.mjs",
+    "release:verify": "node scripts/release-verify.mjs",
+    "release:broker-recovery": "node scripts/release-broker-recovery.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.24.0",

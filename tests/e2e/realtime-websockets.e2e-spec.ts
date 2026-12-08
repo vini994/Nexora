@@ -1,3 +1,4 @@
+import { WORKSPACE_EVENT_NAME, WorkspaceEventSchema } from '@nexora/contracts';
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { io as Client, type Socket as ClientSocket } from 'socket.io-client';
@@ -217,6 +218,28 @@ describe('Phase 4: Realtime WebSockets, Presence & Redis Pub/Sub (Integration / 
       if (clientB?.connected) clientB.disconnect();
     });
 
+    it('disconnects an established session when its membership is suspended', async () => {
+      const membership = await prisma.membership.findFirstOrThrow({
+        where: { tenantId: tenantAId, role: 'OWNER' },
+      });
+      try {
+        await prisma.membership.update({
+          where: { id: membership.id },
+          data: { status: 'SUSPENDED' },
+        });
+        const disconnected = new Promise<void>((resolve) =>
+          clientA.once('disconnect', () => resolve()),
+        );
+        clientA.emit('heartbeat', {});
+        await disconnected;
+      } finally {
+        await prisma.membership.update({
+          where: { id: membership.id },
+          data: { status: membership.status },
+        });
+      }
+    });
+
     it('should forbid cross-tenant project subscription', (done) => {
       // Client B (Tenant B) attempts to subscribe to Project A (Tenant A)
       clientB.emit('subscribe:project', { projectId: projectAId }, (res: { error?: string }) => {
@@ -284,9 +307,10 @@ describe('Phase 4: Realtime WebSockets, Presence & Redis Pub/Sub (Integration / 
 
       let client1Received = false;
       let client2Received = false;
+      let versionedReceived = false;
 
       const verifyDone = () => {
-        if (client1Received && client2Received) {
+        if (client1Received && client2Received && versionedReceived) {
           client1.disconnect();
           client2.disconnect();
           done();
@@ -318,6 +342,15 @@ describe('Phase 4: Realtime WebSockets, Presence & Redis Pub/Sub (Integration / 
         client2.emit('subscribe:task', { taskId: taskAId }, () => {
           void onClientReady();
         });
+      });
+
+      client2.on(WORKSPACE_EVENT_NAME, (raw: unknown) => {
+        const event = WorkspaceEventSchema.parse(raw);
+        if (event.type !== 'task.updated' || event.resourceId !== taskAId) return;
+        expect(event.tenantId).toBe(tenantAId);
+        expect(event.resourceVersion).toBeGreaterThan(1);
+        versionedReceived = true;
+        verifyDone();
       });
 
       client1.on('task.updated', (data: { id: string; title: string }) => {

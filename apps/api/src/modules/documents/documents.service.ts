@@ -1,3 +1,4 @@
+import { sortDirection } from '../../read-pagination';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { AppException } from '@nexora/common';
@@ -11,13 +12,20 @@ import type {
   GetDownloadUrlResponse,
   TenantContext,
 } from '@nexora/contracts';
-import { OutboxService, PrismaService } from '@nexora/database';
+import {
+  BackgroundJobsService,
+  EntitlementService,
+  OutboxService,
+  PrismaService,
+  type JobClaim,
+} from '@nexora/database';
 import { StructuredLoggerService } from '@nexora/observability';
 import {
   STORAGE_SERVICE_TOKEN,
   type StorageService,
   buildDocumentStorageKey,
 } from '@nexora/storage';
+import { APP_ENV_TOKEN, type AppEnv } from '@nexora/config';
 import { ActivityService } from '../activity/activity.service';
 import { AuditService } from '../audit/audit.service';
 import { ProjectAuthorizationService } from '../projects/project-authorization.service';
@@ -32,6 +40,9 @@ export class DocumentsService {
     private readonly activityService: ActivityService,
     private readonly projectAuth: ProjectAuthorizationService,
     private readonly logger: StructuredLoggerService,
+    private readonly entitlements: EntitlementService,
+    private readonly jobs: BackgroundJobsService,
+    @Inject(APP_ENV_TOKEN) private readonly env: AppEnv,
     @Inject(STORAGE_SERVICE_TOKEN) private readonly storage: StorageService,
   ) {}
 
@@ -42,6 +53,8 @@ export class DocumentsService {
   ): Promise<CreateUploadUrlResponse> {
     await this.projectAuth.assertProjectAccess(actor, tenant, dto.projectId, ['OWNER', 'EDITOR']);
 
+    if (dto.sizeBytes > this.env.MAX_FILE_SIZE_BYTES)
+      throw new AppException('File is too large', 'FILE_TOO_LARGE', HttpStatus.PAYLOAD_TOO_LARGE);
     const documentId = randomUUID();
     const storageKey = buildDocumentStorageKey(
       tenant.tenantId,
@@ -54,20 +67,45 @@ export class DocumentsService {
       storageKey,
       dto.mimeType,
       900,
+      dto.sizeBytes,
     );
 
-    await this.prisma.document.create({
-      data: {
-        id: documentId,
+    await this.prisma.$transaction(async (tx) => {
+      await this.entitlements.lock(tx, tenant.tenantId);
+      if (
+        !(await tx.tenant.findFirst({
+          where: { id: tenant.tenantId, status: 'ACTIVE' },
+          select: { id: true },
+        }))
+      )
+        throw new AppException('Workspace unavailable', 'TENANT_INACTIVE', HttpStatus.FORBIDDEN);
+      await this.entitlements.reserveResource(
+        tx,
+        tenant.tenantId,
+        'documentBytes',
+        BigInt(dto.sizeBytes),
+        'DOCUMENTS',
+      );
+      await tx.document.create({
+        data: {
+          id: documentId,
+          tenantId: tenant.tenantId,
+          projectId: dto.projectId,
+          name: dto.name.trim(),
+          mimeType: dto.mimeType,
+          sizeBytes: BigInt(dto.sizeBytes),
+          storageKey,
+          uploadedBy: actor.userId,
+          status: 'UPLOADING',
+        },
+      });
+      await this.jobs.enqueue(tx, {
         tenantId: tenant.tenantId,
-        projectId: dto.projectId,
-        name: dto.name.trim(),
-        mimeType: dto.mimeType,
-        sizeBytes: BigInt(dto.sizeBytes),
-        storageKey,
-        uploadedBy: actor.userId,
-        status: 'UPLOADING',
-      },
+        kind: 'DOCUMENT_UPLOAD_EXPIRE',
+        key: documentId,
+        scheduledAt: new Date(Date.now() + (expiresInSeconds + 60) * 1000),
+        timeoutMs: 20000,
+      });
     });
 
     this.logger.log(
@@ -78,6 +116,7 @@ export class DocumentsService {
     return {
       documentId,
       uploadUrl: url,
+      requiredHeaders: { 'If-None-Match': '*', 'Content-Type': dto.mimeType },
       storageKey,
       expiresInSeconds,
     };
@@ -112,7 +151,7 @@ export class DocumentsService {
     if (
       document.status === 'UPLOADED' ||
       document.status === 'PROCESSING' ||
-      document.status === 'PROCESSED'
+      (document.status === 'PROCESSED' && document.scannedAt)
     ) {
       return this.mapConfirmResponse(document);
     }
@@ -127,12 +166,32 @@ export class DocumentsService {
       );
     }
 
+    if (head.sizeBytes === undefined || BigInt(head.sizeBytes) !== document.sizeBytes) {
+      throw new AppException(
+        'Uploaded file size differs from the reserved size',
+        'DOCUMENT_SIZE_MISMATCH',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
     const updated = await this.prisma.$transaction(async (tx) => {
+      await this.entitlements.lock(tx, tenant.tenantId);
+      await this.entitlements.requireFeature(tenant.tenantId, 'DOCUMENTS', tx);
+      const existing = await tx.document.findFirstOrThrow({
+        where: { id: documentId, tenantId: tenant.tenantId, deletedAt: null },
+      });
+      if (existing.storageQuotaReleasedAt || existing.errorReason === 'UPLOAD_EXPIRED')
+        throw new AppException('Upload reservation expired', 'UPLOAD_EXPIRED', HttpStatus.CONFLICT);
+      if (
+        existing.status === 'UPLOADED' ||
+        existing.status === 'PROCESSING' ||
+        (existing.status === 'PROCESSED' && existing.scannedAt)
+      )
+        return existing;
       const doc = await tx.document.update({
         where: { id: documentId },
         data: {
           status: 'UPLOADED',
-          sizeBytes: head.sizeBytes ? BigInt(head.sizeBytes) : document.sizeBytes,
         },
       });
 
@@ -187,6 +246,36 @@ export class DocumentsService {
     });
 
     return this.mapConfirmResponse(updated);
+  }
+
+  async expireUpload(job: JobClaim) {
+    const upload = await this.jobs.fenced(job, async (tx) => {
+      await this.entitlements.lock(tx, job.tenantId);
+      const document = await tx.document.findFirst({
+        where: { id: job.key, tenantId: job.tenantId },
+      });
+      if (
+        !document ||
+        document.storageQuotaReleasedAt ||
+        (document.status !== 'UPLOADING' && document.errorReason !== 'UPLOAD_EXPIRED')
+      )
+        return null;
+      await tx.document.update({
+        where: { id: document.id },
+        data: { status: 'FAILED', errorReason: 'UPLOAD_EXPIRED' },
+      });
+      return { id: document.id, key: document.storageKey };
+    });
+    if (upload === undefined) return;
+    if (upload) await this.storage.deleteObject(upload.key);
+    return this.jobs.complete(job, async (tx) => {
+      if (upload)
+        await tx.document.updateMany({
+          where: { id: upload.id, tenantId: job.tenantId, errorReason: 'UPLOAD_EXPIRED' },
+          data: { storageQuotaReleasedAt: new Date() },
+        });
+      return { expired: Boolean(upload) };
+    });
   }
 
   async getById(
@@ -253,9 +342,9 @@ export class DocumentsService {
       'VIEWER',
     ]);
 
-    if (document.status === 'UPLOADING') {
+    if (document.status !== 'PROCESSED' || !document.scannedAt) {
       throw new AppException(
-        'Document is still uploading',
+        'Document is quarantined pending a successful scan',
         'DOCUMENT_NOT_READY',
         HttpStatus.BAD_REQUEST,
       );
@@ -263,7 +352,8 @@ export class DocumentsService {
 
     const { url, expiresInSeconds } = await this.storage.generateDownloadUrl(
       document.storageKey,
-      900,
+      120,
+      true,
     );
 
     return {
@@ -291,13 +381,37 @@ export class DocumentsService {
 
     const limit = query.limit ?? 20;
 
-    const items = await this.prisma.document.findMany({
-      where: {
+    const direction = sortDirection(query);
+    const where = {
+      tenantId: tenant.tenantId,
+      ...(query.q?.trim()
+        ? { name: { contains: query.q.trim(), mode: 'insensitive' as const } }
+        : {}),
+      deletedAt: null,
+      project: {
         tenantId: tenant.tenantId,
         deletedAt: null,
-        ...(query.projectId ? { projectId: query.projectId } : {}),
-        ...(query.status ? { status: query.status } : {}),
+        ...(tenant.role === 'ADMIN' || tenant.role === 'OWNER'
+          ? {}
+          : { members: { some: { userId: actor.userId } } }),
       },
+      ...(query.projectId ? { projectId: query.projectId } : {}),
+      ...(query.status ? { status: query.status } : {}),
+    };
+    if (
+      query.cursor &&
+      !(await this.prisma.document.findFirst({
+        where: { ...where, id: query.cursor },
+        select: { id: true },
+      }))
+    )
+      throw new AppException(
+        'Document cursor unavailable',
+        'INVALID_CURSOR',
+        HttpStatus.BAD_REQUEST,
+      );
+    const items = await this.prisma.document.findMany({
+      where,
       include: {
         _count: {
           select: { chunks: true },
@@ -305,7 +419,7 @@ export class DocumentsService {
       },
       take: limit + 1,
       ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      orderBy: [{ createdAt: direction }, { id: direction }],
     });
 
     const hasMore = items.length > limit;

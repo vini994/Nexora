@@ -309,6 +309,26 @@ describe('Phase 4: Comments, Activities, Sanitization & Permissions (E2E)', () =
         .expect(404);
     });
 
+    it('filters project activity by the current project grant', async () => {
+      const privateProject = await request(app.getHttpServer())
+        .post('/v1/projects')
+        .set('Authorization', `Bearer ${ownerAToken}`)
+        .send({ name: 'Private audit project' })
+        .expect(201);
+      const response = await request(app.getHttpServer())
+        .get('/v1/activities')
+        .set('Authorization', `Bearer ${viewerAToken}`)
+        .query({ entityType: 'PROJECT', entityId: privateProject.body.id })
+        .expect(200);
+      expect(response.body.items).toEqual([]);
+      const visible = await request(app.getHttpServer())
+        .get('/v1/activities')
+        .set('Authorization', `Bearer ${viewerAToken}`)
+        .query({ entityType: 'TASK', entityId: taskAId })
+        .expect(200);
+      expect(visible.body.items.length).toBeGreaterThan(0);
+    });
+
     it('should list activities strictly scoped to tenant', async () => {
       const resA = await request(app.getHttpServer())
         .get('/v1/activities')

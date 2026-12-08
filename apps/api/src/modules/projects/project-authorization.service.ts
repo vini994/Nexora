@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AppException } from '@nexora/common';
 import type { ActorContext, TenantContext } from '@nexora/contracts';
-import { PrismaService } from '@nexora/database';
+import { PrismaService, type Prisma } from '@nexora/database';
 import type { ProjectRoleType } from './projects.dto';
 
 @Injectable()
@@ -14,8 +14,9 @@ export class ProjectAuthorizationService {
     projectId: string,
     allowedProjectRoles: readonly ProjectRoleType[],
     options: { allowArchived?: boolean } = {},
+    db: Prisma.TransactionClient = this.prisma,
   ) {
-    const project = await this.prisma.project.findUnique({
+    const project = await db.project.findUnique({
       where: { id: projectId },
     });
 
@@ -39,7 +40,7 @@ export class ProjectAuthorizationService {
       return project;
     }
 
-    const member = await this.prisma.projectMember.findUnique({
+    const member = await db.projectMember.findUnique({
       where: {
         projectId_userId: {
           projectId: project.id,

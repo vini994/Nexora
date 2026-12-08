@@ -1,3 +1,4 @@
+import { ListCursorQuery } from '../../list-cursor.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -113,7 +114,7 @@ export class ConvertActionItemDto implements ConvertActionItemInput {
   priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 }
 
-export class ListMeetingsQueryDto {
+export class ListMeetingsQueryDto extends ListCursorQuery {
   @ApiPropertyOptional({ description: 'Filter meetings by project ID' })
   @IsOptional()
   @IsUUID()

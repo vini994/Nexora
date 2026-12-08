@@ -24,6 +24,10 @@ export class CalendarIntegrationProvider implements IntegrationProvider {
     level: 'info',
   });
 
+  private get localFixtures(): boolean {
+    return this.env.NODE_ENV === 'development' || this.env.NODE_ENV === 'test';
+  }
+
   constructor(
     @Inject(APP_ENV_TOKEN) private readonly env: AppEnv,
     private readonly oauthStateService: OAuthStateService,
@@ -64,7 +68,10 @@ export class CalendarIntegrationProvider implements IntegrationProvider {
     const clientSecret = this.env.OAUTH_GOOGLE_CLIENT_SECRET;
 
     // Test / mock flow
-    if (!clientId || !clientSecret || code.startsWith('mock_') || code.startsWith('test_')) {
+    if (
+      this.localFixtures &&
+      (!clientId || !clientSecret || code.startsWith('mock_') || code.startsWith('test_'))
+    ) {
       const expiresAt = new Date(Date.now() + 3600 * 1000).toISOString();
       return {
         externalAccountId: `google_user_${code.slice(0, 10)}`,
@@ -83,11 +90,14 @@ export class CalendarIntegrationProvider implements IntegrationProvider {
       };
     }
 
+    if (!clientId || !clientSecret) throw new Error('OAuth credentials are not configured');
+
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
 
       const response = await fetch('https://oauth2.googleapis.com/token', {
+        redirect: 'error',
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
@@ -121,6 +131,8 @@ export class CalendarIntegrationProvider implements IntegrationProvider {
       let userEmail = 'calendar-user@gmail.com';
 
       const userRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+        redirect: 'error',
+        signal: AbortSignal.timeout(10000),
         headers: { Authorization: `Bearer ${data.access_token}` },
       });
 
@@ -166,10 +178,8 @@ export class CalendarIntegrationProvider implements IntegrationProvider {
 
     // Mock refresh
     if (
-      !clientId ||
-      !clientSecret ||
-      refreshToken.includes('mock') ||
-      refreshToken.includes('test')
+      this.localFixtures &&
+      (!clientId || !clientSecret || refreshToken.includes('mock') || refreshToken.includes('test'))
     ) {
       const newExpiresAt = new Date(Date.now() + 3600 * 1000).toISOString();
       return {
@@ -183,8 +193,11 @@ export class CalendarIntegrationProvider implements IntegrationProvider {
       };
     }
 
+    if (!clientId || !clientSecret) throw new Error('OAuth credentials are not configured');
     try {
       const response = await fetch('https://oauth2.googleapis.com/token', {
+        redirect: 'error',
+        signal: AbortSignal.timeout(10000),
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
@@ -236,10 +249,8 @@ export class CalendarIntegrationProvider implements IntegrationProvider {
       return false;
     }
 
-    const secret =
-      secretOverride ||
-      this.env.OAUTH_GOOGLE_WEBHOOK_SECRET ||
-      'nexora-dev-default-google-webhook-secret';
+    const secret = secretOverride || this.env.OAUTH_GOOGLE_WEBHOOK_SECRET;
+    if (!secret) return false;
 
     const tokenBuf = Buffer.from(channelToken, 'utf8');
     const secretBuf = Buffer.from(secret, 'utf8');
@@ -312,7 +323,7 @@ export class CalendarIntegrationProvider implements IntegrationProvider {
     const now = new Date().toISOString();
 
     // Mock / test data generation
-    if (accessToken.includes('mock') || accessToken.includes('test')) {
+    if (this.localFixtures && (accessToken.includes('mock') || accessToken.includes('test'))) {
       const mockEventId = `cal_event_${cursor ?? 'init'}_${Date.now()}`;
       const nextSyncToken = `sync_token_${Date.now()}`;
 
@@ -371,6 +382,7 @@ export class CalendarIntegrationProvider implements IntegrationProvider {
       const timeoutId = setTimeout(() => controller.abort(), 10000);
 
       const response = await fetch(url.toString(), {
+        redirect: 'error',
         headers: {
           Authorization: `Bearer ${accessToken}`,
           Accept: 'application/json',

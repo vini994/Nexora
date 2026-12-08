@@ -1,3 +1,4 @@
+import { ListCursorQuery } from '../../list-cursor.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -37,6 +38,11 @@ export class AgentRunOptionsDto {
 }
 
 export class CreateAgentRunRequestDto {
+  @ApiPropertyOptional({ description: 'Persist and execute in the background', default: true })
+  @IsOptional()
+  @IsBoolean()
+  defer?: boolean;
+
   @ApiProperty({
     description: 'Natural language goal or request for the agent to plan and execute',
     example: 'Create a sprint review project and prepare kickoff tasks for the backend team',
@@ -91,7 +97,7 @@ export class ApproveActionRequestDto {
   rejectionReason?: string;
 }
 
-export class ListAgentRunsQueryDto {
+export class ListAgentRunsQueryDto extends ListCursorQuery {
   @ApiPropertyOptional({
     description: 'Number of runs to return (1-100)',
     default: 20,
@@ -142,7 +148,7 @@ export class ExecuteApprovedActionRequestDto {
   input?: Record<string, unknown>;
 }
 
-export class ListAgentApprovalsQueryDto {
+export class ListAgentApprovalsQueryDto extends ListCursorQuery {
   @ApiPropertyOptional({
     description: 'Number of approvals to return (1-100)',
     default: 20,

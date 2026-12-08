@@ -1,7 +1,8 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { APP_ENV_TOKEN, type AppEnv } from '@nexora/config';
 import { AppException } from '@nexora/common';
 import type { ActorContext, TenantContext } from '@nexora/contracts';
-import { PrismaService } from '@nexora/database';
+import { EntitlementService, PrismaService } from '@nexora/database';
 import { AuditService } from '../audit/audit.service';
 import { normalizeEmail } from '../auth/auth.service';
 import type { AddMemberDto, UpdateMemberRoleDto } from './memberships.dto';
@@ -11,6 +12,8 @@ export class MembershipsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
+    private readonly entitlements: EntitlementService,
+    @Inject(APP_ENV_TOKEN) private readonly env: AppEnv,
   ) {}
 
   async listForTenant(tenantId: string) {
@@ -56,36 +59,46 @@ export class MembershipsService {
       throw new AppException('User not found for email', 'USER_NOT_FOUND', HttpStatus.NOT_FOUND);
     }
 
-    const existing = await this.prisma.membership.findUnique({
-      where: {
-        tenantId_userId: {
-          tenantId: tenant.tenantId,
-          userId: targetUser.id,
-        },
-      },
-    });
-
-    if (existing && existing.status !== 'REMOVED') {
+    if (!['test', 'development'].includes(this.env.NODE_ENV) && !targetUser.emailVerifiedAt)
       throw new AppException(
-        'User already has a membership in this tenant',
-        'MEMBERSHIP_ALREADY_EXISTS',
-        HttpStatus.CONFLICT,
+        'Use an invitation for an unverified address',
+        'EMAIL_NOT_VERIFIED',
+        HttpStatus.FORBIDDEN,
       );
-    }
-
-    const membership = existing
-      ? await this.prisma.membership.update({
-          where: { id: existing.id },
-          data: { role: dto.role, status: 'ACTIVE' },
-        })
-      : await this.prisma.membership.create({
-          data: {
+    const membership = await this.prisma.$transaction(async (tx) => {
+      await this.entitlements.lock(tx, tenant.tenantId);
+      const existing = await tx.membership.findUnique({
+        where: {
+          tenantId_userId: {
             tenantId: tenant.tenantId,
             userId: targetUser.id,
-            role: dto.role,
-            status: 'ACTIVE',
           },
-        });
+        },
+      });
+
+      if (existing && existing.status !== 'REMOVED') {
+        throw new AppException(
+          'User already has a membership in this tenant',
+          'MEMBERSHIP_ALREADY_EXISTS',
+          HttpStatus.CONFLICT,
+        );
+      }
+
+      await this.entitlements.reserveResource(tx, tenant.tenantId, 'members');
+      return existing
+        ? await tx.membership.update({
+            where: { id: existing.id },
+            data: { role: dto.role, status: 'ACTIVE' },
+          })
+        : await tx.membership.create({
+            data: {
+              tenantId: tenant.tenantId,
+              userId: targetUser.id,
+              role: dto.role,
+              status: 'ACTIVE',
+            },
+          });
+    });
 
     await this.auditService.record({
       action: 'membership.created',
@@ -105,55 +118,64 @@ export class MembershipsService {
     membershipId: string,
     dto: UpdateMemberRoleDto,
   ) {
-    const target = await this.prisma.membership.findUnique({
-      where: { id: membershipId },
-    });
-
-    if (!target) {
-      throw new AppException('Membership not found', 'MEMBERSHIP_NOT_FOUND', HttpStatus.NOT_FOUND);
-    }
-
-    if (target.tenantId !== tenant.tenantId) {
-      throw new AppException(
-        'Cross-tenant membership access is forbidden',
-        'CROSS_TENANT_ACCESS_DENIED',
-        HttpStatus.FORBIDDEN,
-      );
-    }
-
-    if (target.userId === actor.userId) {
-      throw new AppException(
-        'Users cannot modify their own role',
-        'SELF_ROLE_CHANGE_FORBIDDEN',
-        HttpStatus.FORBIDDEN,
-      );
-    }
-
-    if ((dto.role === 'OWNER' || target.role === 'OWNER') && tenant.role !== 'OWNER') {
-      throw new AppException(
-        'Only an OWNER can modify or assign the OWNER role',
-        'FORBIDDEN_ROLE_ASSIGNMENT',
-        HttpStatus.FORBIDDEN,
-      );
-    }
-
-    if (target.role === 'OWNER' && dto.role !== 'OWNER') {
-      const ownerCount = await this.prisma.membership.count({
-        where: { tenantId: tenant.tenantId, role: 'OWNER', status: 'ACTIVE' },
+    const { target, updated, previousRole } = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM tenants WHERE id = ${tenant.tenantId}::uuid FOR UPDATE`;
+      const target = await tx.membership.findUnique({
+        where: { id: membershipId },
       });
-      if (ownerCount <= 1) {
+
+      if (!target) {
         throw new AppException(
-          'Cannot demote the last active OWNER of the tenant',
-          'LAST_OWNER_PROTECTED',
-          HttpStatus.BAD_REQUEST,
+          'Membership not found',
+          'MEMBERSHIP_NOT_FOUND',
+          HttpStatus.NOT_FOUND,
         );
       }
-    }
 
-    const previousRole = target.role;
-    const updated = await this.prisma.membership.update({
-      where: { id: target.id },
-      data: { role: dto.role },
+      if (target.tenantId !== tenant.tenantId) {
+        throw new AppException(
+          'Cross-tenant membership access is forbidden',
+          'CROSS_TENANT_ACCESS_DENIED',
+          HttpStatus.FORBIDDEN,
+        );
+      }
+
+      if (target.userId === actor.userId) {
+        throw new AppException(
+          'Users cannot modify their own role',
+          'SELF_ROLE_CHANGE_FORBIDDEN',
+          HttpStatus.FORBIDDEN,
+        );
+      }
+
+      if ((dto.role === 'OWNER' || target.role === 'OWNER') && tenant.role !== 'OWNER') {
+        throw new AppException(
+          'Only an OWNER can modify or assign the OWNER role',
+          'FORBIDDEN_ROLE_ASSIGNMENT',
+          HttpStatus.FORBIDDEN,
+        );
+      }
+
+      if (target.role === 'OWNER' && dto.role !== 'OWNER') {
+        const ownerCount = await tx.membership.count({
+          where: { tenantId: tenant.tenantId, role: 'OWNER', status: 'ACTIVE' },
+        });
+        if (ownerCount <= 1) {
+          throw new AppException(
+            'Cannot demote the last active OWNER of the tenant',
+            'LAST_OWNER_PROTECTED',
+            HttpStatus.BAD_REQUEST,
+          );
+        }
+      }
+
+      const previousRole = target.role;
+      const updated = await tx.membership.update({
+        where: { id: target.id },
+        data: { role: dto.role },
+      });
+
+      return { target, updated, previousRole };
     });
 
     await this.auditService.record({
@@ -173,45 +195,57 @@ export class MembershipsService {
   }
 
   async removeMember(actor: ActorContext, tenant: TenantContext, membershipId: string) {
-    const target = await this.prisma.membership.findUnique({
-      where: { id: membershipId },
-    });
+    const { target, updated } = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM tenants WHERE id = ${tenant.tenantId}::uuid FOR UPDATE`;
+      const target = await tx.membership.findUnique({
+        where: { id: membershipId },
+      });
 
-    if (!target) {
-      throw new AppException('Membership not found', 'MEMBERSHIP_NOT_FOUND', HttpStatus.NOT_FOUND);
-    }
-
-    if (target.tenantId !== tenant.tenantId) {
-      throw new AppException(
-        'Cross-tenant membership access is forbidden',
-        'CROSS_TENANT_ACCESS_DENIED',
-        HttpStatus.FORBIDDEN,
-      );
-    }
-
-    if (target.role === 'OWNER') {
-      if (tenant.role !== 'OWNER') {
+      if (!target) {
         throw new AppException(
-          'Only an OWNER can remove an OWNER',
-          'FORBIDDEN_ROLE_ASSIGNMENT',
+          'Membership not found',
+          'MEMBERSHIP_NOT_FOUND',
+          HttpStatus.NOT_FOUND,
+        );
+      }
+
+      if (target.tenantId !== tenant.tenantId) {
+        throw new AppException(
+          'Cross-tenant membership access is forbidden',
+          'CROSS_TENANT_ACCESS_DENIED',
           HttpStatus.FORBIDDEN,
         );
       }
-      const ownerCount = await this.prisma.membership.count({
-        where: { tenantId: tenant.tenantId, role: 'OWNER', status: 'ACTIVE' },
-      });
-      if (ownerCount <= 1) {
-        throw new AppException(
-          'Cannot remove the last active OWNER of the tenant',
-          'LAST_OWNER_PROTECTED',
-          HttpStatus.BAD_REQUEST,
-        );
-      }
-    }
 
-    const updated = await this.prisma.membership.update({
-      where: { id: target.id },
-      data: { status: 'REMOVED' },
+      if (target.role === 'OWNER') {
+        if (tenant.role !== 'OWNER') {
+          throw new AppException(
+            'Only an OWNER can remove an OWNER',
+            'FORBIDDEN_ROLE_ASSIGNMENT',
+            HttpStatus.FORBIDDEN,
+          );
+        }
+        const ownerCount = await tx.membership.count({
+          where: { tenantId: tenant.tenantId, role: 'OWNER', status: 'ACTIVE' },
+        });
+        if (ownerCount <= 1) {
+          throw new AppException(
+            'Cannot remove the last active OWNER of the tenant',
+            'LAST_OWNER_PROTECTED',
+            HttpStatus.BAD_REQUEST,
+          );
+        }
+      }
+
+      const updated = await tx.membership.update({
+        where: { id: target.id },
+        data: { status: 'REMOVED' },
+      });
+
+      await tx.projectMember.deleteMany({
+        where: { userId: target.userId, project: { tenantId: tenant.tenantId } },
+      });
+      return { target, updated };
     });
 
     await this.auditService.record({

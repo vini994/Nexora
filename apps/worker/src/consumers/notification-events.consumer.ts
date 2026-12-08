@@ -11,15 +11,18 @@ import {
   type EventBus,
   type EventSubscriptionHandle,
   IdempotencyService,
+  PermanentError,
 } from '@nexora/events';
 import {
   AutomationRuleEngine,
   EMAIL_PROVIDER_TOKEN,
   type EmailProvider,
 } from '@nexora/integrations';
+import { RedisService } from '@nexora/redis';
 import { StructuredLoggerService } from '@nexora/observability';
 
 export interface NotificationDeliveryPayload {
+  scheduled?: boolean;
   notificationId: string;
   tenantId: string;
   userId: string;
@@ -28,6 +31,10 @@ export interface NotificationDeliveryPayload {
   body: string;
   entityType: string;
   entityId: string;
+}
+
+function escapeHtml(text: string): string {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
 @Injectable()
@@ -42,6 +49,7 @@ export class NotificationEventsConsumer implements OnModuleInit, OnModuleDestroy
     private readonly idempotency: IdempotencyService,
     private readonly prisma: PrismaService,
     private readonly logger: StructuredLoggerService,
+    private readonly redis: RedisService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -125,17 +133,46 @@ export class NotificationEventsConsumer implements OnModuleInit, OnModuleDestroy
   async handleNotificationEvent(envelope: EventEnvelope): Promise<void> {
     const { eventId, eventType, tenantId, payload } = envelope;
 
+    if (eventType === 'notification.in_app_created') {
+      const notice = await this.prisma.notification.findFirst({
+        where: { id: envelope.aggregateId, tenantId, inApp: true },
+        select: { id: true, tenantId: true, userId: true, projectId: true },
+      });
+      if (notice)
+        await this.idempotency.executeIdempotent(
+          eventId,
+          this.consumerGroup,
+          tenantId,
+          async () => {
+            await this.redis.publish(
+              `tenant:${tenantId}:user:${notice.userId}:notifications`,
+              JSON.stringify({
+                event: 'notification.created',
+                data: { id: notice.id, tenantId, projectId: notice.projectId },
+              }),
+            );
+          },
+        );
+      return;
+    }
+
     if (eventType !== 'notification.delivery.requested') {
       return;
     }
 
     const data = payload as NotificationDeliveryPayload;
+    if (data.tenantId !== tenantId) throw new Error('Notification tenant mismatch');
     const idempotencyKey = `email:delivery:${data.notificationId}:${data.userId}`;
 
     await this.idempotency.executeIdempotent(eventId, this.consumerGroup, tenantId, async () => {
       // Find recipient user details
       const user = await this.prisma.user.findUnique({
-        where: { id: data.userId },
+        where: {
+          id: data.userId,
+          status: 'ACTIVE',
+          memberships: { some: { tenantId, status: 'ACTIVE' } },
+          notifications: { some: { id: data.notificationId, tenantId } },
+        },
       });
 
       if (!user || !user.email) {
@@ -173,30 +210,41 @@ export class NotificationEventsConsumer implements OnModuleInit, OnModuleDestroy
         });
       }
 
-      try {
-        await this.prisma.notificationDelivery.update({
-          where: { id: delivery.id },
-          data: { attempts: { increment: 1 } },
+      if (data.scheduled) {
+        const claim = await this.prisma.notificationDelivery.updateMany({
+          where: { id: delivery.id, status: 'PENDING', attempts: 0 },
+          data: { status: 'SENDING', attempts: 1 },
         });
+        if (!claim.count)
+          throw new PermanentError('Scheduled email requires delivery reconciliation');
+      }
+      try {
+        if (!data.scheduled)
+          await this.prisma.notificationDelivery.update({
+            where: { id: delivery.id },
+            data: { attempts: { increment: 1 } },
+          });
 
         // Dispatch email asynchronously
-        await this.emailProvider.sendEmail({
+        const sent = await this.emailProvider.sendEmail({
           tenantId: data.tenantId,
           to: user.email,
           subject: `[Nexora] ${data.title}`,
           html: `
               <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1e293b;">
-                <h2>${data.title}</h2>
-                <p>${data.body}</p>
+                <h2>${escapeHtml(data.title)}</h2>
+                <p>${escapeHtml(data.body)}</p>
                 <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
                 <p style="font-size: 12px; color: #64748b;">
-                  Entity: <strong>${data.entityType}</strong> (${data.entityId})
+                  Entity: <strong>${escapeHtml(data.entityType)}</strong> (${escapeHtml(data.entityId)})
                 </p>
               </div>
             `,
           text: `${data.title}\n\n${data.body}\n\nEntity: ${data.entityType} (${data.entityId})`,
           idempotencyKey,
         });
+
+        if (!sent.delivered) throw new Error('Email provider did not confirm delivery');
 
         // Record successful delivery
         await this.prisma.notificationDelivery.update({
@@ -219,7 +267,7 @@ export class NotificationEventsConsumer implements OnModuleInit, OnModuleDestroy
         await this.prisma.notificationDelivery.update({
           where: { id: delivery.id },
           data: {
-            status: 'FAILED',
+            status: data.scheduled ? 'UNCERTAIN' : 'FAILED',
             error: errorMessage,
           },
         });
@@ -231,6 +279,8 @@ export class NotificationEventsConsumer implements OnModuleInit, OnModuleDestroy
         );
 
         // Re-throw so Kafka / subscriber retry policy triggers backoff
+        if (data.scheduled)
+          throw new PermanentError('Scheduled email requires delivery reconciliation');
         throw error;
       }
     });
@@ -311,6 +361,11 @@ export class NotificationEventsConsumer implements OnModuleInit, OnModuleDestroy
     const agentPayload = (payload ?? {}) as Record<string, unknown>;
 
     if (eventType === 'agent.approval.requested') {
+      const approval = await this.prisma.agentApproval.findFirst({
+        where: { id: aggregateId, tenantId, agentRun: { tenantId } },
+        select: { agentRun: { select: { projectId: true, projectRestricted: true } } },
+      });
+      if (approval?.agentRun.projectId || approval?.agentRun.projectRestricted) return;
       await this.triggerAutomation({
         tenantId,
         trigger: 'APPROVAL_REQUESTED',
@@ -342,7 +397,16 @@ export class NotificationEventsConsumer implements OnModuleInit, OnModuleDestroy
     });
 
     for (const match of matches) {
-      for (const userId of match.recipientUserIds) {
+      const recipients = await this.prisma.membership.findMany({
+        where: {
+          tenantId: options.tenantId,
+          userId: { in: match.recipientUserIds },
+          status: 'ACTIVE',
+          user: { status: 'ACTIVE' },
+        },
+        select: { userId: true },
+      });
+      for (const { userId } of recipients) {
         // Check user preferences
         const preference = await this.prisma.notificationPreference.findUnique({
           where: {

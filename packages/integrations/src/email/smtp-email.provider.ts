@@ -13,6 +13,9 @@ export class SmtpEmailProvider implements EmailProvider {
   });
 
   async sendEmail(message: EmailMessage): Promise<EmailSendResult> {
+    if (process.env.NODE_ENV !== 'test' && process.env.NODE_ENV !== 'development') {
+      throw new Error('SMTP transport is unavailable');
+    }
     const messageId = `msg-smtp-${randomUUID()}`;
     const timestamp = new Date().toISOString();
 

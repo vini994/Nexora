@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import type { PermissionCode, ToolRiskLevel } from '@nexora/contracts';
 import { PrismaService } from '@nexora/database';
 import { StructuredLoggerService } from '@nexora/observability';
@@ -40,6 +40,9 @@ export class SendEmailTool implements AgentTool<SendEmailInput, SendEmailOutput>
   });
 
   async execute(input: SendEmailInput, ctx: ToolContext): Promise<SendEmailOutput> {
+    if (process.env.NODE_ENV !== 'test' && process.env.NODE_ENV !== 'development') {
+      throw new ServiceUnavailableException('External agent tool delivery is unavailable');
+    }
     const messageId = `msg-${ctx.idempotencyKey.slice(0, 16)}`;
     const now = new Date().toISOString();
 
@@ -95,6 +98,9 @@ export class GitHubCreateIssueTool implements AgentTool<
   constructor(private readonly prisma: PrismaService) {}
 
   async execute(input: GitHubCreateIssueInput, ctx: ToolContext): Promise<GitHubCreateIssueOutput> {
+    if (process.env.NODE_ENV !== 'test' && process.env.NODE_ENV !== 'development') {
+      throw new ServiceUnavailableException('External agent tool delivery is unavailable');
+    }
     // Generate deterministic issue sequence number from idempotencyKey
     const issueNum = Math.abs(
       ctx.idempotencyKey.split('').reduce((acc, char) => acc + char.charCodeAt(0), 100),
@@ -145,6 +151,9 @@ export class GitHubCommentPrTool implements AgentTool<GitHubCommentPrInput, GitH
   constructor(private readonly prisma: PrismaService) {}
 
   async execute(input: GitHubCommentPrInput, ctx: ToolContext): Promise<GitHubCommentPrOutput> {
+    if (process.env.NODE_ENV !== 'test' && process.env.NODE_ENV !== 'development') {
+      throw new ServiceUnavailableException('External agent tool delivery is unavailable');
+    }
     const commentNum = Math.abs(
       ctx.idempotencyKey.split('').reduce((acc, char) => acc * 3 + char.charCodeAt(0), 200),
     );

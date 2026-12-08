@@ -1,6 +1,9 @@
+import { readPage, sortDirection, type PageOptions } from '../../read-pagination';
+import { agentRunVisibility } from './run-visibility';
 import {
   BadRequestException,
   ForbiddenException,
+  HttpException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -15,14 +18,19 @@ import {
   type CreateAgentRunDto,
   type TenantContext,
 } from '@nexora/contracts';
-import { PrismaService } from '@nexora/database';
+import { BackgroundJobsService, EntitlementService, PrismaService } from '@nexora/database';
 import { StructuredLoggerService } from '@nexora/observability';
 import { AiUsageService } from '../ai/ai-usage.service';
 import { AuditService } from '../audit/audit.service';
+import { ProjectAuthorizationService } from '../projects/project-authorization.service';
 import { ApprovalService } from './approval.service';
 import { PlannerService } from './planner.service';
 import { PolicyEngine } from './policy.engine';
 import { ToolRegistry } from './tool.registry';
+
+const maxSteps = 12;
+const maxExecutionMs = 45_000;
+const readableProjectRoles = ['OWNER', 'EDITOR', 'COMMENTER', 'VIEWER'] as const;
 
 @Injectable()
 export class AgentExecutorService {
@@ -33,12 +41,15 @@ export class AgentExecutorService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly jobs: BackgroundJobsService,
     private readonly planner: PlannerService,
     private readonly policyEngine: PolicyEngine,
     private readonly toolRegistry: ToolRegistry,
     private readonly auditService: AuditService,
     private readonly aiUsageService: AiUsageService,
     private readonly approvalService: ApprovalService,
+    private readonly entitlements: EntitlementService,
+    private readonly projectAuthorization: ProjectAuthorizationService,
   ) {}
 
   /**
@@ -64,30 +75,48 @@ export class AgentExecutorService {
       ...(dto.title ? { title: dto.title } : {}),
     });
 
-    // 2. Strict Tenant Isolation on target project
-    if (dto.projectId) {
-      const project = await this.prisma.project.findFirst({
-        where: { id: dto.projectId, tenantId: tenant.tenantId, deletedAt: null },
-      });
-      if (!project) {
-        throw new ForbiddenException(
-          `Cross-tenant access violation: Project ${dto.projectId} does not exist in tenant ${tenant.tenantId}`,
-        );
-      }
-    }
+    if (dto.projectId)
+      await this.projectAuthorization.assertProjectAccess(
+        actor,
+        tenant,
+        dto.projectId,
+        readableProjectRoles,
+      );
+
+    await this.entitlements.requireFeature(tenant.tenantId, 'AGENTS');
+    await this.aiUsageService.checkBudgetLimit(tenant.tenantId);
 
     const title = dto.title ?? `Agent: ${dto.prompt.slice(0, 50)}`;
 
     // 3. Create Run in QUEUED state
-    const run = await this.prisma.agentRun.create({
-      data: {
-        tenantId: tenant.tenantId,
-        userId: actor.userId,
-        projectId: dto.projectId,
-        title,
-        prompt: dto.prompt,
-        status: 'QUEUED',
-      },
+    const run = await this.prisma.$transaction(async (tx) => {
+      const createdAt = await this.entitlements.reserveResource(
+        tx,
+        tenant.tenantId,
+        'agentRuns',
+        1n,
+        'AGENTS',
+      );
+      const created = await tx.agentRun.create({
+        data: {
+          createdAt,
+          tenantId: tenant.tenantId,
+          userId: actor.userId,
+          projectId: dto.projectId,
+          title,
+          prompt: dto.prompt,
+          status: 'QUEUED',
+        },
+      });
+
+      if (dto.defer)
+        await this.jobs.enqueue(tx, {
+          tenantId: tenant.tenantId,
+          kind: 'AGENT_START',
+          key: created.id,
+          payload: { runId: created.id },
+        });
+      return created;
     });
 
     await this.auditService.record({
@@ -99,19 +128,44 @@ export class AgentExecutorService {
       metadata: { prompt: dto.prompt, projectId: dto.projectId },
     });
 
+    if (dto.defer) return this.getRun(run.id, tenant.tenantId);
+    return this.planAndExecute(run.id, actor, tenant);
+  }
+
+  async planAndExecute(
+    runId: string,
+    actor: ActorContext,
+    tenant: TenantContext,
+    assertLease?: () => Promise<void>,
+    beforeEffect?: () => Promise<void>,
+  ) {
+    const run = await this.prisma.agentRun.findUniqueOrThrow({
+      where: { id: runId, tenantId: tenant.tenantId },
+    });
+    if (run.status === 'PLANNING' && run.plan && assertLease)
+      return this.executeSteps(runId, actor, tenant, assertLease, beforeEffect);
+    if (run.status !== 'QUEUED' && !(run.status === 'PLANNING' && assertLease))
+      return this.getRun(run.id, tenant.tenantId);
+    await this.entitlements.requireFeature(tenant.tenantId, 'AGENTS');
+    await this.aiUsageService.checkBudgetLimit(tenant.tenantId);
+    await assertLease?.();
     // 4. Transition to PLANNING
-    await this.prisma.agentRun.update({
-      where: { id: run.id },
+    const claimed = await this.prisma.agentRun.updateMany({
+      where: { id: run.id, tenantId: tenant.tenantId, status: run.status },
       data: { status: 'PLANNING' },
     });
+    if (!claimed.count) return this.getRun(run.id, tenant.tenantId);
 
     let plan: AgentPlan;
     try {
-      plan = await this.planner.createPlan(dto.prompt, run.id, actor, tenant, {
-        projectId: dto.projectId,
+      await this.requireRunProject(actor, tenant, run.projectId);
+      plan = await this.planner.createPlan(run.prompt, run.id, actor, tenant, {
+        projectId: run.projectId ?? undefined,
       });
+      if (plan.steps.length > maxSteps)
+        throw new BadRequestException('Agent plan step limit exceeded');
     } catch (err: unknown) {
-      if (err instanceof ForbiddenException) {
+      if (err instanceof HttpException && [403, 404].includes(err.getStatus())) {
         await this.prisma.agentRun.update({
           where: { id: run.id },
           data: { status: 'FAILED', error: err.message },
@@ -126,38 +180,46 @@ export class AgentExecutorService {
       throw new BadRequestException(`Agent planning failed: ${msg}`);
     }
 
-    // Persist generated plan with baseline planning tokens
-    const planningTokens = 250;
-    const planningCost = 0.0025;
-    await this.prisma.agentRun.update({
-      where: { id: run.id },
-      data: {
-        plan: plan as unknown as Prisma.InputJsonValue,
-        totalSteps: plan.steps.length,
-        totalTokens: planningTokens,
-        estimatedCost: planningCost,
-      },
-    });
-
-    // 3. Create Agent Action records
-    for (const step of plan.steps) {
-      await this.prisma.agentAction.create({
-        data: {
-          agentRunId: run.id,
+    await assertLease?.();
+    const persisted = await this.prisma.$transaction(async (tx) => {
+      // The rule-based planner makes no model request.
+      const updated = await tx.agentRun.updateMany({
+        where: {
+          id: run.id,
           tenantId: tenant.tenantId,
-          stepIndex: step.stepIndex,
-          toolName: step.toolName,
-          input: step.input as unknown as Prisma.InputJsonValue,
-          riskLevel: step.riskLevel,
-          requiresApproval: step.requiresApproval,
-          idempotencyKey: step.idempotencyKey,
-          status: 'PENDING',
+          status: 'PLANNING',
+          plan: { equals: Prisma.DbNull },
+        },
+        data: {
+          plan: plan as unknown as Prisma.InputJsonValue,
+          totalSteps: plan.steps.length,
         },
       });
-    }
+
+      if (!updated.count) return false;
+
+      // 3. Create Agent Action records
+      for (const step of plan.steps) {
+        await tx.agentAction.create({
+          data: {
+            agentRunId: run.id,
+            tenantId: tenant.tenantId,
+            stepIndex: step.stepIndex,
+            toolName: step.toolName,
+            input: step.input as unknown as Prisma.InputJsonValue,
+            riskLevel: step.riskLevel,
+            requiresApproval: step.requiresApproval,
+            idempotencyKey: step.idempotencyKey,
+            status: 'PENDING',
+          },
+        });
+      }
+      return true;
+    });
+    if (!persisted) return this.getRun(run.id, tenant.tenantId);
 
     // 4. Execute the plan steps
-    return this.executeSteps(run.id, actor, tenant);
+    return this.executeSteps(run.id, actor, tenant, assertLease, beforeEffect);
   }
 
   /**
@@ -165,22 +227,45 @@ export class AgentExecutorService {
    */
   async executeSteps(
     runId: string,
-    actor: ActorContext,
+    caller: ActorContext,
     tenant: TenantContext,
+    assertLease?: () => Promise<void>,
+    beforeEffect?: () => Promise<void>,
   ): Promise<AgentRunDto> {
+    const deadline = Date.now() + maxExecutionMs;
     const run = await this.prisma.agentRun.findUnique({
-      where: { id: runId },
-      include: { actions: { orderBy: { stepIndex: 'asc' } } },
+      where: { id: runId, tenantId: tenant.tenantId },
+      include: {
+        user: { select: { id: true, email: true, name: true } },
+        actions: { orderBy: { stepIndex: 'asc' } },
+      },
     });
 
     if (!run) {
       throw new NotFoundException(`Agent run ${runId} not found`);
     }
 
-    if (run.status === 'COMPLETED' || run.status === 'CANCELLED' || run.status === 'FAILED') {
+    if (
+      run.status === 'COMPLETED' ||
+      run.status === 'CANCELLED' ||
+      run.status === 'FAILED' ||
+      run.status === 'EXPIRED'
+    ) {
       return this.formatRunDto(run);
     }
 
+    await this.entitlements.requireFeature(tenant.tenantId, 'AGENTS');
+    await this.aiUsageService.checkBudgetLimit(tenant.tenantId);
+
+    const actor: ActorContext =
+      run.userId === caller.userId
+        ? caller
+        : {
+            userId: run.user.id,
+            email: run.user.email,
+            name: run.user.name,
+            tenantId: run.tenantId,
+          };
     const stepContext: Record<string, unknown> = {};
     for (const a of run.actions) {
       if (a.status === 'COMPLETED' && a.output && typeof a.output === 'object') {
@@ -190,13 +275,17 @@ export class AgentExecutorService {
       }
     }
 
-    let accumulatedTokens = run.totalTokens > 0 ? run.totalTokens : 250;
-    let accumulatedCost = Number(run.estimatedCost) > 0 ? Number(run.estimatedCost) : 0.0025;
+    const accumulatedTokens = run.totalTokens;
+    const accumulatedCost = run.estimatedCost;
 
     for (const action of run.actions) {
+      await assertLease?.();
       if (action.status === 'COMPLETED' || action.status === 'SKIPPED') {
         continue;
       }
+
+      if (!['PENDING', 'APPROVED'].includes(action.status))
+        return this.getRun(run.id, tenant.tenantId);
 
       // Context chaining from preceding steps
       const actionInput = { ...(action.input as Record<string, unknown>) };
@@ -210,33 +299,10 @@ export class AgentExecutorService {
         actionInput.taskId = stepContext.taskId;
       }
 
-      // Check Idempotency: verify if same action was already completed
-      const existingAction = await this.prisma.agentAction.findFirst({
-        where: {
-          tenantId: tenant.tenantId,
-          idempotencyKey: action.idempotencyKey,
-          status: 'COMPLETED',
-        },
-      });
-
-      if (existingAction && existingAction.id !== action.id) {
-        this.logger.log(
-          `Idempotency hit for action ${action.id}: Reusing cached result from ${existingAction.id}`,
-          AgentExecutorService.name,
-        );
-        await this.prisma.agentAction.update({
-          where: { id: action.id },
-          data: {
-            status: 'COMPLETED',
-            output: existingAction.output as Prisma.InputJsonValue,
-          },
-        });
-        continue;
-      }
-
       // Policy Evaluation & Security Sandbox
       let policyResult;
       try {
+        await this.requireRunProject(actor, tenant, run.projectId);
         policyResult = await this.policyEngine.evaluateAction(
           action.toolName,
           actionInput,
@@ -249,12 +315,40 @@ export class AgentExecutorService {
           where: { id: action.id },
           data: { status: 'FAILED', error: errorMsg },
         });
-        const failedRun = await this.prisma.agentRun.update({
-          where: { id: run.id },
-          data: { status: 'FAILED', error: errorMsg },
-          include: { actions: { orderBy: { stepIndex: 'asc' } } },
+        await this.prisma.agentRun.updateMany({
+          where: { id: run.id, tenantId: tenant.tenantId, status: 'EXECUTING' },
+          data: {
+            status: 'FAILED',
+            error: `Step ${action.stepIndex} (${action.toolName}) failed: ${errorMsg}`,
+          },
         });
-        return this.formatRunDto(failedRun);
+        return this.getRun(run.id, tenant.tenantId);
+      }
+
+      // Check Idempotency: verify if same action was already completed
+      const existingAction = await this.prisma.agentAction.findFirst({
+        where: {
+          tenantId: tenant.tenantId,
+          idempotencyKey: action.idempotencyKey,
+          toolName: action.toolName,
+          agentRun: { userId: run.userId, tenantId: tenant.tenantId },
+          status: 'COMPLETED',
+        },
+      });
+
+      if (!policyResult.requiresApproval && existingAction && existingAction.id !== action.id) {
+        this.logger.log(
+          `Idempotency hit for action ${action.id}: Reusing cached result from ${existingAction.id}`,
+          AgentExecutorService.name,
+        );
+        await this.prisma.agentAction.update({
+          where: { id: action.id },
+          data: {
+            status: 'COMPLETED',
+            output: existingAction.output as Prisma.InputJsonValue,
+          },
+        });
+        continue;
       }
 
       // Approval Gate: High-risk or policy-flagged actions require human approval
@@ -274,6 +368,7 @@ export class AgentExecutorService {
             toolName: action.toolName,
             input: policyResult.validatedInput,
             riskLevel: policyResult.riskLevel,
+            projectRestricted: Boolean(run.projectId || run.projectRestricted),
             actor,
           });
         }
@@ -305,6 +400,10 @@ export class AgentExecutorService {
         return this.formatRunDto(waitingRun);
       }
 
+      if (policyResult.requiredPermission === 'integration.manage')
+        await this.entitlements.requireFeature(tenant.tenantId, 'INTEGRATIONS');
+      await beforeEffect?.();
+
       // If action requires approval and is APPROVED, verify & consume approval record
       if (policyResult.requiresApproval) {
         const approval = await this.prisma.agentApproval.findFirst({
@@ -330,24 +429,44 @@ export class AgentExecutorService {
         });
       }
 
-      // Execute Action
-      await this.prisma.agentRun.update({
-        where: { id: run.id },
-        data: { status: 'EXECUTING', currentStep: action.stepIndex },
-      });
-      await this.prisma.agentAction.update({
-        where: { id: action.id },
+      const claim = await this.prisma.agentAction.updateMany({
+        where: {
+          id: action.id,
+          tenantId: tenant.tenantId,
+          agentRunId: run.id,
+          status: { in: ['PENDING', 'APPROVED'] },
+          agentRun: { status: { in: ['PLANNING', 'EXECUTING', 'WAITING_FOR_APPROVAL', 'QUEUED'] } },
+        },
         data: { status: 'EXECUTING' },
+      });
+      if (!claim.count) return this.getRun(run.id, tenant.tenantId);
+      await this.prisma.agentRun.updateMany({
+        where: { id: run.id, status: { notIn: ['CANCELLED', 'FAILED', 'COMPLETED', 'EXPIRED'] } },
+        data: { status: 'EXECUTING', currentStep: action.stepIndex },
       });
 
       const startTime = Date.now();
       try {
+        await assertLease?.();
+        if (Date.now() >= deadline)
+          throw new BadRequestException('Agent execution time limit exceeded');
+        await this.policyEngine.evaluateAction(
+          action.toolName,
+          policyResult.validatedInput,
+          actor,
+          tenant,
+        );
+        const stillRunning = await this.prisma.agentRun.findFirst({
+          where: { id: run.id, tenantId: tenant.tenantId, status: 'EXECUTING' },
+          select: { id: true },
+        });
+        if (!stillRunning) throw new ForbiddenException('Agent run is no longer executable');
         const output = await this.toolRegistry.execute(
           action.toolName,
           policyResult.validatedInput,
           {
-            actor,
-            tenant,
+            actor: { ...actor, role: policyResult.actorRole },
+            tenant: { ...tenant, role: policyResult.actorRole },
             runId: run.id,
             stepIndex: action.stepIndex,
             idempotencyKey: action.idempotencyKey,
@@ -379,7 +498,7 @@ export class AgentExecutorService {
           actorUserId: actor.userId,
           targetType: 'AgentAction',
           targetId: action.id,
-          metadata: { latencyMs, toolName: action.toolName },
+          metadata: { agentRunId: run.id, latencyMs, toolName: action.toolName },
         });
 
         // Sensitive Mutation Audit Log
@@ -395,8 +514,7 @@ export class AgentExecutorService {
         }
 
         // Record AI Usage
-        accumulatedTokens += 150;
-        accumulatedCost += 0.0015;
+
         await this.aiUsageService.recordUsage({
           tenantId: tenant.tenantId,
           userId: actor.userId,
@@ -404,8 +522,8 @@ export class AgentExecutorService {
           provider: 'agent-orchestrator',
           model: 'tool-executor-v1',
           operation: `TOOL:${action.toolName}`,
-          inputTokens: 100,
-          outputTokens: 50,
+          inputTokens: 0,
+          outputTokens: 0,
           latencyMs,
           metadata: { runId: run.id, toolName: action.toolName },
         });
@@ -436,16 +554,21 @@ export class AgentExecutorService {
     }
 
     // All steps completed successfully
-    const completedRun = await this.prisma.agentRun.update({
-      where: { id: run.id },
+    const completed = await this.prisma.agentRun.updateMany({
+      where: {
+        id: run.id,
+        tenantId: tenant.tenantId,
+        status: { in: ['QUEUED', 'PLANNING', 'EXECUTING', 'WAITING_FOR_APPROVAL'] },
+      },
       data: {
         status: 'COMPLETED',
         currentStep: run.actions.length,
         totalTokens: accumulatedTokens,
         estimatedCost: accumulatedCost,
       },
-      include: { actions: { orderBy: { stepIndex: 'asc' } } },
     });
+
+    if (!completed.count) return this.getRun(run.id, tenant.tenantId);
 
     await this.auditService.record({
       action: 'agent.run_completed',
@@ -456,7 +579,7 @@ export class AgentExecutorService {
       metadata: { totalSteps: run.actions.length },
     });
 
-    return this.formatRunDto(completedRun);
+    return this.getRun(run.id, tenant.tenantId);
   }
 
   /**
@@ -483,6 +606,7 @@ export class AgentExecutorService {
       where: {
         id: actionId,
         agentRunId: runId,
+        agentRun: { projectRestricted: false, ...agentRunVisibility(tenant.tenantId, actor) },
         tenantId: tenant.tenantId,
       },
     });
@@ -506,19 +630,9 @@ export class AgentExecutorService {
       },
     });
 
+    if (!approval) throw new ForbiddenException('Missing linked approval record');
     if (approved) {
-      if (approval) {
-        await this.approvalService.approve(approval.id, actor, tenant);
-      }
-
-      await this.prisma.agentAction.update({
-        where: { id: actionId },
-        data: {
-          status: 'APPROVED',
-          approvedBy: actor.userId,
-          approvedAt: new Date(),
-        },
-      });
+      await this.approvalService.approve(approval.id, actor, tenant);
 
       await this.auditService.record({
         action: 'agent.action_approved',
@@ -529,28 +643,19 @@ export class AgentExecutorService {
       });
 
       // Resume execution
+      const deferred = await this.prisma.backgroundJob.findUnique({
+        where: {
+          tenantId_kind_key: {
+            tenantId: tenant.tenantId,
+            kind: 'AGENT_START',
+            key: runId,
+          },
+        },
+      });
+      if (deferred) return this.getRun(runId, tenant.tenantId);
       return this.executeSteps(runId, actor, tenant);
     } else {
-      if (approval) {
-        await this.approvalService.reject(approval.id, rejectionReason, actor, tenant);
-      }
-
-      await this.prisma.agentAction.update({
-        where: { id: actionId },
-        data: {
-          status: 'REJECTED',
-          rejectionReason: rejectionReason ?? 'Action rejected by human approver',
-        },
-      });
-
-      const cancelledRun = await this.prisma.agentRun.update({
-        where: { id: runId },
-        data: {
-          status: 'CANCELLED',
-          error: `Action ${actionId} rejected: ${rejectionReason ?? 'No reason provided'}`,
-        },
-        include: { actions: { orderBy: { stepIndex: 'asc' } } },
-      });
+      await this.approvalService.reject(approval.id, rejectionReason, actor, tenant);
 
       await this.auditService.record({
         action: 'agent.action_rejected',
@@ -561,7 +666,7 @@ export class AgentExecutorService {
         metadata: { rejectionReason },
       });
 
-      return this.formatRunDto(cancelledRun);
+      return this.getRun(runId, tenant.tenantId);
     }
   }
 
@@ -570,7 +675,11 @@ export class AgentExecutorService {
    */
   async cancelRun(runId: string, actor: ActorContext, tenant: TenantContext): Promise<AgentRunDto> {
     const run = await this.prisma.agentRun.findFirst({
-      where: { id: runId, tenantId: tenant.tenantId },
+      where: {
+        id: runId,
+        tenantId: tenant.tenantId,
+        ...agentRunVisibility(tenant.tenantId, actor),
+      },
       include: { actions: { orderBy: { stepIndex: 'asc' } } },
     });
 
@@ -582,30 +691,39 @@ export class AgentExecutorService {
       return this.formatRunDto(run);
     }
 
-    const updated = await this.prisma.agentRun.update({
-      where: { id: runId },
-      data: { status: 'CANCELLED' },
-      include: { actions: { orderBy: { stepIndex: 'asc' } } },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const cancelled = await tx.agentRun.updateMany({
+        where: {
+          id: runId,
+          tenantId: tenant.tenantId,
+          status: { notIn: ['COMPLETED', 'FAILED', 'CANCELLED', 'EXPIRED'] },
+        },
+        data: { status: 'CANCELLED' },
+      });
+      if (!cancelled.count) return false;
+
+      await tx.agentApproval.updateMany({
+        where: {
+          agentRunId: runId,
+          tenantId: tenant.tenantId,
+          status: { in: ['PENDING', 'APPROVED'] },
+        },
+        data: { status: 'CANCELLED' },
+      });
+
+      return true;
     });
 
-    await this.prisma.agentApproval.updateMany({
-      where: {
-        agentRunId: runId,
+    if (updated)
+      await this.auditService.record({
+        action: 'agent.run_cancelled',
         tenantId: tenant.tenantId,
-        status: { in: ['PENDING', 'APPROVED'] },
-      },
-      data: { status: 'CANCELLED' },
-    });
+        actorUserId: actor.userId,
+        targetType: 'AgentRun',
+        targetId: runId,
+      });
 
-    await this.auditService.record({
-      action: 'agent.run_cancelled',
-      tenantId: tenant.tenantId,
-      actorUserId: actor.userId,
-      targetType: 'AgentRun',
-      targetId: runId,
-    });
-
-    return this.formatRunDto(updated);
+    return this.getRun(runId, tenant.tenantId, actor);
   }
 
   /**
@@ -621,7 +739,24 @@ export class AgentExecutorService {
     actor: ActorContext,
     tenant: TenantContext,
   ): Promise<{ approvalId: string; toolName: string; status: string; output: unknown }> {
-    const approval = await this.approvalService.getApproval(approvalId, tenant.tenantId);
+    const approval = await this.approvalService.getApproval(approvalId, tenant.tenantId, actor);
+
+    if (
+      approval.actionId &&
+      (await this.prisma.backgroundJob.findUnique({
+        where: {
+          tenantId_kind_key: {
+            tenantId: tenant.tenantId,
+            kind: 'AGENT_START',
+            key: approval.agentRunId,
+          },
+        },
+      }))
+    )
+      throw new BadRequestException('Deferred runs resume through their approval job');
+
+    await this.entitlements.requireFeature(tenant.tenantId, 'AGENTS');
+    await this.aiUsageService.checkBudgetLimit(tenant.tenantId);
 
     const inputToExecute = customInput ?? approval.input;
 
@@ -633,6 +768,24 @@ export class AgentExecutorService {
       tenant,
     );
 
+    const origin = await this.prisma.agentRun.findUniqueOrThrow({
+      where: { id: approval.agentRunId, tenantId: tenant.tenantId },
+      select: { projectId: true, user: { select: { id: true, email: true, name: true } } },
+    });
+    const requester: ActorContext = {
+      userId: origin.user.id,
+      name: origin.user.name,
+      email: origin.user.email,
+      tenantId: tenant.tenantId,
+    };
+    await this.requireRunProject(requester, tenant, origin.projectId);
+    if (origin.user.id !== actor.userId) {
+      await this.policyEngine.evaluateAction(approval.toolName, inputToExecute, requester, tenant);
+    }
+
+    if (policyResult.requiredPermission === 'integration.manage')
+      await this.entitlements.requireFeature(tenant.tenantId, 'INTEGRATIONS');
+
     // 2. Server-Side Approval Verification & Consumption (anti-tamper, anti-replay, anti-bypass)
     await this.approvalService.verifyAndConsumeApproval({
       approvalId,
@@ -642,13 +795,43 @@ export class AgentExecutorService {
       tenant,
     });
 
-    // 3. Execution
-    const output = await this.toolRegistry.execute(approval.toolName, policyResult.validatedInput, {
+    // Revalidate permission after approval consumption and immediately before tool execution.
+    await this.policyEngine.evaluateAction(
+      approval.toolName,
+      policyResult.validatedInput,
       actor,
       tenant,
+    );
+    if (origin.user.id !== actor.userId)
+      await this.policyEngine.evaluateAction(
+        approval.toolName,
+        policyResult.validatedInput,
+        requester,
+        tenant,
+      );
+    await this.requireRunProject(requester, tenant, origin.projectId);
+    // 3. Execution
+    const output = await this.toolRegistry.execute(approval.toolName, policyResult.validatedInput, {
+      actor: { ...actor, role: policyResult.actorRole },
+      tenant: { ...tenant, role: policyResult.actorRole },
       runId: approval.agentRunId,
       stepIndex: 0,
       idempotencyKey: `exec-approval-${approval.id}`,
+    });
+
+    const auditMetadata = {
+      agentRunId: approval.agentRunId,
+      actionId: approval.actionId ?? null,
+      approvalId,
+      toolName: approval.toolName,
+    };
+    await this.auditService.record({
+      action: `agent.tool_executed:${approval.toolName}`,
+      tenantId: tenant.tenantId,
+      actorUserId: actor.userId,
+      targetType: approval.actionId ? 'AgentAction' : 'AgentApproval',
+      targetId: approval.actionId ?? approvalId,
+      metadata: auditMetadata,
     });
 
     // 4. Sensitive Mutation Audit
@@ -659,14 +842,19 @@ export class AgentExecutorService {
         actorUserId: actor.userId,
         targetType: 'Project',
         targetId: String(policyResult.validatedInput.projectId),
-        metadata: { toolName: 'delete_project', approvalId },
+        metadata: auditMetadata,
       });
     }
 
     // 5. Synchronize with linked AgentAction and AgentRun if applicable
     if (approval.actionId) {
       await this.prisma.agentAction.updateMany({
-        where: { id: approval.actionId },
+        where: {
+          id: approval.actionId,
+          tenantId: tenant.tenantId,
+          agentRunId: approval.agentRunId,
+          status: 'APPROVED',
+        },
         data: {
           status: 'COMPLETED',
           output: output as Prisma.InputJsonValue,
@@ -674,12 +862,12 @@ export class AgentExecutorService {
       });
 
       const run = await this.prisma.agentRun.findUnique({
-        where: { id: approval.agentRunId },
+        where: { id: approval.agentRunId, tenantId: tenant.tenantId },
         include: { actions: true },
       });
       if (run) {
         const remainingActions = run.actions.filter(
-          (a) => a.status === 'PENDING' || a.status === 'WAITING_APPROVAL',
+          (a) => a.status !== 'COMPLETED' && a.status !== 'SKIPPED',
         );
         if (remainingActions.length === 0) {
           await this.prisma.agentRun.update({
@@ -698,12 +886,38 @@ export class AgentExecutorService {
     };
   }
 
+  private async requireRunProject(
+    actor: ActorContext,
+    tenant: TenantContext,
+    projectId: string | null,
+  ) {
+    if (!projectId) return;
+    const membership = await this.prisma.membership.findFirst({
+      where: {
+        tenantId: tenant.tenantId,
+        userId: actor.userId,
+        status: 'ACTIVE',
+        user: { status: 'ACTIVE' },
+        tenant: { status: 'ACTIVE' },
+      },
+      select: { role: true },
+    });
+    if (!membership)
+      throw new ForbiddenException('Active workspace membership is required for the run');
+    await this.projectAuthorization.assertProjectAccess(
+      actor,
+      { ...tenant, role: membership.role },
+      projectId,
+      readableProjectRoles,
+    );
+  }
+
   /**
    * Retrieves an agent run by ID.
    */
-  async getRun(runId: string, tenantId: string): Promise<AgentRunDto> {
+  async getRun(runId: string, tenantId: string, actor?: ActorContext): Promise<AgentRunDto> {
     const run = await this.prisma.agentRun.findFirst({
-      where: { id: runId, tenantId },
+      where: { id: runId, tenantId, ...agentRunVisibility(tenantId, actor) },
       include: { actions: { orderBy: { stepIndex: 'asc' } } },
     });
 
@@ -719,30 +933,43 @@ export class AgentExecutorService {
    */
   async listRuns(
     tenantId: string,
-    options: { limit?: number; offset?: number; status?: string } = {},
-  ): Promise<{ runs: AgentRunDto[]; total: number }> {
+    options: Partial<PageOptions> & { status?: string; q?: string } = {},
+    actor?: ActorContext,
+  ): Promise<{ runs: AgentRunDto[]; total: number; nextCursor: string | null }> {
     const limit = Math.min(options.limit ?? 20, 100);
     const offset = options.offset ?? 0;
     const where: Prisma.AgentRunWhereInput = {
       tenantId,
+      ...agentRunVisibility(tenantId, actor),
+      ...(options.q?.trim() ? { title: { contains: options.q.trim(), mode: 'insensitive' } } : {}),
       ...(options.status ? { status: options.status as AgentRunStatus } : {}),
     };
 
-    const [records, total] = await Promise.all([
-      this.prisma.agentRun.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
-        take: limit,
-        skip: offset,
-        include: { actions: { orderBy: { stepIndex: 'asc' } } },
-      }),
-      this.prisma.agentRun.count({ where }),
-    ]);
-
-    return {
-      runs: records.map((r) => this.formatRunDto(r)),
-      total,
-    };
+    return this.prisma.$transaction(
+      async (tx) => {
+        const direction = sortDirection(options);
+        const [page, total] = await Promise.all([
+          readPage(
+            { ...options, limit, offset },
+            (id) => tx.agentRun.findFirst({ where: { ...where, id }, select: { id: true } }),
+            (paging) =>
+              tx.agentRun.findMany({
+                where,
+                ...paging,
+                orderBy: [{ createdAt: direction }, { id: direction }],
+                include: { actions: { orderBy: { stepIndex: 'asc' } } },
+              }),
+          ),
+          tx.agentRun.count({ where }),
+        ]);
+        return {
+          runs: page.items.map((run) => this.formatRunDto(run)),
+          total,
+          nextCursor: page.nextCursor,
+        };
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
   }
 
   private formatRunDto(

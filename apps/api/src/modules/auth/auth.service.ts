@@ -1,14 +1,18 @@
+import { randomBytes } from 'node:crypto';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { hashPassword, TokenService, verifyPassword } from '@nexora/auth';
 import { AppException } from '@nexora/common';
 import type { ActorContext } from '@nexora/contracts';
 import { PrismaService } from '@nexora/database';
 import { AuditService } from '../audit/audit.service';
+import { SessionsService } from './sessions.service';
 import type { LoginDto, RegisterDto, SwitchTenantDto } from './auth.dto';
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
+
+const failedLoginHash = `scrypt:${randomBytes(16).toString('hex')}:${randomBytes(64).toString('hex')}`;
 
 function slugify(input: string): string {
   return input
@@ -25,6 +29,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly tokenService: TokenService,
     private readonly auditService: AuditService,
+    private readonly sessions: SessionsService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -111,14 +116,9 @@ export class AuthService {
       metadata: { email: result.user.email },
     });
 
-    const accessToken = this.tokenService.signAccessToken({
-      userId: result.user.id,
-      email: result.user.email,
-      tenantId: result.activeTenant?.id,
-    });
-
+    const session = await this.sessions.issue(result.user, result.activeTenant?.id);
     return {
-      accessToken,
+      ...session,
       user: result.user,
       activeTenant: result.activeTenant,
     };
@@ -138,6 +138,7 @@ export class AuthService {
     });
 
     if (!user) {
+      await verifyPassword(dto.password, failedLoginHash);
       throw new AppException('Invalid credentials', 'INVALID_CREDENTIALS', HttpStatus.UNAUTHORIZED);
     }
 
@@ -185,14 +186,9 @@ export class AuthService {
       targetId: user.id,
     });
 
-    const accessToken = this.tokenService.signAccessToken({
-      userId: user.id,
-      email: user.email,
-      tenantId: activeTenant?.id,
-    });
-
+    const session = await this.sessions.issue(user, activeTenant?.id, user.passwordHash);
     return {
-      accessToken,
+      ...session,
       user: {
         id: user.id,
         email: user.email,
@@ -219,7 +215,6 @@ export class AuthService {
       await this.auditService.record({
         action: 'auth.switch_tenant_denied',
         actorUserId: actor.userId,
-        tenantId: dto.tenantId,
         targetType: 'tenant',
         targetId: dto.tenantId,
       });
@@ -238,7 +233,9 @@ export class AuthService {
       targetId: membership.tenant.id,
     });
 
+    await this.sessions.switchTenant(actor, membership.tenant.id);
     const accessToken = this.tokenService.signAccessToken({
+      sessionId: actor.sessionId,
       userId: actor.userId,
       email: actor.email,
       tenantId: membership.tenant.id,

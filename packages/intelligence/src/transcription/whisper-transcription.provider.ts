@@ -20,6 +20,9 @@ export class WhisperTranscriptionProvider implements TranscriptionProvider {
     recordingUrl: string,
     options?: TranscriptionOptions,
   ): Promise<TranscriptionResult> {
+    if (process.env.NODE_ENV !== 'development' && process.env.NODE_ENV !== 'test')
+      throw new Error('Live meeting provider unavailable');
+
     const timeoutMs = options?.timeoutMs ?? 30000;
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);

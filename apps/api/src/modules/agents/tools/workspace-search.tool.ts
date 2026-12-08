@@ -42,11 +42,20 @@ export class WorkspaceSearchTool implements AgentTool<SearchWorkspaceInput, Sear
     const q = input.query.toLowerCase();
     const tenantId = ctx.tenant.tenantId;
 
+    const project = {
+      tenantId,
+      deletedAt: null,
+      ...(ctx.tenant.role === 'OWNER' || ctx.tenant.role === 'ADMIN'
+        ? {}
+        : { members: { some: { userId: ctx.actor.userId } } }),
+    };
+
     const [tasks, projects, meetings] = await Promise.all([
       this.prisma.task.findMany({
         where: {
           tenantId,
           deletedAt: null,
+          project,
           ...(input.projectId ? { projectId: input.projectId } : {}),
           OR: [
             { title: { contains: q, mode: 'insensitive' } },
@@ -59,8 +68,7 @@ export class WorkspaceSearchTool implements AgentTool<SearchWorkspaceInput, Sear
       !input.projectId
         ? this.prisma.project.findMany({
             where: {
-              tenantId,
-              deletedAt: null,
+              ...project,
               OR: [
                 { name: { contains: q, mode: 'insensitive' } },
                 { description: { contains: q, mode: 'insensitive' } },
@@ -73,6 +81,8 @@ export class WorkspaceSearchTool implements AgentTool<SearchWorkspaceInput, Sear
       this.prisma.meeting.findMany({
         where: {
           tenantId,
+          deletedAt: null,
+          AND: [{ OR: [{ projectId: null }, { project }] }],
           ...(input.projectId ? { projectId: input.projectId } : {}),
           OR: [
             { title: { contains: q, mode: 'insensitive' } },

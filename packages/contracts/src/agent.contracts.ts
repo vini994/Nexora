@@ -101,6 +101,7 @@ export const AgentPlanSchema = z.object({
 export type AgentPlan = z.infer<typeof AgentPlanSchema>;
 
 export const CreateAgentRunSchema = z.object({
+  defer: z.boolean().optional(),
   prompt: z
     .string()
     .trim()

@@ -52,6 +52,7 @@ export class DeadLetterService {
         dbError instanceof Error ? dbError.stack : undefined,
         DeadLetterService.name,
       );
+      throw dbError;
     }
 
     // 2. Record telemetry metric

@@ -11,13 +11,14 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CurrentTenant, CurrentUser, TenantScoped } from '@nexora/auth';
+import { CurrentTenant, CurrentUser, RequireRoles, TenantScoped } from '@nexora/auth';
 import type { ActorContext, TenantContext } from '@nexora/contracts';
 import {
   CreateAutomationRuleRequestDto,
   ListNotificationsQueryDto,
   UpdateNotificationPreferencesDto,
 } from './notifications.dto';
+import { ProjectAuthorizationService } from '../projects/project-authorization.service';
 import { NotificationsService } from './notifications.service';
 
 @ApiTags('Notifications & Automations')
@@ -25,7 +26,10 @@ import { NotificationsService } from './notifications.service';
 @TenantScoped()
 @Controller({ path: 'notifications', version: '1' })
 export class NotificationsController {
-  constructor(private readonly notificationsService: NotificationsService) {}
+  constructor(
+    private readonly notificationsService: NotificationsService,
+    private readonly projectAuth: ProjectAuthorizationService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'List notifications for the authenticated user' })
@@ -81,6 +85,7 @@ export class NotificationsController {
     return this.notificationsService.listAutomationRules(tenant.tenantId);
   }
 
+  @RequireRoles('OWNER', 'ADMIN')
   @Post('automation-rules')
   @ApiOperation({ summary: 'Create a new declarative automation rule' })
   async createAutomationRule(
@@ -91,6 +96,7 @@ export class NotificationsController {
     return this.notificationsService.createAutomationRule(tenant.tenantId, actor.userId, dto);
   }
 
+  @RequireRoles('OWNER', 'ADMIN')
   @Delete('automation-rules/:id')
   @ApiOperation({ summary: 'Delete an automation rule' })
   async deleteAutomationRule(
@@ -109,9 +115,16 @@ export class NotificationsController {
   @Post('digests/weekly-health/:projectId')
   @ApiOperation({ summary: 'Compile an on-demand weekly project health executive summary' })
   async getWeeklyProjectHealth(
+    @CurrentUser() actor: ActorContext,
     @CurrentTenant() tenant: TenantContext,
     @Param('projectId', ParseUUIDPipe) projectId: string,
   ) {
+    await this.projectAuth.assertProjectAccess(actor, tenant, projectId, [
+      'OWNER',
+      'EDITOR',
+      'COMMENTER',
+      'VIEWER',
+    ]);
     return this.notificationsService.getWeeklyProjectHealth(tenant.tenantId, projectId);
   }
 }

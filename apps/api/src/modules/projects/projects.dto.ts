@@ -1,5 +1,6 @@
+import { ListCursorQuery } from '../../list-cursor.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsIn,
@@ -82,12 +83,7 @@ export class ProjectVersionDto {
   version!: number;
 }
 
-export class ListProjectsQueryDto {
-  @ApiPropertyOptional({ description: 'Cursor project UUID from previous page' })
-  @IsOptional()
-  @IsUUID()
-  cursor?: string;
-
+export class ListProjectsQueryDto extends ListCursorQuery {
   @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 100 })
   @IsOptional()
   @Type(() => Number)
@@ -103,7 +99,10 @@ export class ListProjectsQueryDto {
 
   @ApiPropertyOptional({ default: false })
   @IsOptional()
-  @Type(() => Boolean)
+  @Transform(({ obj, key }) => {
+    const raw = (obj as Record<string, unknown>)[key];
+    return raw === 'true' ? true : raw === 'false' ? false : raw;
+  })
   @IsBoolean()
   includeArchived?: boolean;
 }

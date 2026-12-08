@@ -17,6 +17,7 @@ export class UsersService {
       select: {
         id: true,
         email: true,
+        emailVerifiedAt: true,
         name: true,
         avatarUrl: true,
         status: true,

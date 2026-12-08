@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@nexora/database';
+import { PrismaService, type Prisma } from '@nexora/database';
 import { StructuredLoggerService } from '@nexora/observability';
 
 export interface DailyDigestResult {
@@ -41,36 +41,62 @@ export class DigestService {
     tenantId: string,
     userId: string,
     date: Date = new Date(),
+    timeZone = 'UTC',
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<DailyDigestResult> {
     const formattedDate = date.toLocaleDateString('en-US', {
+      timeZone,
       weekday: 'long',
       month: 'short',
       day: 'numeric',
     });
 
+    const membership = await db.membership.findUnique({
+      where: { tenantId_userId: { tenantId, userId } },
+    });
+    const privileged = membership?.role === 'OWNER' || membership?.role === 'ADMIN';
     const [unreadNotifications, overdueTasks, pendingApprovals] = await Promise.all([
       // 1. Unread notifications
-      this.prisma.notification.findMany({
-        where: { tenantId, userId, readAt: null },
+      db.notification.findMany({
+        where: {
+          tenantId,
+          userId,
+          readAt: null,
+          inApp: true,
+          projectId: null,
+          type: { notIn: ['DAILY_DIGEST', 'WEEKLY_PROJECT_HEALTH', 'BILLING_UPDATE'] },
+        },
         orderBy: { createdAt: 'desc' },
         take: 20,
       }),
 
       // 2. Overdue tasks assigned to or owned by the user
-      this.prisma.task.findMany({
+      db.task.findMany({
         where: {
           tenantId,
           deletedAt: null,
           status: { notIn: ['DONE', 'CANCELLED'] },
-          dueDate: { lt: new Date() },
+          dueDate: { lt: date },
+          project: {
+            tenantId,
+            deletedAt: null,
+            ...(privileged ? {} : { members: { some: { userId } } }),
+          },
           OR: [{ assigneeId: userId }, { createdBy: userId }],
         },
         take: 10,
       }),
 
       // 3. Pending approvals waiting for human authorization
-      this.prisma.agentApproval.findMany({
-        where: { tenantId, status: 'PENDING' },
+      db.agentApproval.findMany({
+        where: {
+          tenantId,
+          status: 'PENDING',
+          expiresAt: { gt: date },
+          ...(privileged || membership?.role === 'MANAGER'
+            ? {}
+            : { agentRun: { userId, tenantId } }),
+        },
         take: 5,
       }),
     ]);
@@ -135,8 +161,9 @@ export class DigestService {
   async compileWeeklyProjectHealthSummary(
     tenantId: string,
     projectId: string,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<WeeklyProjectHealthSummaryResult> {
-    const project = await this.prisma.project.findFirst({
+    const project = await db.project.findFirst({
       where: { id: projectId, tenantId, deletedAt: null },
     });
 
@@ -145,11 +172,15 @@ export class DigestService {
     }
 
     const [tasks, risks] = await Promise.all([
-      this.prisma.task.findMany({
+      db.task.findMany({
         where: { projectId, tenantId, deletedAt: null },
       }),
-      this.prisma.meetingRisk.findMany({
-        where: { tenantId, severity: { in: ['HIGH', 'CRITICAL'] } },
+      db.meetingRisk.findMany({
+        where: {
+          tenantId,
+          meeting: { tenantId, projectId, deletedAt: null },
+          severity: { in: ['HIGH', 'CRITICAL'] },
+        },
         take: 10,
       }),
     ]);

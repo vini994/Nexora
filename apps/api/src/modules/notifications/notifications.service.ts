@@ -1,10 +1,12 @@
-import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { readPage, sortDirection } from '../../read-pagination';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { DigestFrequency, DOMAIN_TOPICS } from '@nexora/contracts';
+import { DigestFrequency } from '@nexora/contracts';
 import { OutboxService, PrismaService } from '@nexora/database';
-import { KafkaEventBus, createEventEnvelope } from '@nexora/events';
+import { createEventEnvelope } from '@nexora/events';
 import { StructuredLoggerService } from '@nexora/observability';
 import { AutomationRuleEngine } from './automation/automation-rule.engine';
+import { visibleNotification } from './notification-visibility';
 import { DigestService } from './digests/digest.service';
 import {
   CreateAutomationRuleRequestDto,
@@ -25,7 +27,6 @@ export class NotificationsService {
     private readonly ruleEngine: AutomationRuleEngine,
     private readonly digestService: DigestService,
     private readonly outboxService: OutboxService,
-    @Optional() private readonly eventBus?: KafkaEventBus,
   ) {}
 
   /**
@@ -36,8 +37,21 @@ export class NotificationsService {
    * 4. Asynchronous delivery event emission (NEVER sends email synchronously)
    */
   async createNotification(dto: CreateNotificationInternalDto) {
+    return this.prisma.$transaction((tx) => this.createInTransaction(tx, dto));
+  }
+
+  async createInTransaction(
+    tx: Prisma.TransactionClient,
+    dto: CreateNotificationInternalDto,
+    causationId?: string,
+  ) {
+    const active = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT id FROM memberships WHERE tenant_id = ${dto.tenantId}::uuid
+        AND user_id = ${dto.userId}::uuid AND status = 'ACTIVE' FOR UPDATE`;
+    if (!active.length) return null;
     // 1. Fetch user notification preferences
-    const preference = await this.prisma.notificationPreference.findUnique({
+    const preference = await tx.notificationPreference.findUnique({
       where: {
         tenantId_userId: {
           tenantId: dto.tenantId,
@@ -57,7 +71,7 @@ export class NotificationsService {
 
     // 3. Deduplication check: suppress identical unread notification within a 15-minute window
     const deduplicationWindow = new Date(Date.now() - 15 * 60 * 1000);
-    const existing = await this.prisma.notification.findFirst({
+    const existing = await tx.notification.findFirst({
       where: {
         tenantId: dto.tenantId,
         userId: dto.userId,
@@ -81,11 +95,15 @@ export class NotificationsService {
     const inAppEnabled = preference ? preference.inAppEnabled : true;
     let notification = null;
 
-    if (inAppEnabled) {
-      notification = await this.prisma.notification.create({
+    const shouldDispatchEmail =
+      !dto.projectId && (preference?.emailEnabled ?? true) && dto.sendEmail !== false;
+    if (inAppEnabled || (causationId && shouldDispatchEmail)) {
+      notification = await tx.notification.create({
         data: {
           tenantId: dto.tenantId,
           userId: dto.userId,
+          inApp: inAppEnabled,
+          ...(dto.projectId ? { projectId: dto.projectId } : {}),
           type: dto.type,
           title: dto.title,
           body: dto.body,
@@ -96,12 +114,19 @@ export class NotificationsService {
       });
     }
 
+    if (notification?.inApp)
+      await this.outboxService.create(tx, {
+        tenantId: dto.tenantId,
+        eventType: 'notification.in_app_created',
+        aggregateType: 'NOTIFICATION',
+        aggregateId: notification.id,
+        payload: { notificationId: notification.id },
+        causationId,
+      });
+
     // 5. Asynchronous Email Dispatch preparation:
     // If email is enabled for this user and not explicitly suppressed in DTO,
     // dispatch an asynchronous domain event to NOTIFICATION_EVENTS.
-    const emailEnabled = preference ? preference.emailEnabled : true;
-    const shouldDispatchEmail = emailEnabled && dto.sendEmail !== false;
-
     if (shouldDispatchEmail && notification) {
       const envelope = createEventEnvelope({
         eventType: 'notification.delivery.requested',
@@ -110,6 +135,7 @@ export class NotificationsService {
         aggregateId: notification.id,
         payload: {
           notificationId: notification.id,
+          scheduled: Boolean(causationId),
           tenantId: dto.tenantId,
           userId: dto.userId,
           type: dto.type,
@@ -121,7 +147,7 @@ export class NotificationsService {
       });
 
       // Write to outbox table and emit to event bus asynchronously
-      await this.outboxService.create(this.prisma, {
+      await this.outboxService.create(tx, {
         eventId: envelope.eventId,
         tenantId: envelope.tenantId,
         eventType: envelope.eventType,
@@ -130,12 +156,8 @@ export class NotificationsService {
         aggregateId: envelope.aggregateId,
         payload: envelope.payload,
         correlationId: envelope.correlationId,
-        causationId: envelope.causationId,
+        causationId: causationId ?? envelope.causationId,
       });
-
-      if (this.eventBus) {
-        await this.eventBus.publishEnvelope(DOMAIN_TOPICS.NOTIFICATION_EVENTS, envelope);
-      }
     }
 
     return notification;
@@ -145,31 +167,41 @@ export class NotificationsService {
    * Retrieves notifications for a specific user with pagination and unread filtering.
    */
   async listForUser(tenantId: string, userId: string, query: ListNotificationsQueryDto) {
-    const whereClause: {
-      tenantId: string;
-      userId: string;
-      readAt?: null;
-    } = {
+    const whereClause: Prisma.NotificationWhereInput = {
       tenantId,
       userId,
+      inApp: true,
+      ...visibleNotification(tenantId, userId),
+      ...(query.q?.trim() ? { title: { contains: query.q.trim(), mode: 'insensitive' } } : {}),
     };
 
     if (query.unreadOnly) {
       whereClause.readAt = null;
     }
 
-    const [items, total] = await Promise.all([
-      this.prisma.notification.findMany({
-        where: whereClause,
-        orderBy: { createdAt: 'desc' },
-        take: query.limit ?? 50,
-        skip: query.offset ?? 0,
-      }),
-      this.prisma.notification.count({ where: whereClause }),
-    ]);
+    const [page, total] = await this.prisma.$transaction(
+      async (tx) => {
+        const direction = sortDirection(query);
+        return Promise.all([
+          readPage(
+            { ...query, limit: query.limit ?? 50 },
+            (id) =>
+              tx.notification.findFirst({ where: { ...whereClause, id }, select: { id: true } }),
+            (paging) =>
+              tx.notification.findMany({
+                where: whereClause,
+                ...paging,
+                orderBy: [{ createdAt: direction }, { id: direction }],
+              }),
+          ),
+          tx.notification.count({ where: whereClause }),
+        ]);
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
 
     return {
-      items,
+      ...page,
       total,
       limit: query.limit ?? 50,
       offset: query.offset ?? 0,
@@ -183,6 +215,8 @@ export class NotificationsService {
     const count = await this.prisma.notification.count({
       where: {
         tenantId,
+        inApp: true,
+        ...visibleNotification(tenantId, userId),
         userId,
         readAt: null,
       },
@@ -199,6 +233,8 @@ export class NotificationsService {
       where: {
         id: notificationId,
         tenantId,
+        inApp: true,
+        ...visibleNotification(tenantId, userId),
         userId,
       },
     });
@@ -220,6 +256,8 @@ export class NotificationsService {
     const result = await this.prisma.notification.updateMany({
       where: {
         tenantId,
+        inApp: true,
+        ...visibleNotification(tenantId, userId),
         userId,
         readAt: null,
       },
@@ -262,6 +300,13 @@ export class NotificationsService {
    * Updates user notification preferences.
    */
   async updatePreferences(tenantId: string, userId: string, dto: UpdateNotificationPreferencesDto) {
+    if (dto.timeZone !== undefined) {
+      try {
+        new Intl.DateTimeFormat('en', { timeZone: dto.timeZone });
+      } catch {
+        throw new BadRequestException('Unknown IANA time zone');
+      }
+    }
     return this.prisma.notificationPreference.upsert({
       where: {
         tenantId_userId: {
@@ -274,12 +319,14 @@ export class NotificationsService {
         userId,
         emailEnabled: dto.emailEnabled ?? true,
         inAppEnabled: dto.inAppEnabled ?? true,
+        timeZone: dto.timeZone,
         digestFrequency: dto.digestFrequency ?? DigestFrequency.DAILY,
         mutedTypes: dto.mutedTypes ?? [],
       },
       update: {
         ...(dto.emailEnabled !== undefined ? { emailEnabled: dto.emailEnabled } : {}),
         ...(dto.inAppEnabled !== undefined ? { inAppEnabled: dto.inAppEnabled } : {}),
+        timeZone: dto.timeZone,
         ...(dto.digestFrequency !== undefined ? { digestFrequency: dto.digestFrequency } : {}),
         ...(dto.mutedTypes !== undefined ? { mutedTypes: dto.mutedTypes } : {}),
       },

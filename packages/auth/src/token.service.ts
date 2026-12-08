@@ -9,23 +9,27 @@ export interface AccessTokenClaims {
   sub: string;
   email: string;
   tid?: string;
+  sid?: string;
 }
 
 export interface SignAccessTokenInput {
   userId: string;
   email: string;
   tenantId?: string;
+  sessionId?: string;
 }
 
 @Injectable()
 export class TokenService {
   private readonly secret: string;
+  private readonly requireSession: boolean;
   private readonly issuer: string;
   private readonly audience: string;
   private readonly expiresIn: string;
 
   constructor(@Inject(APP_ENV_TOKEN) env: AppEnv) {
-    if (env.NODE_ENV === 'production' && !env.JWT_SECRET) {
+    this.requireSession = env.NODE_ENV !== 'development' && env.NODE_ENV !== 'test';
+    if (this.requireSession && !env.JWT_SECRET) {
       throw new Error('JWT_SECRET must be configured in production');
     }
     this.secret = env.JWT_SECRET ?? DEV_FALLBACK_JWT_SECRET;
@@ -37,6 +41,7 @@ export class TokenService {
   signAccessToken(input: SignAccessTokenInput): string {
     const payload: Record<string, string> = {
       email: input.email,
+      ...(input.sessionId ? { sid: input.sessionId } : {}),
       ...(input.tenantId ? { tid: input.tenantId } : {}),
     };
 
@@ -63,7 +68,7 @@ export class TokenService {
         throw new AppException('Invalid access token', 'INVALID_TOKEN', HttpStatus.UNAUTHORIZED);
       }
 
-      const payload = decoded as JwtPayload & { email?: unknown; tid?: unknown };
+      const payload = decoded as JwtPayload & { email?: unknown; tid?: unknown; sid?: unknown };
       if (typeof payload.sub !== 'string' || payload.sub.length === 0) {
         throw new AppException('Invalid token subject', 'INVALID_TOKEN', HttpStatus.UNAUTHORIZED);
       }
@@ -71,7 +76,15 @@ export class TokenService {
         throw new AppException('Invalid token claims', 'INVALID_TOKEN', HttpStatus.UNAUTHORIZED);
       }
 
+      const sid =
+        typeof payload.sid === 'string' &&
+        /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(payload.sid)
+          ? payload.sid
+          : undefined;
+      if ((this.requireSession || payload.sid !== undefined) && !sid)
+        throw new AppException('Session required', 'INVALID_TOKEN', HttpStatus.UNAUTHORIZED);
       return {
+        ...(sid ? { sid } : {}),
         sub: payload.sub,
         email: payload.email,
         ...(typeof payload.tid === 'string' && payload.tid.length > 0 ? { tid: payload.tid } : {}),

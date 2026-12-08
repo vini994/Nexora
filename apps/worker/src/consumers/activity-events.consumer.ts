@@ -18,7 +18,7 @@ export class ActivityEventsConsumer implements OnModuleInit, OnModuleDestroy {
   constructor(
     @Inject(EVENT_BUS_TOKEN) private readonly eventBus: EventBus,
     private readonly idempotency: IdempotencyService,
-    private readonly prisma: PrismaService,
+    _prisma: PrismaService,
     private readonly logger: StructuredLoggerService,
   ) {}
 
@@ -72,17 +72,17 @@ export class ActivityEventsConsumer implements OnModuleInit, OnModuleDestroy {
   ): Promise<void> {
     const { eventId, eventType, tenantId, aggregateId } = envelope;
 
-    const result = await this.idempotency.executeIdempotent(
+    const result = await this.idempotency.executeDatabaseEffect(
       eventId,
       this.consumerGroup,
       tenantId,
-      async () => {
+      async (tx) => {
         this.logger.log(
           `Processing ${source} event ${eventType} (eventId: ${eventId}, aggregateId: ${aggregateId})`,
           ActivityEventsConsumer.name,
         );
 
-        await this.prisma.systemMetadata.upsert({
+        await tx.systemMetadata.upsert({
           where: { key: `worker:feed:${aggregateId}:${eventType}` },
           create: {
             key: `worker:feed:${aggregateId}:${eventType}`,

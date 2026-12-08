@@ -7,7 +7,7 @@ delete process.env.DATABASE_URL;
 delete process.env.REDIS_URL;
 delete process.env.KAFKA_BROKERS;
 
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, SetMetadata } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { Public } from '@nexora/auth';
 import { APP_ENV_TOKEN, type AppEnv } from '@nexora/config';
@@ -26,6 +26,8 @@ class EchoValidationDto {
 }
 
 @Public()
+// Equivalent Swagger metadata for this test-only controller.
+@SetMetadata('swagger/apiExcludeController', [true])
 @Controller({ path: 'validation-test', version: '1' })
 class ValidationTestController {
   @Post()

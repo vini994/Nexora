@@ -12,19 +12,35 @@ export interface EncryptedPayload {
 
 @Injectable()
 export class IntegrationCryptoService {
-  private readonly encryptionKey: Buffer;
+  private readonly keys: Map<number, Buffer>;
+  private readonly version: number;
   private readonly logger = new StructuredLoggerService({
     serviceName: 'nexora-integrations',
     level: 'info',
   });
 
   constructor(@Inject(APP_ENV_TOKEN) private readonly env: AppEnv) {
-    const rawSecret =
-      this.env.INTEGRATION_ENCRYPTION_KEY ||
-      this.env.JWT_SECRET ||
-      'nexora-dev-default-integration-encryption-key-32b!';
-    // Derive a fixed 32-byte key using SHA-256
-    this.encryptionKey = createHash('sha256').update(rawSecret).digest();
+    const local = ['development', 'test'].includes(env.NODE_ENV);
+    const legacy =
+      env.INTEGRATION_ENCRYPTION_KEY ??
+      (local
+        ? (env.JWT_SECRET ?? 'nexora-dev-default-integration-encryption-key-32b!')
+        : undefined);
+    this.version = env.INTEGRATION_KEY_VERSION ?? 1;
+    const ring: unknown = env.INTEGRATION_KEYRING ? JSON.parse(env.INTEGRATION_KEYRING) : {};
+    if (!ring || typeof ring !== 'object' || Array.isArray(ring))
+      throw new Error('Invalid integration credential keyring');
+    this.keys = new Map();
+    if (legacy) this.keys.set(1, createHash('sha256').update(legacy).digest());
+    for (const [version, secret] of Object.entries(ring)) {
+      if (
+        !/^[1-9][0-9]{0,4}$/.test(version) ||
+        typeof secret !== 'string' ||
+        !/^([0-9a-fA-F]{64})$/.test(secret)
+      )
+        throw new Error('Invalid integration credential keyring entry');
+      this.keys.set(Number(version), Buffer.from(secret, 'hex'));
+    }
   }
 
   /**
@@ -36,10 +52,8 @@ export class IntegrationCryptoService {
       typeof plainTextOrObject === 'string' ? plainTextOrObject : JSON.stringify(plainTextOrObject);
 
     const iv = randomBytes(12);
-    const cipher = createCipheriv('aes-256-gcm', this.encryptionKey, iv);
-
-    // Cryptographic binding to tenant
-    cipher.setAAD(Buffer.from(tenantId, 'utf8'));
+    const cipher = createCipheriv('aes-256-gcm', this.key(this.version), iv);
+    cipher.setAAD(this.context(tenantId, this.version));
 
     const encrypted = Buffer.concat([cipher.update(serialized, 'utf8'), cipher.final()]);
     const tag = cipher.getAuthTag();
@@ -48,7 +62,7 @@ export class IntegrationCryptoService {
       iv: iv.toString('base64'),
       tag: tag.toString('base64'),
       ciphertext: encrypted.toString('base64'),
-      version: 1,
+      version: this.version,
     };
 
     return JSON.stringify(payload);
@@ -68,8 +82,8 @@ export class IntegrationCryptoService {
       const tag = Buffer.from(payload.tag, 'base64');
       const ciphertext = Buffer.from(payload.ciphertext, 'base64');
 
-      const decipher = createDecipheriv('aes-256-gcm', this.encryptionKey, iv);
-      decipher.setAAD(Buffer.from(tenantId, 'utf8'));
+      const decipher = createDecipheriv('aes-256-gcm', this.key(payload.version), iv);
+      decipher.setAAD(this.context(tenantId, payload.version));
       decipher.setAuthTag(tag);
 
       const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString(
@@ -81,13 +95,23 @@ export class IntegrationCryptoService {
       } catch {
         return decrypted as unknown as T;
       }
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      this.logger.error(
-        `Failed to decrypt credentials for tenant ${tenantId}: authentication verification failed: ${message}`,
-      );
+    } catch {
+      this.logger.warn('Integration credential decryption failed');
       throw new Error(`Credential decryption failed: invalid or tampered ciphertext`);
     }
+  }
+
+  private key(version: number) {
+    const key = this.keys.get(version);
+    if (!key) throw new Error('Integration credential key version unavailable');
+    return key;
+  }
+
+  private context(tenantId: string, version: number) {
+    return Buffer.from(
+      version === 1 ? tenantId : `nexora-integration:${version}:${tenantId}`,
+      'utf8',
+    );
   }
 
   /**

@@ -1,3 +1,7 @@
+import { randomBytes } from 'node:crypto';
+import { validateEnv } from '@nexora/config';
+import { StructuredLoggerService } from '@nexora/observability';
+import { S3StorageService } from '../../packages/storage/src/s3-storage.service';
 import { MemoryStorageService } from '../../packages/storage/src/memory-storage.service';
 import {
   buildDocumentStorageKey,
@@ -31,6 +35,22 @@ describe('Storage & Storage Key Utilities', () => {
       const sanitized = sanitizeFileName('file name with |<> chars.txt');
       expect(sanitized).toBe('file_name_with_---_chars.txt');
     });
+  });
+
+  it('includes the reserved upload length in the S3 request signature', async () => {
+    const storage = new S3StorageService(
+      validateEnv({
+        NODE_ENV: 'test',
+        S3_ENDPOINT: 'http://127.0.0.1:9000',
+        S3_ACCESS_KEY_ID: randomBytes(12).toString('hex'),
+        S3_SECRET_ACCESS_KEY: randomBytes(24).toString('hex'),
+      }),
+      new StructuredLoggerService({ serviceName: 'storage-test', level: 'silent' }),
+    );
+    const upload = await storage.generateUploadUrl('docs/size.txt', 'text/plain', 900, 12);
+    expect(new URL(upload.url).searchParams.get('X-Amz-SignedHeaders')?.split(';')).toContain(
+      'content-length',
+    );
   });
 
   describe('MemoryStorageService', () => {

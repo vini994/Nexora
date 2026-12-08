@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
 
 export class ListActivitiesQueryDto {
   @IsOptional()
@@ -7,11 +7,11 @@ export class ListActivitiesQueryDto {
   entityType?: string;
 
   @IsOptional()
-  @IsString()
+  @IsUUID()
   entityId?: string;
 
   @IsOptional()
-  @IsString()
+  @IsUUID()
   actorId?: string;
 
   @IsOptional()
@@ -22,6 +22,6 @@ export class ListActivitiesQueryDto {
   limit?: number;
 
   @IsOptional()
-  @IsString()
+  @IsUUID()
   cursor?: string;
 }

@@ -1,3 +1,5 @@
+import { readPage, sortDirection, type PageOptions } from '../../read-pagination';
+import { agentRunVisibility } from './run-visibility';
 import {
   BadRequestException,
   ForbiddenException,
@@ -38,6 +40,10 @@ export function canonicalizeJson(value: unknown): string {
   return '{' + entries.join(',') + '}';
 }
 
+export function hasApprovalPermission(role: ActorContext['role']): boolean {
+  return Boolean(role && roleHasPermission(role, 'agent.approve'));
+}
+
 export function computeInputHash(input: Record<string, unknown>): string {
   return createHash('sha256').update(canonicalizeJson(input)).digest('hex');
 }
@@ -57,48 +63,98 @@ export class ApprovalService {
   /**
    * Creates an approval request record with anti-tamper hash and expiration.
    */
-  async createApproval(params: {
-    tenantId: string;
-    agentRunId: string;
-    actionId?: string;
-    toolName: string;
-    input: Record<string, unknown>;
-    riskLevel: ToolRiskLevel;
-    ttlSeconds?: number;
-    actor: ActorContext;
-  }): Promise<AgentApprovalDto> {
+  async createApproval(
+    params: {
+      tenantId: string;
+      agentRunId: string;
+      actionId?: string;
+      toolName: string;
+      input: Record<string, unknown>;
+      riskLevel: ToolRiskLevel;
+      ttlSeconds?: number;
+      projectRestricted?: boolean;
+      actor: ActorContext;
+    },
+    transaction?: Prisma.TransactionClient,
+  ): Promise<AgentApprovalDto> {
     const inputHash = computeInputHash(params.input);
     const ttlSeconds = params.ttlSeconds ?? 3600; // Default 1 hour TTL
     const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
 
-    const approval = await this.prisma.agentApproval.create({
-      data: {
-        tenantId: params.tenantId,
-        agentRunId: params.agentRunId,
-        actionId: params.actionId,
-        toolName: params.toolName,
-        input: params.input as Prisma.InputJsonValue,
-        inputHash,
-        riskLevel: params.riskLevel,
-        status: 'PENDING',
-        expiresAt,
-      },
-    });
+    const write = async (tx: Prisma.TransactionClient) => {
+      if (params.actionId) {
+        const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM agent_actions
+          WHERE id = ${params.actionId}::uuid AND tenant_id = ${params.tenantId}::uuid
+            AND agent_run_id = ${params.agentRunId}::uuid FOR UPDATE`;
+        if (!rows.length)
+          throw new ForbiddenException('Approval action does not belong to this run');
+        const prior = await tx.agentApproval.findFirst({
+          where: {
+            tenantId: params.tenantId,
+            actionId: params.actionId,
+            agentRunId: params.agentRunId,
+          },
+        });
+        if (prior) return prior;
+      }
+      const run = await tx.agentRun.findFirst({
+        where: { id: params.agentRunId, tenantId: params.tenantId },
+      });
+      if (!run) throw new ForbiddenException('Approval run unavailable');
+      const created = await tx.agentApproval.create({
+        data: {
+          tenantId: params.tenantId,
+          agentRunId: params.agentRunId,
+          actionId: params.actionId,
+          toolName: params.toolName,
+          input: params.input as Prisma.InputJsonValue,
+          inputHash,
+          riskLevel: params.riskLevel,
+          status: 'PENDING',
+          expiresAt,
+        },
+      });
 
-    await this.auditService.record({
-      action: 'agent.approval_requested',
-      tenantId: params.tenantId,
-      actorUserId: params.actor.userId,
-      targetType: 'AgentApproval',
-      targetId: approval.id,
-      metadata: {
-        agentRunId: params.agentRunId,
-        toolName: params.toolName,
-        riskLevel: params.riskLevel,
-        inputHash,
-        expiresAt: expiresAt.toISOString(),
+      await tx.outboxEvent.create({
+        data: {
+          eventId: created.id,
+          tenantId: params.tenantId,
+          eventType: params.projectRestricted
+            ? 'agent.approval.project_requested'
+            : 'agent.approval.requested',
+          aggregateType: 'AGENT',
+          aggregateId: created.id,
+          occurredAt: created.createdAt,
+          payload: {
+            approvalId: created.id,
+            agentRunId: params.agentRunId,
+            toolName: params.toolName,
+            riskLevel: params.riskLevel,
+          },
+        },
+      });
+      return created;
+    };
+    const approval = transaction ? await write(transaction) : await this.prisma.$transaction(write);
+
+    await this.auditService.record(
+      {
+        action: 'agent.approval_requested',
+        tenantId: params.tenantId,
+        actorUserId: params.actor.userId,
+        targetType: 'AgentApproval',
+        targetId: approval.id,
+        metadata: {
+          agentRunId: params.agentRunId,
+          actionId: approval.actionId,
+          toolName: params.toolName,
+          riskLevel: params.riskLevel,
+          inputHash,
+          expiresAt: expiresAt.toISOString(),
+        },
       },
-    });
+      transaction,
+    );
 
     return this.formatDto(approval);
   }
@@ -106,9 +162,9 @@ export class ApprovalService {
   /**
    * Retrieves an approval record within tenant boundaries, verifying freshness.
    */
-  async getApproval(id: string, tenantId: string): Promise<AgentApprovalDto> {
+  async getApproval(id: string, tenantId: string, actor?: ActorContext): Promise<AgentApprovalDto> {
     const approval = await this.prisma.agentApproval.findFirst({
-      where: { id, tenantId },
+      where: { id, tenantId, agentRun: agentRunVisibility(tenantId, actor) },
     });
 
     if (!approval) {
@@ -117,8 +173,8 @@ export class ApprovalService {
 
     // Auto-expire if past expiresAt
     if (approval.status === 'PENDING' && approval.expiresAt < new Date()) {
-      const expired = await this.prisma.agentApproval.update({
-        where: { id },
+      const expired = await this.prisma.agentApproval.updateManyAndReturn({
+        where: { id, tenantId, status: 'PENDING' },
         data: { status: 'EXPIRED' },
       });
       await this.auditService.record({
@@ -128,7 +184,10 @@ export class ApprovalService {
         targetId: id,
         metadata: { expiresAt: approval.expiresAt.toISOString() },
       });
-      return this.formatDto(expired);
+      return this.formatDto(
+        expired[0] ??
+          (await this.prisma.agentApproval.findUniqueOrThrow({ where: { id, tenantId } })),
+      );
     }
 
     return this.formatDto(approval);
@@ -139,15 +198,21 @@ export class ApprovalService {
    */
   async listApprovals(
     tenantId: string,
-    filter?: {
+    filter?: Partial<PageOptions> & {
+      q?: string;
       status?: AgentApprovalStatus;
       agentRunId?: string;
       limit?: number;
       offset?: number;
     },
-  ): Promise<{ approvals: AgentApprovalDto[]; total: number }> {
+    actor?: ActorContext,
+  ): Promise<{ approvals: AgentApprovalDto[]; total: number; nextCursor: string | null }> {
     const where: Prisma.AgentApprovalWhereInput = {
       tenantId,
+      agentRun: agentRunVisibility(tenantId, actor),
+      ...(filter?.q?.trim()
+        ? { toolName: { contains: filter.q.trim(), mode: 'insensitive' } }
+        : {}),
       ...(filter?.status ? { status: filter.status } : {}),
       ...(filter?.agentRunId ? { agentRunId: filter.agentRunId } : {}),
     };
@@ -162,17 +227,30 @@ export class ApprovalService {
       data: { status: 'EXPIRED' },
     });
 
-    const [records, total] = await Promise.all([
-      this.prisma.agentApproval.findMany({
-        where,
-        orderBy: { requestedAt: 'desc' },
-        take: filter?.limit ?? 50,
-        skip: filter?.offset ?? 0,
-      }),
-      this.prisma.agentApproval.count({ where }),
-    ]);
-
-    return { approvals: records.map((rec) => this.formatDto(rec)), total };
+    return this.prisma.$transaction(
+      async (tx) => {
+        const direction = sortDirection(filter ?? {});
+        const [page, total] = await Promise.all([
+          readPage(
+            { ...filter, limit: filter?.limit ?? 50 },
+            (id) => tx.agentApproval.findFirst({ where: { ...where, id }, select: { id: true } }),
+            (paging) =>
+              tx.agentApproval.findMany({
+                where,
+                ...paging,
+                orderBy: [{ requestedAt: direction }, { id: direction }],
+              }),
+          ),
+          tx.agentApproval.count({ where }),
+        ]);
+        return {
+          approvals: page.items.map((rec) => this.formatDto(rec)),
+          total,
+          nextCursor: page.nextCursor,
+        };
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
   }
 
   /**
@@ -187,7 +265,11 @@ export class ApprovalService {
   async approve(id: string, actor: ActorContext, tenant: TenantContext): Promise<AgentApprovalDto> {
     // 1. Cross-tenant boundary check
     const approval = await this.prisma.agentApproval.findFirst({
-      where: { id, tenantId: tenant.tenantId },
+      where: {
+        id,
+        tenantId: tenant.tenantId,
+        agentRun: agentRunVisibility(tenant.tenantId, actor),
+      },
     });
 
     if (!approval) {
@@ -196,7 +278,7 @@ export class ApprovalService {
 
     // 2. Permission check
     const actorRole = actor.role ?? tenant.role;
-    const hasPermission = roleHasPermission(actorRole, 'agent.approve');
+    const hasPermission = hasApprovalPermission(actorRole);
     if (!hasPermission) {
       throw new ForbiddenException(
         `User ${actor.userId} with role '${actorRole}' lacks required 'agent.approve' permission`,
@@ -219,8 +301,8 @@ export class ApprovalService {
 
     // 5. Freshness / Expiration check
     if (approval.expiresAt < new Date()) {
-      await this.prisma.agentApproval.update({
-        where: { id },
+      await this.prisma.agentApproval.updateMany({
+        where: { id, tenantId: tenant.tenantId, status: 'PENDING' },
         data: { status: 'EXPIRED' },
       });
       await this.auditService.record({
@@ -235,36 +317,66 @@ export class ApprovalService {
     }
 
     // 6. Atomic transition to APPROVED
-    const updateResult = await this.prisma.agentApproval.updateMany({
-      where: {
-        id,
-        tenantId: tenant.tenantId,
-        status: 'PENDING',
-      },
-      data: {
-        status: 'APPROVED',
-        approvedBy: actor.userId,
-        approvedAt: new Date(),
-      },
-    });
-
-    if (updateResult.count === 0) {
-      throw new BadRequestException(
-        `Approval request ${id} is no longer pending or was concurrently modified`,
-      );
-    }
-
-    if (approval.actionId) {
-      await this.prisma.agentAction.updateMany({
-        where: { id: approval.actionId, status: 'WAITING_APPROVAL' },
+    await this.prisma.$transaction(async (tx) => {
+      const updateResult = await tx.agentApproval.updateMany({
+        where: {
+          id,
+          tenantId: tenant.tenantId,
+          status: 'PENDING',
+          expiresAt: { gt: new Date() },
+        },
         data: {
           status: 'APPROVED',
           approvedBy: actor.userId,
           approvedAt: new Date(),
         },
       });
-    }
 
+      if (updateResult.count === 0) {
+        throw new BadRequestException(
+          `Approval request ${id} is no longer pending or was concurrently modified`,
+        );
+      }
+
+      if (approval.actionId) {
+        const transitioned = await tx.agentAction.updateMany({
+          where: {
+            id: approval.actionId,
+            tenantId: tenant.tenantId,
+            agentRunId: approval.agentRunId,
+            status: 'WAITING_APPROVAL',
+          },
+          data: {
+            status: 'APPROVED',
+            approvedBy: actor.userId,
+            approvedAt: new Date(),
+          },
+        });
+        // Standalone approvals have no execution continuation.
+        if (transitioned.count) {
+          const initial = await tx.backgroundJob.findUnique({
+            where: {
+              tenantId_kind_key: {
+                tenantId: tenant.tenantId,
+                kind: 'AGENT_START',
+                key: approval.agentRunId,
+              },
+            },
+          });
+          if (initial)
+            await tx.backgroundJob.createMany({
+              skipDuplicates: true,
+              data: {
+                tenantId: tenant.tenantId,
+                kind: 'AGENT_RESUME',
+                key: id,
+                scheduledAt: new Date(),
+                payload: { runId: approval.agentRunId },
+              },
+            });
+        }
+      }
+    });
     const updated = await this.prisma.agentApproval.findUniqueOrThrow({
       where: { id },
     });
@@ -278,6 +390,7 @@ export class ApprovalService {
       targetId: id,
       metadata: {
         agentRunId: approval.agentRunId,
+        actionId: approval.actionId,
         toolName: approval.toolName,
         riskLevel: approval.riskLevel,
         inputHash: approval.inputHash,
@@ -297,7 +410,11 @@ export class ApprovalService {
     tenant: TenantContext,
   ): Promise<AgentApprovalDto> {
     const approval = await this.prisma.agentApproval.findFirst({
-      where: { id, tenantId: tenant.tenantId },
+      where: {
+        id,
+        tenantId: tenant.tenantId,
+        agentRun: agentRunVisibility(tenant.tenantId, actor),
+      },
     });
 
     if (!approval) {
@@ -305,7 +422,7 @@ export class ApprovalService {
     }
 
     const actorRole = actor.role ?? tenant.role;
-    const hasPermission = roleHasPermission(actorRole, 'agent.approve');
+    const hasPermission = hasApprovalPermission(actorRole);
     if (!hasPermission) {
       throw new ForbiddenException(
         `User ${actor.userId} with role '${actorRole}' lacks required 'agent.approve' permission`,
@@ -319,48 +436,59 @@ export class ApprovalService {
     }
 
     if (approval.expiresAt < new Date()) {
-      await this.prisma.agentApproval.update({
-        where: { id },
+      await this.prisma.agentApproval.updateMany({
+        where: { id, tenantId: tenant.tenantId, status: 'PENDING' },
         data: { status: 'EXPIRED' },
       });
       throw new BadRequestException(`Approval request ${id} has expired`);
     }
 
     const rejectionReason = reason ?? 'Rejected by human approver';
-    const updateResult = await this.prisma.agentApproval.updateMany({
-      where: {
-        id,
-        tenantId: tenant.tenantId,
-        status: 'PENDING',
-      },
-      data: {
-        status: 'REJECTED',
-        approvedBy: actor.userId,
-        approvedAt: new Date(),
-        rejectionReason,
-      },
-    });
-
-    if (updateResult.count === 0) {
-      throw new BadRequestException(
-        `Approval request ${id} is no longer pending or was concurrently modified`,
-      );
-    }
-
-    if (approval.actionId) {
-      await this.prisma.agentAction.updateMany({
-        where: { id: approval.actionId, status: 'WAITING_APPROVAL' },
-        data: { status: 'REJECTED', rejectionReason },
-      });
-      await this.prisma.agentRun.updateMany({
-        where: { id: approval.agentRunId, status: 'WAITING_FOR_APPROVAL' },
+    await this.prisma.$transaction(async (tx) => {
+      const updateResult = await tx.agentApproval.updateMany({
+        where: {
+          id,
+          tenantId: tenant.tenantId,
+          status: 'PENDING',
+          expiresAt: { gt: new Date() },
+        },
         data: {
-          status: 'CANCELLED',
-          error: `Action ${approval.actionId} rejected: ${rejectionReason}`,
+          status: 'REJECTED',
+          approvedBy: actor.userId,
+          approvedAt: new Date(),
+          rejectionReason,
         },
       });
-    }
 
+      if (updateResult.count === 0) {
+        throw new BadRequestException(
+          `Approval request ${id} is no longer pending or was concurrently modified`,
+        );
+      }
+
+      if (approval.actionId) {
+        await tx.agentAction.updateMany({
+          where: {
+            id: approval.actionId,
+            tenantId: tenant.tenantId,
+            agentRunId: approval.agentRunId,
+            status: 'WAITING_APPROVAL',
+          },
+          data: { status: 'REJECTED', rejectionReason },
+        });
+        await tx.agentRun.updateMany({
+          where: {
+            id: approval.agentRunId,
+            tenantId: tenant.tenantId,
+            status: 'WAITING_FOR_APPROVAL',
+          },
+          data: {
+            status: 'CANCELLED',
+            error: `Action ${approval.actionId} rejected: ${rejectionReason}`,
+          },
+        });
+      }
+    });
     const updated = await this.prisma.agentApproval.findUniqueOrThrow({
       where: { id },
     });
@@ -373,6 +501,7 @@ export class ApprovalService {
       targetId: id,
       metadata: {
         agentRunId: approval.agentRunId,
+        actionId: approval.actionId,
         toolName: approval.toolName,
         rejectionReason,
       },
@@ -398,7 +527,9 @@ export class ApprovalService {
       where: {
         id: params.approvalId,
         tenantId: params.tenant.tenantId,
+        agentRun: agentRunVisibility(params.tenant.tenantId, params.actor),
       },
+      include: { agentRun: { select: { projectRestricted: true, projectId: true } } },
     });
 
     if (!approval) {
@@ -436,8 +567,8 @@ export class ApprovalService {
 
     // 3. Expiration verification at execution time
     if (approval.expiresAt < new Date()) {
-      await this.prisma.agentApproval.update({
-        where: { id: params.approvalId },
+      await this.prisma.agentApproval.updateMany({
+        where: { id: params.approvalId, tenantId: params.tenant.tenantId, status: 'APPROVED' },
         data: { status: 'EXPIRED' },
       });
       await this.auditService.record({
@@ -489,6 +620,58 @@ export class ApprovalService {
     const updateResult = await this.prisma.agentApproval.updateMany({
       where: {
         id: params.approvalId,
+        tenantId: params.tenant.tenantId,
+        expiresAt: { gt: new Date() },
+        agentRun: {
+          tenantId: params.tenant.tenantId,
+          status: { notIn: ['CANCELLED', 'EXPIRED', 'FAILED', 'COMPLETED'] },
+        },
+        approver: {
+          status: 'ACTIVE',
+          ...(approval.agentRun?.projectRestricted || approval.agentRun?.projectId
+            ? {
+                OR: [
+                  {
+                    memberships: {
+                      some: {
+                        tenantId: params.tenant.tenantId,
+                        status: 'ACTIVE',
+                        role: { in: ['OWNER', 'ADMIN'] },
+                      },
+                    },
+                  },
+                  ...(approval.agentRun.projectId
+                    ? [
+                        {
+                          projectMembers: {
+                            some: {
+                              project: {
+                                id: approval.agentRun.projectId,
+                                tenantId: params.tenant.tenantId,
+                                deletedAt: null,
+                              },
+                            },
+                          },
+                        },
+                      ]
+                    : []),
+                ],
+              }
+            : {}),
+
+          memberships: {
+            some: {
+              tenantId: params.tenant.tenantId,
+              status: 'ACTIVE',
+              role: {
+                in:
+                  approval.riskLevel === 'CRITICAL'
+                    ? ['OWNER', 'ADMIN']
+                    : ['OWNER', 'ADMIN', 'MANAGER'],
+              },
+            },
+          },
+        },
         status: 'APPROVED',
       },
       data: {
@@ -510,6 +693,8 @@ export class ApprovalService {
       targetType: 'AgentApproval',
       targetId: params.approvalId,
       metadata: {
+        agentRunId: approval.agentRunId,
+        actionId: approval.actionId,
         toolName: params.toolName,
         riskLevel: approval.riskLevel,
       },

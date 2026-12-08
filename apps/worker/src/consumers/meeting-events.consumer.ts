@@ -1,3 +1,4 @@
+import { APP_ENV_TOKEN, isRecordingReferenceAllowed, type AppEnv } from '@nexora/config';
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
@@ -19,7 +20,7 @@ import {
   MeetingIntelligenceExtractionSchema,
 } from '@nexora/contracts';
 import { StructuredLoggerService } from '@nexora/observability';
-import { PrismaService } from '@nexora/database';
+import { EntitlementService, PrismaService } from '@nexora/database';
 import {
   TRANSCRIPTION_PROVIDER_TOKEN,
   type TranscriptionProvider,
@@ -41,6 +42,8 @@ export class MeetingEventsConsumer implements OnModuleInit, OnModuleDestroy {
     @Inject(MEETING_INTELLIGENCE_PROVIDER_TOKEN)
     private readonly intelligenceProvider: MeetingIntelligenceProvider,
     private readonly logger: StructuredLoggerService,
+    private readonly entitlements: EntitlementService,
+    @Inject(APP_ENV_TOKEN) private readonly env: AppEnv,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -111,6 +114,9 @@ export class MeetingEventsConsumer implements OnModuleInit, OnModuleDestroy {
   ): Promise<void> {
     const { meetingId, tenantId, recordingUrl, projectId } = payload;
 
+    if (tenantId !== envelope.tenantId || meetingId !== envelope.aggregateId)
+      throw new Error('Meeting event identity mismatch');
+
     // 1. Fetch meeting & transition to PROCESSING
     const meeting = await this.prisma.meeting.findFirst({
       where: { id: meetingId, tenantId, deletedAt: null },
@@ -124,12 +130,17 @@ export class MeetingEventsConsumer implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    await this.prisma.meeting.update({
-      where: { id: meetingId },
-      data: { status: 'PROCESSING', errorReason: null },
-    });
-
+    if (meeting.recordingUrl !== recordingUrl || meeting.projectId !== payload.projectId) return;
     try {
+      if (
+        !isRecordingReferenceAllowed(
+          recordingUrl,
+          this.env.RECORDING_ORIGINS,
+          ['development', 'test'].includes(this.env.NODE_ENV),
+        )
+      )
+        throw new Error('RECORDING_ORIGIN_UNAVAILABLE');
+      await this.entitlements.requireFeature(tenantId, 'AI');
       // 2. Asynchronous Transcription
       this.logger.log(
         `Running transcription for meeting ${meetingId} via ${this.transcriptionProvider.providerName}`,
@@ -141,8 +152,38 @@ export class MeetingEventsConsumer implements OnModuleInit, OnModuleDestroy {
         diarization: true,
       });
 
-      // 3. Persist Transcript & Transcript Segments
-      const transcriptRecord = await this.prisma.$transaction(async (tx) => {
+      // 4. Meeting Intelligence AI Extraction
+      this.logger.log(
+        `Extracting meeting intelligence via ${this.intelligenceProvider.providerName}`,
+        MeetingEventsConsumer.name,
+      );
+
+      let intelligence: MeetingIntelligenceExtraction;
+      try {
+        const rawIntelligence = await this.intelligenceProvider.extractIntelligence(
+          transcription.rawText,
+          { timeoutMs: 15000 },
+        );
+        // Validate structured output before persistence
+        intelligence = MeetingIntelligenceExtractionSchema.parse(rawIntelligence);
+      } catch (aiError) {
+        throw new Error(
+          `AI Meeting Intelligence extraction failed: ${aiError instanceof Error ? aiError.message : String(aiError)}`,
+        );
+      }
+
+      // 5. Persist Intelligence Entities (Decisions, Action Items, Risks) & Mark PROCESSED
+      await this.prisma.$transaction(async (tx) => {
+        const claim = await tx.processedEvent.createMany({
+          data: [{ eventId: envelope.eventId, consumerGroup: this.consumerGroup, tenantId }],
+          skipDuplicates: true,
+        });
+        if (!claim.count) return;
+        const current = await tx.meeting.updateMany({
+          where: { id: meetingId, tenantId, deletedAt: null, recordingUrl },
+          data: { status: 'PROCESSING' },
+        });
+        if (!current.count) return;
         const transcript = await tx.transcript.create({
           data: {
             tenantId,
@@ -179,31 +220,6 @@ export class MeetingEventsConsumer implements OnModuleInit, OnModuleDestroy {
           },
         });
 
-        return transcript;
-      });
-
-      // 4. Meeting Intelligence AI Extraction
-      this.logger.log(
-        `Extracting meeting intelligence via ${this.intelligenceProvider.providerName}`,
-        MeetingEventsConsumer.name,
-      );
-
-      let intelligence: MeetingIntelligenceExtraction;
-      try {
-        const rawIntelligence = await this.intelligenceProvider.extractIntelligence(
-          transcription.rawText,
-          { timeoutMs: 15000 },
-        );
-        // Validate structured output before persistence
-        intelligence = MeetingIntelligenceExtractionSchema.parse(rawIntelligence);
-      } catch (aiError) {
-        throw new Error(
-          `AI Meeting Intelligence extraction failed: ${aiError instanceof Error ? aiError.message : String(aiError)}`,
-        );
-      }
-
-      // 5. Persist Intelligence Entities (Decisions, Action Items, Risks) & Mark PROCESSED
-      await this.prisma.$transaction(async (tx) => {
         // Persist Decisions
         if (intelligence.decisions.length > 0) {
           await tx.meetingDecision.createMany({
@@ -262,7 +278,7 @@ export class MeetingEventsConsumer implements OnModuleInit, OnModuleDestroy {
           meetingId,
           tenantId,
           projectId: projectId ?? null,
-          transcriptId: transcriptRecord.id,
+          transcriptId: transcript.id,
           decisionsCount: intelligence.decisions.length,
           actionItemsCount: intelligence.actionItems.length,
           risksCount: intelligence.risks.length,
@@ -276,7 +292,7 @@ export class MeetingEventsConsumer implements OnModuleInit, OnModuleDestroy {
             version: 1,
             aggregateType: 'MEETING',
             aggregateId: meetingId,
-            payload: JSON.stringify(processedPayload),
+            payload: { ...processedPayload },
             occurredAt: new Date(),
           },
         });
@@ -316,20 +332,17 @@ export class MeetingEventsConsumer implements OnModuleInit, OnModuleDestroy {
 
       // Handle Failure: update meeting status to FAILED and record errorReason
       await this.prisma.$transaction(async (tx) => {
-        await tx.meeting.update({
-          where: { id: meetingId },
-          data: {
-            status: 'FAILED',
-            errorReason: errorMessage,
+        const failed = await tx.meeting.updateMany({
+          where: {
+            id: meetingId,
+            tenantId,
+            recordingUrl,
+            deletedAt: null,
+            status: { not: 'PROCESSED' },
           },
+          data: { status: 'FAILED', errorReason: errorMessage },
         });
-
-        // If transcript exists, mark it failed
-        await tx.transcript.updateMany({
-          where: { meetingId, tenantId },
-          data: { status: 'FAILED' },
-        });
-
+        if (!failed.count) return;
         // Outbox failure event
         const failureEventId = randomUUID();
         const failurePayload: MeetingFailedPayload = {
@@ -346,7 +359,7 @@ export class MeetingEventsConsumer implements OnModuleInit, OnModuleDestroy {
             version: 1,
             aggregateType: 'MEETING',
             aggregateId: meetingId,
-            payload: JSON.stringify(failurePayload),
+            payload: { ...failurePayload },
             occurredAt: new Date(),
           },
         });

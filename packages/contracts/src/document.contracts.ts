@@ -41,6 +41,7 @@ export type CreateUploadUrlDtoType = z.infer<typeof CreateUploadUrlSchema>;
 export interface CreateUploadUrlResponse {
   documentId: string;
   uploadUrl: string;
+  requiredHeaders?: Record<string, string>;
   storageKey: string;
   expiresInSeconds: number;
 }

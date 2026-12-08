@@ -10,6 +10,9 @@ export class DeterministicTranscriptionProvider implements TranscriptionProvider
     recordingUrl: string,
     options?: TranscriptionOptions,
   ): Promise<TranscriptionResult> {
+    if (process.env.NODE_ENV !== 'development' && process.env.NODE_ENV !== 'test')
+      throw new Error('Live meeting provider unavailable');
+
     const timeoutMs = options?.timeoutMs ?? 10000;
 
     // Simulate timeout testing scenario

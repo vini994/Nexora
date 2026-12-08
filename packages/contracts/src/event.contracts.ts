@@ -54,6 +54,8 @@ export const DOMAIN_TOPICS = {
   INTEGRATION_EVENTS: 'integration-events',
   AGENT_EVENTS: 'agent-events',
   NOTIFICATION_EVENTS: 'notification-events',
+  BILLING_EVENTS: 'billing-events',
+  GOVERNANCE_EVENTS: 'governance-events',
   ACTIVITY_EVENTS: 'activity-events',
 } as const;
 
@@ -77,6 +79,12 @@ export function getDomainTopicForAggregate(aggregateType: string): string {
       return DOMAIN_TOPICS.AGENT_EVENTS;
     case 'NOTIFICATION':
       return DOMAIN_TOPICS.NOTIFICATION_EVENTS;
+    case 'JOB':
+      return 'nexora.jobs-dlq';
+    case 'GOVERNANCE':
+      return DOMAIN_TOPICS.GOVERNANCE_EVENTS;
+    case 'BILLING':
+      return DOMAIN_TOPICS.BILLING_EVENTS;
     case 'ACTIVITY':
       return DOMAIN_TOPICS.ACTIVITY_EVENTS;
     default:

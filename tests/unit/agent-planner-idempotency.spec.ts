@@ -1,3 +1,5 @@
+import type { ProjectsService } from '../../apps/api/src/modules/projects/projects.service';
+import type { TasksService } from '../../apps/api/src/modules/tasks/tasks.service';
 import { randomUUID } from 'node:crypto';
 import type { ActorContext, TenantContext } from '@nexora/contracts';
 import type { PrismaService } from '@nexora/database';
@@ -54,9 +56,13 @@ describe('Phase 11 Unit: Agent Planner & Idempotency Generation', () => {
 
     const searchTool = new WorkspaceSearchTool(mockPrisma);
     const createTaskTool = new CreateTaskTool(mockPrisma);
-    const updateTaskTool = new UpdateTaskTool(mockPrisma);
+    const updateTaskTool = new UpdateTaskTool(mockPrisma, {
+      update: jest.fn(),
+    } as unknown as TasksService);
     const createCommentTool = new CreateCommentTool(mockPrisma);
-    const createProjectTool = new CreateProjectTool(mockPrisma);
+    const createProjectTool = new CreateProjectTool({
+      create: jest.fn(),
+    } as unknown as ProjectsService);
     const scheduleMeetingTool = new ScheduleMeetingTool(mockPrisma);
     const sendEmailTool = new SendEmailTool();
     const githubCreateIssueTool = new GitHubCreateIssueTool(mockPrisma);

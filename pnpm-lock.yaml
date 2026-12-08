@@ -253,6 +253,8 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
 
+  packages/api-client: {}
+
   packages/auth:
     dependencies:
       '@nestjs/common':

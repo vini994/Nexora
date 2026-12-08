@@ -12,7 +12,7 @@ import {
   type TaskUpdatedPayload,
 } from '@nexora/contracts';
 import { StructuredLoggerService } from '@nexora/observability';
-import { PrismaService } from '@nexora/database';
+import { type Prisma, PrismaService } from '@nexora/database';
 
 @Injectable()
 export class TaskEventsConsumer implements OnModuleInit, OnModuleDestroy {
@@ -22,7 +22,7 @@ export class TaskEventsConsumer implements OnModuleInit, OnModuleDestroy {
   constructor(
     @Inject(EVENT_BUS_TOKEN) private readonly eventBus: EventBus,
     private readonly idempotency: IdempotencyService,
-    private readonly prisma: PrismaService,
+    _prisma: PrismaService,
     private readonly logger: StructuredLoggerService,
   ) {}
 
@@ -55,25 +55,29 @@ export class TaskEventsConsumer implements OnModuleInit, OnModuleDestroy {
   async handleTaskEvent(envelope: EventEnvelope): Promise<void> {
     const { eventId, eventType, tenantId } = envelope;
 
-    const result = await this.idempotency.executeIdempotent(
+    const result = await this.idempotency.executeDatabaseEffect(
       eventId,
       this.consumerGroup,
       tenantId,
-      async () => {
+      async (tx) => {
         this.logger.log(
           `Processing task event ${eventType} (eventId: ${eventId}, aggregateId: ${envelope.aggregateId})`,
           TaskEventsConsumer.name,
         );
 
+        const identity = envelope.payload as Partial<TaskCreatedPayload>;
+        if (identity?.tenantId !== tenantId || identity.taskId !== envelope.aggregateId) {
+          throw new Error('Task event payload does not match its envelope');
+        }
         switch (eventType) {
           case 'task.created': {
             const payload = envelope.payload as TaskCreatedPayload;
-            await this.processTaskCreated(payload, envelope);
+            await this.processTaskCreated(payload, envelope, tx);
             break;
           }
           case 'task.updated': {
             const payload = envelope.payload as TaskUpdatedPayload;
-            await this.processTaskUpdated(payload, envelope);
+            await this.processTaskUpdated(payload, envelope, tx);
             break;
           }
           default:
@@ -93,9 +97,10 @@ export class TaskEventsConsumer implements OnModuleInit, OnModuleDestroy {
   private async processTaskCreated(
     payload: TaskCreatedPayload,
     envelope: EventEnvelope,
+    tx: Prisma.TransactionClient,
   ): Promise<void> {
     // Record asynchronous worker analytics / summary state
-    await this.prisma.systemMetadata.upsert({
+    await tx.systemMetadata.upsert({
       where: { key: `worker:task_created:${payload.taskId}` },
       create: {
         key: `worker:task_created:${payload.taskId}`,
@@ -120,8 +125,9 @@ export class TaskEventsConsumer implements OnModuleInit, OnModuleDestroy {
   private async processTaskUpdated(
     payload: TaskUpdatedPayload,
     envelope: EventEnvelope,
+    tx: Prisma.TransactionClient,
   ): Promise<void> {
-    await this.prisma.systemMetadata.upsert({
+    await tx.systemMetadata.upsert({
       where: { key: `worker:task_updated:${payload.taskId}` },
       create: {
         key: `worker:task_updated:${payload.taskId}`,

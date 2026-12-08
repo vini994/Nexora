@@ -1,6 +1,6 @@
 import { Injectable, type LoggerService } from '@nestjs/common';
 import { trace } from '@opentelemetry/api';
-import { RequestContext } from '@nexora/common';
+import { RequestContext, redactSensitiveFields, redactSensitiveText } from '@nexora/common';
 import pino, { type Logger as PinoLogger } from 'pino';
 
 export interface LoggerOptions {
@@ -76,19 +76,24 @@ export class StructuredLoggerService implements LoggerService {
       ...(context ? { context } : {}),
       ...(requestId ? { requestId } : {}),
       ...(spanContext ? { traceId: spanContext.traceId, spanId: spanContext.spanId } : {}),
-      ...extra,
+      ...(extra?.stack && typeof extra.stack === 'string'
+        ? { stack: redactSensitiveText(extra.stack) }
+        : {}),
     };
 
     if (typeof message === 'string') {
-      this.logger[level](bindings, message);
+      this.logger[level](bindings, redactSensitiveText(message));
       return;
     }
 
     if (message instanceof Error) {
-      this.logger[level]({ ...bindings, err: message }, message.message);
+      this.logger[level](
+        { ...bindings, errorName: message.name },
+        redactSensitiveText(message.message),
+      );
       return;
     }
 
-    this.logger[level]({ ...bindings, data: message }, 'log_event');
+    this.logger[level]({ ...bindings, data: redactSensitiveFields(message) }, 'log_event');
   }
 }

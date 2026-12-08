@@ -7,7 +7,8 @@ import { SmtpEmailProvider } from './smtp-email.provider';
 @Injectable()
 export class EmailProviderRegistry {
   private readonly providers = new Map<string, EmailProvider>();
-  private activeProviderName = 'memory';
+  private activeProviderName =
+    process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test' ? 'memory' : 'smtp';
 
   constructor(
     consoleProvider: ConsoleEmailProvider,
@@ -32,6 +33,13 @@ export class EmailProviderRegistry {
   getProvider(name?: string): EmailProvider {
     const target = (name ?? this.activeProviderName).toLowerCase();
     const provider = this.providers.get(target);
+    if (
+      (target === 'memory' || target === 'console') &&
+      process.env.NODE_ENV !== 'test' &&
+      process.env.NODE_ENV !== 'development'
+    ) {
+      throw new Error('Local email providers require development or test mode');
+    }
     if (!provider) {
       throw new NotFoundException(`Email provider '${target}' is not registered`);
     }

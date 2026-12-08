@@ -197,6 +197,9 @@ describe('Phase 12: Approvals, Policy Engine & Security Defense Verification (E2
       },
     });
     projectAId = projA.id;
+    await prisma.projectMember.create({
+      data: { projectId: projectAId, userId: managerAId, role: 'EDITOR' },
+    });
 
     const runA = await prisma.agentRun.create({
       data: {
@@ -732,10 +735,35 @@ describe('Phase 12: Approvals, Policy Engine & Security Defense Verification (E2
 
       // 2. Request and approve deletion
       const deleteInput = { projectId: victimProject.id };
+      const run = await prisma.agentRun.create({
+        data: {
+          tenantId: tenantAId,
+          userId: ownerAId,
+          title: 'Release audit correlation',
+          prompt: 'Archive the decommissioned project',
+          status: 'WAITING_FOR_APPROVAL',
+          totalSteps: 1,
+        },
+      });
+      const action = await prisma.agentAction.create({
+        data: {
+          tenantId: tenantAId,
+          agentRunId: run.id,
+          stepIndex: 0,
+          toolName: 'delete_project',
+          input: deleteInput,
+          status: 'APPROVED',
+          riskLevel: 'CRITICAL',
+          requiresApproval: true,
+          idempotencyKey: run.id,
+          approvedBy: ownerAId,
+        },
+      });
       const approval = await prisma.agentApproval.create({
         data: {
           tenantId: tenantAId,
-          agentRunId: agentRunAId,
+          agentRunId: run.id,
+          actionId: action.id,
           toolName: 'delete_project',
           input: deleteInput,
           inputHash: computeInputHash(deleteInput),
@@ -773,6 +801,32 @@ describe('Phase 12: Approvals, Policy Engine & Security Defense Verification (E2
       });
       expect(deleteAudit).toBeDefined();
       expect(deleteAudit?.targetType).toBe('Project');
+      const correlation = { agentRunId: run.id, actionId: action.id };
+      expect(deleteAudit?.metadata).toMatchObject({ ...correlation, approvalId: approval.id });
+      expect(
+        await prisma.agentAction.findUniqueOrThrow({ where: { id: action.id } }),
+      ).toMatchObject({ agentRunId: run.id, status: 'COMPLETED' });
+      expect(await prisma.agentRun.findUniqueOrThrow({ where: { id: run.id } })).toMatchObject({
+        status: 'COMPLETED',
+      });
+      expect(
+        await prisma.auditLog.findFirst({
+          where: {
+            tenantId: tenantAId,
+            targetId: action.id,
+            action: 'agent.tool_executed:delete_project',
+          },
+        }),
+      ).toMatchObject({ metadata: { ...correlation, approvalId: approval.id } });
+      expect(
+        await prisma.auditLog.findFirst({
+          where: {
+            tenantId: tenantAId,
+            targetId: approval.id,
+            action: 'agent.approval_executed',
+          },
+        }),
+      ).toMatchObject({ metadata: correlation });
     });
 
     it('verifies complete append-only audit logs for all approval lifecycle events', async () => {
@@ -791,5 +845,36 @@ describe('Phase 12: Approvals, Policy Engine & Security Defense Verification (E2
         expect(count).toBeGreaterThan(0);
       }
     });
+  });
+  it('refuses an approved action after its approver loses approval permission', async () => {
+    const input = { to: 'review@example.test', subject: 'Audit', body: 'Audit' };
+    const approval = await prisma.agentApproval.create({
+      data: {
+        tenantId: tenantAId,
+        agentRunId: agentRunAId,
+        toolName: 'send_email',
+        input,
+        inputHash: computeInputHash(input),
+        riskLevel: 'HIGH',
+        status: 'APPROVED',
+        approvedBy: managerAId,
+        approvedAt: new Date(),
+        expiresAt: new Date(Date.now() + 60000),
+      },
+    });
+    const key = { tenantId_userId: { tenantId: tenantAId, userId: managerAId } };
+    try {
+      await prisma.membership.update({ where: key, data: { role: 'VIEWER' } });
+      await request(apiApp.getHttpServer())
+        .post(`/v1/agents/approvals/${approval.id}/execute`)
+        .set('Authorization', `Bearer ${ownerAToken}`)
+        .send({})
+        .expect(400);
+      expect(
+        (await prisma.agentApproval.findUniqueOrThrow({ where: { id: approval.id } })).status,
+      ).toBe('APPROVED');
+    } finally {
+      await prisma.membership.update({ where: key, data: { role: 'MANAGER' } });
+    }
   });
 });

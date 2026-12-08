@@ -20,9 +20,8 @@ pnpm prisma:migrate:deploy
 # Check migration status
 pnpm prisma:migrate:status
 
-# Reset local development database (destructive)
-pnpm prisma:migrate:reset
-
 # Regenerate Prisma Client after schema changes
 pnpm prisma:generate
 ```
+
+Phase 14 adds the schema objects missing after Phase 7. For installations previously managed by `db push` or manual DDL, compare the actual catalog to the migration in a restored copy before baselining. A clean migration chain and a manually modified database can have different histories. Preserve the SQL-managed HNSW and text search indexes.

@@ -1,5 +1,18 @@
+import { ListCursorQuery } from '../../list-cursor.dto';
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, Max, Min } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  Min,
+} from 'class-validator';
 
 export enum CommentEntityTypeEnum {
   TASK = 'TASK',
@@ -19,6 +32,13 @@ export class CreateCommentDto {
   @IsString()
   @IsNotEmpty()
   content!: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  mentionedUserIds?: string[];
 }
 
 export class UpdateCommentDto {
@@ -31,7 +51,7 @@ export class UpdateCommentDto {
   version!: number;
 }
 
-export class ListCommentsQueryDto {
+export class ListCommentsQueryDto extends ListCursorQuery {
   @IsEnum(CommentEntityTypeEnum)
   entityType!: CommentEntityTypeEnum;
 
@@ -45,8 +65,4 @@ export class ListCommentsQueryDto {
   @Min(1)
   @Max(100)
   limit?: number;
-
-  @IsOptional()
-  @IsString()
-  cursor?: string;
 }

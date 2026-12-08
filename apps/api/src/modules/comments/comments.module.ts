@@ -6,6 +6,7 @@ import { RedisModule } from '@nexora/redis';
 import { ActivityModule } from '../activity/activity.module';
 import { AuditModule } from '../audit/audit.module';
 import { ProjectsModule } from '../projects/projects.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { CommentsController } from './comments.controller';
 import { CommentsService } from './comments.service';
 
@@ -18,6 +19,7 @@ import { CommentsService } from './comments.service';
     AuditModule,
     ActivityModule,
     ProjectsModule,
+    NotificationsModule,
   ],
   controllers: [CommentsController],
   providers: [CommentsService],

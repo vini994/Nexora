@@ -13,7 +13,18 @@ export class DeterministicLLMProvider implements LLMProvider {
 
     // Synthesize grounded answer from context if present in prompt
     let responseText: string;
-    if (prompt.includes('CONTEXT:')) {
+    const grounded = z
+      .object({
+        question: z.string(),
+        evidence: z.array(z.object({ title: z.string(), excerpt: z.string() })),
+      })
+      .safeParse(prompt.startsWith('{"question":') ? (JSON.parse(prompt) as unknown) : null);
+    if (grounded.success) {
+      const first = grounded.data.evidence[0];
+      responseText = first
+        ? `Based on verified project records for "${grounded.data.question}": ${first.title}. ${first.excerpt.slice(0, 250)}`
+        : 'No matching internal project records found.';
+    } else if (prompt.includes('CONTEXT:')) {
       const contextSection = prompt.split('CONTEXT:')[1]?.split('QUESTION:')[0] ?? '';
       const question = prompt.split('QUESTION:')[1]?.trim() ?? 'Overview';
       responseText = `Based on the verified project records for "${question}", here is the summary:\n${contextSection.trim().slice(0, 500)}...\nAll referenced decisions and action items have been cross-checked against project history.`;

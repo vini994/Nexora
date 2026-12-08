@@ -32,6 +32,22 @@ export class RealtimeAuthService {
       const cleanToken = token.startsWith('Bearer ') ? token.slice(7).trim() : token.trim();
       const claims = this.tokenService.verifyAccessToken(cleanToken);
 
+      if (claims.tid !== tenantId) return null;
+      if (
+        claims.sid &&
+        !(await this.prisma.authSession.findFirst({
+          where: {
+            id: claims.sid,
+            userId: claims.sub,
+            tenantId,
+            revokedAt: null,
+            expiresAt: { gt: new Date() },
+          },
+          select: { id: true },
+        }))
+      )
+        return null;
+
       const membership = await this.prisma.membership.findUnique({
         where: {
           tenantId_userId: {
@@ -45,12 +61,18 @@ export class RealtimeAuthService {
         },
       });
 
-      if (!membership || membership.status !== 'ACTIVE' || membership.tenant.status !== 'ACTIVE') {
+      if (
+        !membership ||
+        membership.user.status !== 'ACTIVE' ||
+        membership.status !== 'ACTIVE' ||
+        membership.tenant.status !== 'ACTIVE'
+      ) {
         return null;
       }
 
       const actor: ActorContext = {
         userId: membership.user.id,
+        sessionId: claims.sid,
         email: membership.user.email,
         name: membership.user.name,
         tenantId: membership.tenantId,

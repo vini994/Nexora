@@ -79,15 +79,21 @@ export class S3StorageService implements StorageService, OnModuleInit {
     key: string,
     mimeType: string,
     expiresInSeconds = this.defaultExpirySeconds,
+    sizeBytes?: number,
   ): Promise<PresignedUrlResult> {
     const command = new PutObjectCommand({
       Bucket: this.bucketName,
       Key: key,
       ContentType: mimeType,
+      ContentLength: sizeBytes,
+      IfNoneMatch: sizeBytes === undefined ? undefined : '*',
     });
 
     const url = await getSignedUrl(this.s3Client, command, {
       expiresIn: expiresInSeconds,
+      ...(sizeBytes === undefined
+        ? {}
+        : { signableHeaders: new Set(['content-length', 'if-none-match']) }),
     });
 
     return {
@@ -99,10 +105,17 @@ export class S3StorageService implements StorageService, OnModuleInit {
   async generateDownloadUrl(
     key: string,
     expiresInSeconds = this.defaultExpirySeconds,
+    attachment = false,
   ): Promise<PresignedUrlResult> {
     const command = new GetObjectCommand({
       Bucket: this.bucketName,
       Key: key,
+      ...(attachment
+        ? {
+            ResponseContentDisposition: 'attachment',
+            ResponseContentType: 'application/octet-stream',
+          }
+        : {}),
     });
 
     const url = await getSignedUrl(this.s3Client, command, {
@@ -133,22 +146,37 @@ export class S3StorageService implements StorageService, OnModuleInit {
       ContentType: mimeType,
     });
 
-    await this.s3Client.send(command);
+    await this.s3Client.send(command, { abortSignal: AbortSignal.timeout(30000) });
   }
 
-  async getObject(key: string): Promise<ObjectData> {
+  async getObject(key: string, maxBytes = 52_428_800): Promise<ObjectData> {
     const command = new GetObjectCommand({
       Bucket: this.bucketName,
       Key: key,
     });
 
-    const response = await this.s3Client.send(command);
+    const response = await this.s3Client.send(command, { abortSignal: AbortSignal.timeout(30000) });
     if (!response.Body) {
       throw new Error(`Empty response body for S3 key: ${key}`);
     }
 
-    const byteArray = await response.Body.transformToByteArray();
-    const data = Buffer.from(byteArray);
+    const stream = (response.Body.transformToWebStream() as ReadableStream<Uint8Array>).getReader();
+    const chunks: Uint8Array[] = [];
+    let length = 0;
+    try {
+      if ((response.ContentLength ?? 0) > maxBytes) throw new Error('FILE_TOO_LARGE');
+      for (;;) {
+        const chunk = await stream.read();
+        if (chunk.done) break;
+        length += chunk.value.length;
+        if (length > maxBytes) throw new Error('FILE_TOO_LARGE');
+        chunks.push(chunk.value);
+      }
+    } catch (error) {
+      await stream.cancel().catch(() => undefined);
+      throw error;
+    }
+    const data = Buffer.concat(chunks, length);
 
     return {
       data,
@@ -164,7 +192,9 @@ export class S3StorageService implements StorageService, OnModuleInit {
         Key: key,
       });
 
-      const response = await this.s3Client.send(command);
+      const response = await this.s3Client.send(command, {
+        abortSignal: AbortSignal.timeout(30000),
+      });
       return {
         exists: true,
         sizeBytes: response.ContentLength,
@@ -187,7 +217,7 @@ export class S3StorageService implements StorageService, OnModuleInit {
       Key: key,
     });
 
-    await this.s3Client.send(command);
+    await this.s3Client.send(command, { abortSignal: AbortSignal.timeout(30000) });
   }
 
   async checkHealth(): Promise<DependencyCheck> {

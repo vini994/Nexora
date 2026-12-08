@@ -1,4 +1,11 @@
-import { type DynamicModule, Module, type OnModuleInit, type Provider } from '@nestjs/common';
+import {
+  type DynamicModule,
+  Inject,
+  Module,
+  type OnModuleInit,
+  type Provider,
+} from '@nestjs/common';
+import { APP_ENV_TOKEN, type AppEnv } from '@nexora/config';
 import { ObservabilityModule } from '@nexora/observability';
 import { TRANSCRIPTION_PROVIDER_TOKEN } from './transcription/transcription.interface';
 import { DeterministicTranscriptionProvider } from './transcription/deterministic-transcription.provider';
@@ -41,7 +48,11 @@ export interface IntelligenceModuleOptions {
     },
     {
       provide: LLM_PROVIDER_TOKEN,
-      useClass: DeterministicLLMProvider,
+      inject: [APP_ENV_TOKEN, DeterministicLLMProvider, OpenAILLMProvider],
+      useFactory: (env: AppEnv, local: DeterministicLLMProvider, openai: OpenAILLMProvider) =>
+        env.NODE_ENV === 'test' || (env.NODE_ENV === 'development' && env.LLM_PROVIDER === 'local')
+          ? local
+          : openai,
     },
     {
       provide: RERANKER_PROVIDER_TOKEN,
@@ -65,6 +76,7 @@ export interface IntelligenceModuleOptions {
 })
 export class IntelligenceModule implements OnModuleInit {
   constructor(
+    @Inject(APP_ENV_TOKEN) private readonly env: AppEnv,
     private readonly registry: AiProviderRegistry,
     private readonly deterministicLlm: DeterministicLLMProvider,
     private readonly openAiLlm: OpenAILLMProvider,
@@ -76,7 +88,11 @@ export class IntelligenceModule implements OnModuleInit {
   onModuleInit(): void {
     // Register LLM Providers
     this.registry.registerLLMProvider(this.deterministicLlm, true);
-    this.registry.registerLLMProvider(this.openAiLlm);
+    this.registry.registerLLMProvider(
+      this.openAiLlm,
+      this.env.NODE_ENV !== 'test' &&
+        (this.env.NODE_ENV !== 'development' || this.env.LLM_PROVIDER === 'openai'),
+    );
 
     // Register Rerankers
     this.registry.registerRerankerProvider(this.passthroughReranker, true);
@@ -106,7 +122,12 @@ export class IntelligenceModule implements OnModuleInit {
       },
       options?.llmProvider ?? {
         provide: LLM_PROVIDER_TOKEN,
-        useClass: DeterministicLLMProvider,
+        inject: [APP_ENV_TOKEN, DeterministicLLMProvider, OpenAILLMProvider],
+        useFactory: (env: AppEnv, local: DeterministicLLMProvider, openai: OpenAILLMProvider) =>
+          env.NODE_ENV === 'test' ||
+          (env.NODE_ENV === 'development' && env.LLM_PROVIDER === 'local')
+            ? local
+            : openai,
       },
       options?.rerankerProvider ?? {
         provide: RERANKER_PROVIDER_TOKEN,

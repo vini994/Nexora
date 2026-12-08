@@ -1,10 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { type INestApplication, VersioningType } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { SwaggerModule } from '@nestjs/swagger';
 import { createValidationPipe } from '@nexora/common';
 import type { AppEnv } from '@nexora/config';
 import helmet from 'helmet';
+import { createPublicOpenApi } from './openapi/public-openapi';
 
 interface RequestWithRawBody extends IncomingMessage {
   rawBody?: Buffer;
@@ -21,12 +22,17 @@ export function configureApiApp(app: INestApplication, env: AppEnv): void {
         (req as RequestWithRawBody).rawBody = buf;
       },
     });
-    expressApp.useBodyParser('urlencoded', { limit: env.BODY_LIMIT, extended: true });
+    expressApp.useBodyParser('urlencoded', {
+      limit: env.BODY_LIMIT,
+      extended: false,
+      parameterLimit: 64,
+    });
   }
 
   app.enableCors({
     origin: env.CORS_ORIGIN.split(',').map((o) => o.trim()),
     credentials: true,
+    exposedHeaders: ['X-Request-Id', 'Retry-After'],
   });
 
   app.enableVersioning({
@@ -38,13 +44,7 @@ export function configureApiApp(app: INestApplication, env: AppEnv): void {
   app.useGlobalPipes(createValidationPipe());
 
   if (env.SWAGGER_ENABLED) {
-    const swaggerConfig = new DocumentBuilder()
-      .setTitle('Nexora API')
-      .setDescription('Production-grade AI Operating System for Teams')
-      .setVersion('1.0')
-      .addBearerAuth()
-      .build();
-    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    const document = createPublicOpenApi(app);
     SwaggerModule.setup('docs', app, document);
   }
 }

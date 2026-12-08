@@ -6,8 +6,10 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import type { ApiErrorResponse } from '@nexora/contracts';
 import { AppException } from './app.exception';
+import { redactSensitiveFields, redactSensitiveText } from './security-data';
 import { RequestContext } from './request-context';
 
 interface HttpRequestLike {
@@ -19,6 +21,7 @@ interface HttpRequestLike {
 interface HttpResponseLike {
   status(code: number): HttpResponseLike;
   json(body: unknown): void;
+  setHeader(name: string, value: string): void;
 }
 
 @Catch()
@@ -30,8 +33,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const request = ctx.getRequest<HttpRequestLike>();
     const response = ctx.getResponse<HttpResponseLike>();
 
-    const requestId = request.requestId ?? RequestContext.getRequestId();
-    const path = request.originalUrl ?? request.url ?? '/';
+    const requestId = request.requestId ?? RequestContext.getRequestId() ?? randomUUID();
+    response.setHeader('X-Request-Id', requestId);
+    const path = (request.originalUrl ?? request.url ?? '/').split('?')[0] ?? '/';
     const timestamp = new Date().toISOString();
 
     const { statusCode, code, message, details } = this.normalizeException(exception);
@@ -39,15 +43,32 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (statusCode >= 500) {
       this.logger.error(
         `[${requestId ?? 'no-req-id'}] ${code}: ${message}`,
-        exception instanceof Error ? exception.stack : undefined,
+        exception instanceof Error ? exception.name : undefined,
       );
     }
 
+    const validation =
+      Array.isArray(details) && code === 'VALIDATION_ERROR'
+        ? details.flatMap((item: unknown) => {
+            if (!item || typeof item !== 'object') return [];
+            const entry = item as { field?: unknown; constraints?: unknown };
+            if (typeof entry.field !== 'string' || !Array.isArray(entry.constraints)) return [];
+            return [
+              {
+                field: entry.field,
+                constraints: entry.constraints
+                  .filter((message: unknown): message is string => typeof message === 'string')
+                  .map(redactSensitiveText),
+              },
+            ];
+          })
+        : undefined;
     const body: ApiErrorResponse = {
       error: {
         code,
-        message,
-        ...(details !== undefined ? { details } : {}),
+        message: redactSensitiveText(message),
+        ...(validation ? { validation } : {}),
+        ...(details !== undefined ? { details: redactSensitiveFields(details) } : {}),
       },
       meta: {
         requestId,

@@ -11,3 +11,6 @@ export * from './ai.contracts';
 export * from './agent.contracts';
 export * from './notification.contracts';
 export { z, ZodError } from 'zod';
+export * from './project-planning.contracts';
+export * from './workspace-intelligence.contracts';
+export * from './dashboard.contracts';

@@ -22,6 +22,8 @@ export class OpenAILLMProvider implements LLMProvider {
   async generateText(prompt: string, options?: LLMOptions): Promise<LLMResponse<string>> {
     const apiKey = this.env.LLM_API_KEY;
     if (!apiKey) {
+      if (this.env.NODE_ENV !== 'test' && this.env.NODE_ENV !== 'development')
+        throw new Error('OpenAI credentials unavailable');
       return this.fallback.generateText(prompt, options);
     }
 
@@ -31,6 +33,7 @@ export class OpenAILLMProvider implements LLMProvider {
     try {
       const response = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
+        signal: options?.timeoutMs ? AbortSignal.timeout(options.timeoutMs) : undefined,
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`,
@@ -72,10 +75,8 @@ export class OpenAILLMProvider implements LLMProvider {
       };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      this.logger.warn(
-        `OpenAI completion failed (${msg}); falling back to deterministic LLM provider`,
-      );
-      return this.fallback.generateText(prompt, options);
+      this.logger.warn(`OpenAI completion failed (${msg})`);
+      throw new Error('OpenAI text generation failed');
     }
   }
 
@@ -86,6 +87,8 @@ export class OpenAILLMProvider implements LLMProvider {
   ): Promise<LLMResponse<T>> {
     const apiKey = this.env.LLM_API_KEY;
     if (!apiKey) {
+      if (this.env.NODE_ENV !== 'test' && this.env.NODE_ENV !== 'development')
+        throw new Error('OpenAI credentials unavailable');
       return this.fallback.generateStructured(prompt, schema, options);
     }
 
@@ -106,7 +109,8 @@ export class OpenAILLMProvider implements LLMProvider {
         usage: res.usage,
         latencyMs: res.latencyMs,
       };
-    } catch {
+    } catch (error) {
+      if (this.env.NODE_ENV !== 'test' && this.env.NODE_ENV !== 'development') throw error;
       return this.fallback.generateStructured(prompt, schema, options);
     }
   }
@@ -126,6 +130,8 @@ export class OpenAILLMProvider implements LLMProvider {
   ): Promise<LLMResponse<IdentifiedRisk[]>> {
     const apiKey = this.env.LLM_API_KEY;
     if (!apiKey) {
+      if (this.env.NODE_ENV !== 'test' && this.env.NODE_ENV !== 'development')
+        throw new Error('OpenAI credentials unavailable');
       return this.fallback.analyzeProjectRisks(contextText, deterministicSummary, options);
     }
 
@@ -137,7 +143,8 @@ export class OpenAILLMProvider implements LLMProvider {
         options,
       );
       return res;
-    } catch {
+    } catch (error) {
+      if (this.env.NODE_ENV !== 'test' && this.env.NODE_ENV !== 'development') throw error;
       return this.fallback.analyzeProjectRisks(contextText, deterministicSummary, options);
     }
   }

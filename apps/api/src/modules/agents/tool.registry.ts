@@ -83,6 +83,7 @@ export class ToolRegistry {
    */
   async execute(name: string, input: Record<string, unknown>, ctx: ToolContext): Promise<unknown> {
     const tool = this.getTool(name);
-    return tool.execute(input, ctx);
+    const validated = tool.inputSchema.parse(input);
+    return tool.execute(validated, ctx);
   }
 }

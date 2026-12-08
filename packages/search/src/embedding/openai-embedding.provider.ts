@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { AiMeterService, textTokenCeiling } from '@nexora/database';
 import type { EmbeddingUsageStats } from '@nexora/contracts';
 import { DeterministicEmbeddingProvider } from './deterministic-embedding.provider';
 import type { EmbeddingOptions, EmbeddingProvider } from './embedding.interface';
@@ -23,7 +24,10 @@ export class OpenAIEmbeddingProvider implements EmbeddingProvider {
   private totalErrors = 0;
   private lastUsedAt?: string;
 
-  constructor(config: OpenAIEmbeddingConfig = {}) {
+  constructor(
+    config: OpenAIEmbeddingConfig = {},
+    private readonly meter?: AiMeterService,
+  ) {
     this.apiKey = config.apiKey;
     this.model = config.model ?? 'text-embedding-3-small';
     this.dimensions = config.dimensions ?? 1536;
@@ -53,8 +57,8 @@ export class OpenAIEmbeddingProvider implements EmbeddingProvider {
     this.fallbackProvider.resetUsageStats();
   }
 
-  async generateEmbedding(text: string): Promise<number[]> {
-    const results = await this.generateEmbeddings([text]);
+  async generateEmbedding(text: string, options?: EmbeddingOptions): Promise<number[]> {
+    const results = await this.generateEmbeddings([text], options);
     return results[0] ?? this.fallbackProvider.generateEmbedding(text);
   }
 
@@ -72,14 +76,17 @@ export class OpenAIEmbeddingProvider implements EmbeddingProvider {
     }
 
     const batchSize = Math.max(1, options?.batchSize ?? 100);
-    const maxRetries = options?.maxRetries ?? 3;
+    const billing = options?.billing;
+    if (!billing || !this.meter) throw new Error('Billing context required for paid embeddings');
     const allEmbeddings: number[][] = [];
 
     for (let i = 0; i < texts.length; i += batchSize) {
       const slice = texts.slice(i, i + batchSize);
-      const batchResult = await this.executeWithRetry(async () => {
+      const invoke = async () => {
+        const startedAt = Date.now();
         const response = await fetch('https://api.openai.com/v1/embeddings', {
           method: 'POST',
+          signal: AbortSignal.timeout(15000),
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${this.apiKey}`,
@@ -92,8 +99,7 @@ export class OpenAIEmbeddingProvider implements EmbeddingProvider {
         });
 
         if (!response.ok) {
-          const errorBody = await response.text();
-          throw new Error(`OpenAI Embeddings API error (${response.status}): ${errorBody}`);
+          throw new Error(`OpenAI Embeddings API error (${response.status})`);
         }
 
         const data = (await response.json()) as {
@@ -101,35 +107,41 @@ export class OpenAIEmbeddingProvider implements EmbeddingProvider {
           usage: { prompt_tokens: number; total_tokens: number };
         };
 
-        const tokensUsed = data.usage?.total_tokens ?? 0;
-        this.totalTokens += tokensUsed;
-        this.totalRequests++;
+        if (!Number.isSafeInteger(data.usage?.total_tokens) || data.usage.total_tokens < 0)
+          throw new Error('Embedding response usage is unavailable');
+        return { ...data, latencyMs: Date.now() - startedAt };
+      };
+      const operation = {
+        tenantId: billing.tenantId,
+        provider: this.providerName,
+        model: this.model,
+      };
+      this.totalRequests++;
+      try {
+        const result = await this.meter.run(
+          operation,
+          textTokenCeiling(...slice),
+          0,
+          invoke,
+          (data) => ({
+            ...billing,
+            ...operation,
+            inputTokens: data.usage.total_tokens,
+            outputTokens: 0,
+            latencyMs: data.latencyMs,
+          }),
+        );
+        this.totalTokens += result.usage.total_tokens;
         this.lastUsedAt = new Date().toISOString();
-
-        return data.data.sort((a, b) => a.index - b.index).map((item) => item.embedding);
-      }, maxRetries);
-
-      allEmbeddings.push(...batchResult);
+        allEmbeddings.push(
+          ...result.data.sort((a, b) => a.index - b.index).map((item) => item.embedding),
+        );
+      } catch (error) {
+        this.totalErrors++;
+        throw error;
+      }
     }
 
     return allEmbeddings;
-  }
-
-  private async executeWithRetry<T>(operation: () => Promise<T>, maxRetries: number): Promise<T> {
-    let attempt = 0;
-    while (attempt <= maxRetries) {
-      try {
-        return await operation();
-      } catch (err) {
-        attempt++;
-        this.totalErrors++;
-        if (attempt > maxRetries) {
-          throw err;
-        }
-        const delay = Math.min(2000, 100 * Math.pow(2, attempt)) + Math.random() * 100;
-        await new Promise((resolve) => setTimeout(resolve, delay));
-      }
-    }
-    throw new Error('OpenAI embedding request failed after max retries');
   }
 }

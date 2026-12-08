@@ -1,0 +1,4252 @@
+{
+  "baselineProfiled": {
+    "recordedAt": "2026-12-08T14:20:46.911Z",
+    "concurrency": 8,
+    "iterations": 25,
+    "loadModel": "closed-loop, no client pacing",
+    "host": {
+      "platform": "win32",
+      "osRelease": "10.0.19045",
+      "node": "v24.13.0",
+      "cpu": "Intel(R) Core(TM) i5-8365U CPU @ 1.60GHz",
+      "logicalCpus": 8,
+      "ramBytes": 16985837568
+    },
+    "targetSearchP95Ms": 1000,
+    "scenarios": {
+      "search": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 39.47,
+        "requestsPerSecond": 5.07,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 1668.03,
+          "p95": 2306.28,
+          "p99": 2740.75
+        },
+        "peakConnections": 16,
+        "peakActive": 10,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 2330127,
+          "blks_read": 103,
+          "xact_commit": 6165,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9999557983546689
+      },
+      "workspace": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 5.09,
+        "requestsPerSecond": 39.32,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 203.18,
+          "p95": 279.29,
+          "p99": 311.32
+        },
+        "peakConnections": 17,
+        "peakActive": 10,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 663259,
+          "blks_read": 11,
+          "xact_commit": 2422,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9999834155019826
+      },
+      "project": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 2.52,
+        "requestsPerSecond": 79.39,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 94.23,
+          "p95": 144.44,
+          "p99": 183.76
+        },
+        "peakConnections": 16,
+        "peakActive": 4,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 1439227,
+          "blks_read": 10,
+          "xact_commit": 1301,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9999930518740138
+      },
+      "impact": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 2.21,
+        "requestsPerSecond": 90.5,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 85.83,
+          "p95": 110.49,
+          "p99": 114.86
+        },
+        "peakConnections": 16,
+        "peakActive": 8,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 1477151,
+          "blks_read": 0,
+          "xact_commit": 1289,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 1
+      },
+      "mutation": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 4.34,
+        "requestsPerSecond": 46.11,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 164.11,
+          "p95": 261.85,
+          "p99": 279.23
+        },
+        "peakConnections": 18,
+        "peakActive": 6,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 445272,
+          "blks_read": 25,
+          "xact_commit": 2443,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9999438576949766
+      },
+      "mixed": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 12.83,
+        "requestsPerSecond": 15.59,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 136,
+          "p95": 2108.45,
+          "p99": 2302.72
+        },
+        "peakConnections": 18,
+        "peakActive": 11,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 1245042,
+          "blks_read": 32,
+          "xact_commit": 3406,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9999742987163815
+      }
+    },
+    "searchQuality": [
+      {
+        "tenant": 0,
+        "project": 0,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 0,
+        "project": 0,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 0,
+        "project": 7,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 0,
+        "project": 7,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 0,
+        "project": 17,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 0,
+        "project": 17,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 0,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 0,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 7,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 7,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 17,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 17,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 0,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 0,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 7,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 7,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 17,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 17,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 0,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 0,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 7,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 7,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 17,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 17,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      }
+    ],
+    "database": {
+      "settings": {
+        "postgres": "PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+        "pgvector": "0.8.7",
+        "max_connections": "100",
+        "shared_buffers": "128MB",
+        "work_mem": "4MB",
+        "hnsw_ef_search": "40",
+        "database_bytes": 223829015
+      },
+      "plans": {
+        "taskKeyword": {
+          "executionMs": 0.166,
+          "planningMs": 0.5,
+          "plan": {
+            "Node Type": "Limit",
+            "Actual Rows": 40,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.152,
+            "Shared Hit Blocks": 10,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Index Scan",
+                "Index Name": "tasks_tenant_id_updated_at_idx",
+                "Relation Name": "tasks",
+                "Actual Rows": 40,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.148,
+                "Rows Removed by Filter": 0,
+                "Shared Hit Blocks": 10,
+                "Shared Read Blocks": 0
+              }
+            ]
+          }
+        },
+        "tenantVector": {
+          "executionMs": 6.881,
+          "planningMs": 0.85,
+          "plan": {
+            "Node Type": "Limit",
+            "Actual Rows": 40,
+            "Actual Loops": 1,
+            "Actual Total Time": 6.815,
+            "Shared Hit Blocks": 3735,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Sort",
+                "Actual Rows": 40,
+                "Actual Loops": 1,
+                "Actual Total Time": 6.812,
+                "Shared Hit Blocks": 3735,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Hash Join",
+                    "Actual Rows": 1200,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 6.583,
+                    "Shared Hit Blocks": 3732,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Bitmap Heap Scan",
+                        "Relation Name": "document_chunks",
+                        "Actual Rows": 1200,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.275,
+                        "Rows Removed by Filter": 0,
+                        "Shared Hit Blocks": 57,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Bitmap Index Scan",
+                            "Index Name": "document_chunks_tenant_id_created_at_idx",
+                            "Actual Rows": 1200,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 0.026,
+                            "Shared Hit Blocks": 3,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      },
+                      {
+                        "Node Type": "Hash",
+                        "Actual Rows": 1200,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.573,
+                        "Shared Hit Blocks": 52,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Hash Join",
+                            "Actual Rows": 1200,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 0.43,
+                            "Shared Hit Blocks": 52,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Bitmap Heap Scan",
+                                "Relation Name": "documents",
+                                "Actual Rows": 1200,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.266,
+                                "Rows Removed by Filter": 0,
+                                "Shared Hit Blocks": 50,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Bitmap Index Scan",
+                                    "Index Name": "documents_tenant_id_created_at_idx",
+                                    "Actual Rows": 1200,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.02,
+                                    "Shared Hit Blocks": 2,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Hash",
+                                "Actual Rows": 20,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.017,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "projects",
+                                    "Actual Rows": 20,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.013,
+                                    "Rows Removed by Filter": 60,
+                                    "Shared Hit Blocks": 2,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "dashboardCounts": {
+          "executionMs": 8.566,
+          "planningMs": 0.235,
+          "plan": {
+            "Node Type": "Aggregate",
+            "Actual Rows": 80,
+            "Actual Loops": 1,
+            "Actual Total Time": 8.526,
+            "Shared Hit Blocks": 802,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Bitmap Heap Scan",
+                "Relation Name": "tasks",
+                "Actual Rows": 17920,
+                "Actual Loops": 1,
+                "Actual Total Time": 5.909,
+                "Rows Removed by Filter": 80,
+                "Shared Hit Blocks": 802,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Bitmap Index Scan",
+                    "Index Name": "tasks_tenant_id_due_date_idx",
+                    "Actual Rows": 18115,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.679,
+                    "Shared Hit Blocks": 20,
+                    "Shared Read Blocks": 0
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "worker": {
+      "events": 240,
+      "published": 240,
+      "processed": 240,
+      "publishMs": {
+        "p50": 1191,
+        "p95": 1751,
+        "p99": 1771
+      },
+      "processingMs": {
+        "p50": 1524,
+        "p95": 2052,
+        "p99": 2085
+      }
+    },
+    "dataset": {
+      "projects": 80,
+      "tasks": 72000,
+      "comments": 25600,
+      "documents": 4800,
+      "meetings": 2000,
+      "vectors": 4800,
+      "searchable": 104480
+    },
+    "gate": {
+      "meetsSearch": false,
+      "noErrors": true,
+      "quality": true,
+      "converged": true
+    }
+  },
+  "firstOptimizationProfiled": {
+    "recordedAt": "2026-12-08T14:23:01.938Z",
+    "concurrency": 8,
+    "iterations": 25,
+    "loadModel": "closed-loop, no client pacing",
+    "host": {
+      "platform": "win32",
+      "osRelease": "10.0.19045",
+      "node": "v24.13.0",
+      "cpu": "Intel(R) Core(TM) i5-8365U CPU @ 1.60GHz",
+      "logicalCpus": 8,
+      "ramBytes": 16985837568
+    },
+    "targetSearchP95Ms": 1000,
+    "scenarios": {
+      "search": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 24.51,
+        "requestsPerSecond": 8.16,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 978.83,
+          "p95": 1603.62,
+          "p99": 1829.28
+        },
+        "peakConnections": 16,
+        "peakActive": 10,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 1098866,
+          "blks_read": 809,
+          "xact_commit": 5444,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9992643280969378
+      },
+      "workspace": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 5.47,
+        "requestsPerSecond": 36.59,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 205.56,
+          "p95": 324.48,
+          "p99": 380.01
+        },
+        "peakConnections": 16,
+        "peakActive": 9,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 709642,
+          "blks_read": 696,
+          "xact_commit": 3086,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9990201847571156
+      },
+      "project": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 2.88,
+        "requestsPerSecond": 69.43,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 111.12,
+          "p95": 148.85,
+          "p99": 170.28
+        },
+        "peakConnections": 16,
+        "peakActive": 5,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 1465006,
+          "blks_read": 1860,
+          "xact_commit": 1379,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9987319905158344
+      },
+      "impact": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 2.94,
+        "requestsPerSecond": 67.93,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 108.56,
+          "p95": 164.98,
+          "p99": 189.3
+        },
+        "peakConnections": 16,
+        "peakActive": 6,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 1434405,
+          "blks_read": 183,
+          "xact_commit": 1777,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9998724372433061
+      },
+      "mutation": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 5.79,
+        "requestsPerSecond": 34.53,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 201.55,
+          "p95": 499.75,
+          "p99": 589.83
+        },
+        "peakConnections": 18,
+        "peakActive": 11,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 414070,
+          "blks_read": 128,
+          "xact_commit": 2864,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9996909690534479
+      },
+      "mixed": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 12.6,
+        "requestsPerSecond": 15.87,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 229.32,
+          "p95": 1644.01,
+          "p99": 1792.41
+        },
+        "peakConnections": 19,
+        "peakActive": 14,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 1003086,
+          "blks_read": 188,
+          "xact_commit": 3476,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9998126135033899
+      }
+    },
+    "searchQuality": [
+      {
+        "tenant": 0,
+        "project": 0,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 0,
+        "project": 0,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 0,
+        "project": 7,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 0,
+        "project": 7,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 0,
+        "project": 17,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 0,
+        "project": 17,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 0,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 0,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 7,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 7,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 17,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 17,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 0,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 0,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 7,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 7,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 17,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 17,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 0,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 0,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 7,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 7,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 17,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 17,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      }
+    ],
+    "database": {
+      "settings": {
+        "postgres": "PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+        "pgvector": "0.8.7",
+        "max_connections": "100",
+        "shared_buffers": "128MB",
+        "work_mem": "4MB",
+        "hnsw_ef_search": "40",
+        "database_bytes": 246570007
+      },
+      "plans": {
+        "taskKeyword": {
+          "executionMs": 0.338,
+          "planningMs": 1.489,
+          "plan": {
+            "Node Type": "Limit",
+            "Actual Rows": 40,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.302,
+            "Shared Hit Blocks": 9,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Index Scan",
+                "Index Name": "tasks_tenant_id_updated_at_idx",
+                "Relation Name": "tasks",
+                "Actual Rows": 40,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.294,
+                "Rows Removed by Filter": 0,
+                "Shared Hit Blocks": 9,
+                "Shared Read Blocks": 0
+              }
+            ]
+          }
+        },
+        "tenantVector": {
+          "executionMs": 15.744,
+          "planningMs": 2.193,
+          "plan": {
+            "Node Type": "Limit",
+            "Actual Rows": 40,
+            "Actual Loops": 1,
+            "Actual Total Time": 15.28,
+            "Shared Hit Blocks": 3735,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Sort",
+                "Actual Rows": 40,
+                "Actual Loops": 1,
+                "Actual Total Time": 15.275,
+                "Shared Hit Blocks": 3735,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Hash Join",
+                    "Actual Rows": 1200,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 14.651,
+                    "Shared Hit Blocks": 3732,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Bitmap Heap Scan",
+                        "Relation Name": "document_chunks",
+                        "Actual Rows": 1200,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.76,
+                        "Rows Removed by Filter": 0,
+                        "Shared Hit Blocks": 57,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Bitmap Index Scan",
+                            "Index Name": "document_chunks_tenant_id_created_at_idx",
+                            "Actual Rows": 1200,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 0.053,
+                            "Shared Hit Blocks": 3,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      },
+                      {
+                        "Node Type": "Hash",
+                        "Actual Rows": 1200,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 1.448,
+                        "Shared Hit Blocks": 52,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Hash Join",
+                            "Actual Rows": 1200,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 1.133,
+                            "Shared Hit Blocks": 52,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Bitmap Heap Scan",
+                                "Relation Name": "documents",
+                                "Actual Rows": 1200,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.782,
+                                "Rows Removed by Filter": 0,
+                                "Shared Hit Blocks": 50,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Bitmap Index Scan",
+                                    "Index Name": "documents_tenant_id_created_at_idx",
+                                    "Actual Rows": 1200,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.033,
+                                    "Shared Hit Blocks": 2,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              },
+                              {
+                                "Node Type": "Hash",
+                                "Actual Rows": 20,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.032,
+                                "Shared Hit Blocks": 2,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Seq Scan",
+                                    "Relation Name": "projects",
+                                    "Actual Rows": 20,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.025,
+                                    "Rows Removed by Filter": 60,
+                                    "Shared Hit Blocks": 2,
+                                    "Shared Read Blocks": 0
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "dashboardCounts": {
+          "executionMs": 24.031,
+          "planningMs": 0.51,
+          "plan": {
+            "Node Type": "Aggregate",
+            "Actual Rows": 80,
+            "Actual Loops": 1,
+            "Actual Total Time": 23.948,
+            "Shared Hit Blocks": 803,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Bitmap Heap Scan",
+                "Relation Name": "tasks",
+                "Actual Rows": 17920,
+                "Actual Loops": 1,
+                "Actual Total Time": 17.014,
+                "Rows Removed by Filter": 80,
+                "Shared Hit Blocks": 803,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Bitmap Index Scan",
+                    "Index Name": "tasks_tenant_id_due_date_idx",
+                    "Actual Rows": 18145,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 3.206,
+                    "Shared Hit Blocks": 20,
+                    "Shared Read Blocks": 0
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "worker": {
+      "events": 240,
+      "published": 240,
+      "processed": 240,
+      "publishMs": {
+        "p50": 2035,
+        "p95": 2485,
+        "p99": 2570
+      },
+      "processingMs": {
+        "p50": 3052,
+        "p95": 6597,
+        "p99": 6925
+      }
+    },
+    "dataset": {
+      "projects": 80,
+      "tasks": 72000,
+      "comments": 25600,
+      "documents": 4800,
+      "meetings": 2000,
+      "vectors": 4800,
+      "searchable": 104480
+    },
+    "gate": {
+      "meetsSearch": false,
+      "noErrors": true,
+      "quality": true,
+      "converged": true
+    }
+  },
+  "finalProfiled": {
+    "recordedAt": "2026-12-08T14:27:14.236Z",
+    "concurrency": 8,
+    "iterations": 25,
+    "loadModel": "closed-loop, no client pacing",
+    "host": {
+      "platform": "win32",
+      "osRelease": "10.0.19045",
+      "node": "v24.13.0",
+      "cpu": "Intel(R) Core(TM) i5-8365U CPU @ 1.60GHz",
+      "logicalCpus": 8,
+      "ramBytes": 16985837568
+    },
+    "targetSearchP95Ms": 1000,
+    "scenarios": {
+      "search": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 5.62,
+        "requestsPerSecond": 35.61,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 214.25,
+          "p95": 281.11,
+          "p99": 393.52
+        },
+        "peakConnections": 15,
+        "peakActive": 9,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 950796,
+          "blks_read": 10153,
+          "xact_commit": 4869,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9894344028663332
+      },
+      "workspace": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 5.59,
+        "requestsPerSecond": 35.78,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 214.76,
+          "p95": 321.98,
+          "p99": 339.87
+        },
+        "peakConnections": 15,
+        "peakActive": 7,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 732818,
+          "blks_read": 2375,
+          "xact_commit": 2742,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9967695557493066
+      },
+      "project": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 2.71,
+        "requestsPerSecond": 73.89,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 97.68,
+          "p95": 162.18,
+          "p99": 186.66
+        },
+        "peakConnections": 15,
+        "peakActive": 6,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 1213144,
+          "blks_read": 2336,
+          "xact_commit": 1045,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9980781255142002
+      },
+      "impact": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 2.49,
+        "requestsPerSecond": 80.29,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 90.64,
+          "p95": 154.27,
+          "p99": 173.8
+        },
+        "peakConnections": 15,
+        "peakActive": 7,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 1791168,
+          "blks_read": 466,
+          "xact_commit": 1555,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9997399022344966
+      },
+      "mutation": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 6.5,
+        "requestsPerSecond": 30.76,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 210.75,
+          "p95": 478.08,
+          "p99": 548.15
+        },
+        "peakConnections": 18,
+        "peakActive": 11,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 352251,
+          "blks_read": 323,
+          "xact_commit": 2507,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9990838802634341
+      },
+      "mixed": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 8.43,
+        "requestsPerSecond": 23.72,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 285.33,
+          "p95": 637.49,
+          "p99": 1004.28
+        },
+        "peakConnections": 18,
+        "peakActive": 8,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 935065,
+          "blks_read": 49,
+          "xact_commit": 2729,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9999475999717682
+      }
+    },
+    "searchQuality": [
+      {
+        "tenant": 0,
+        "project": 0,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 0,
+        "project": 0,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 0,
+        "project": 7,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 0,
+        "project": 7,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 0,
+        "project": 17,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 0,
+        "project": 17,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 0,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 0,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 7,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 7,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 17,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 1,
+        "project": 17,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 0,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 0,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 7,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 7,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 17,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 2,
+        "project": 17,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 0,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 0,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 7,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 7,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 17,
+        "mode": "vector",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      },
+      {
+        "tenant": 3,
+        "project": 17,
+        "mode": "hybrid",
+        "rank": 1,
+        "status": 200,
+        "wrongProjectDocuments": 0
+      }
+    ],
+    "database": {
+      "settings": {
+        "postgres": "PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+        "pgvector": "0.8.7",
+        "max_connections": "100",
+        "shared_buffers": "128MB",
+        "work_mem": "4MB",
+        "hnsw_ef_search": "40",
+        "database_bytes": 248839191
+      },
+      "plans": {
+        "taskKeyword": {
+          "executionMs": 0.349,
+          "planningMs": 1.221,
+          "plan": {
+            "Node Type": "Limit",
+            "Actual Rows": 40,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.309,
+            "Shared Hit Blocks": 17,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Index Scan",
+                "Index Name": "tasks_tenant_id_updated_at_idx",
+                "Relation Name": "tasks",
+                "Actual Rows": 40,
+                "Actual Loops": 1,
+                "Actual Total Time": 0.3,
+                "Rows Removed by Filter": 0,
+                "Shared Hit Blocks": 17,
+                "Shared Read Blocks": 0
+              }
+            ]
+          }
+        },
+        "selectiveTaskKeyword": {
+          "executionMs": 11.961,
+          "planningMs": 1.1,
+          "plan": {
+            "Node Type": "Limit",
+            "Actual Rows": 0,
+            "Actual Loops": 1,
+            "Actual Total Time": 11.613,
+            "Shared Hit Blocks": 371,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Sort",
+                "Actual Rows": 0,
+                "Actual Loops": 1,
+                "Actual Total Time": 11.61,
+                "Shared Hit Blocks": 371,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Bitmap Heap Scan",
+                    "Relation Name": "tasks",
+                    "Actual Rows": 0,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 11.588,
+                    "Rows Removed by Filter": 0,
+                    "Shared Hit Blocks": 368,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "BitmapOr",
+                        "Actual Rows": 0,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 11.583,
+                        "Shared Hit Blocks": 368,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Bitmap Index Scan",
+                            "Index Name": "tasks_search_title_trgm_idx",
+                            "Actual Rows": 0,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 6.517,
+                            "Shared Hit Blocks": 192,
+                            "Shared Read Blocks": 0
+                          },
+                          {
+                            "Node Type": "Bitmap Index Scan",
+                            "Index Name": "tasks_search_description_trgm_idx",
+                            "Actual Rows": 0,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 5.064,
+                            "Shared Hit Blocks": 176,
+                            "Shared Read Blocks": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "tenantVector": {
+          "executionMs": 11.672,
+          "planningMs": 1.987,
+          "plan": {
+            "Node Type": "Sort",
+            "Actual Rows": 40,
+            "Actual Loops": 1,
+            "Actual Total Time": 11.491,
+            "Shared Hit Blocks": 3735,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Limit",
+                "Actual Rows": 40,
+                "Actual Loops": 1,
+                "Actual Total Time": 11.408,
+                "Shared Hit Blocks": 3732,
+                "Shared Read Blocks": 0,
+                "Subplan Name": "CTE nearest",
+                "Plans": [
+                  {
+                    "Node Type": "Result",
+                    "Actual Rows": 1,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.002,
+                    "Shared Hit Blocks": 0,
+                    "Shared Read Blocks": 0,
+                    "Subplan Name": "InitPlan 1 (returns $0)"
+                  },
+                  {
+                    "Node Type": "Sort",
+                    "Actual Rows": 40,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 11.402,
+                    "Shared Hit Blocks": 3732,
+                    "Shared Read Blocks": 0,
+                    "Plans": [
+                      {
+                        "Node Type": "Hash Join",
+                        "Actual Rows": 1200,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 10.739,
+                        "Shared Hit Blocks": 3732,
+                        "Shared Read Blocks": 0,
+                        "Plans": [
+                          {
+                            "Node Type": "Bitmap Heap Scan",
+                            "Relation Name": "document_chunks",
+                            "Actual Rows": 1200,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 0.534,
+                            "Rows Removed by Filter": 0,
+                            "Shared Hit Blocks": 57,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Bitmap Index Scan",
+                                "Index Name": "document_chunks_tenant_id_created_at_idx",
+                                "Actual Rows": 1200,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 0.078,
+                                "Shared Hit Blocks": 3,
+                                "Shared Read Blocks": 0
+                              }
+                            ]
+                          },
+                          {
+                            "Node Type": "Hash",
+                            "Actual Rows": 1200,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 1.609,
+                            "Shared Hit Blocks": 52,
+                            "Shared Read Blocks": 0,
+                            "Plans": [
+                              {
+                                "Node Type": "Hash Join",
+                                "Actual Rows": 1200,
+                                "Actual Loops": 1,
+                                "Actual Total Time": 1.136,
+                                "Shared Hit Blocks": 52,
+                                "Shared Read Blocks": 0,
+                                "Plans": [
+                                  {
+                                    "Node Type": "Bitmap Heap Scan",
+                                    "Relation Name": "documents",
+                                    "Actual Rows": 1200,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.75,
+                                    "Rows Removed by Filter": 0,
+                                    "Shared Hit Blocks": 50,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Bitmap Index Scan",
+                                        "Index Name": "documents_tenant_id_created_at_idx",
+                                        "Actual Rows": 1200,
+                                        "Actual Loops": 1,
+                                        "Actual Total Time": 0.049,
+                                        "Shared Hit Blocks": 2,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "Node Type": "Hash",
+                                    "Actual Rows": 20,
+                                    "Actual Loops": 1,
+                                    "Actual Total Time": 0.07,
+                                    "Shared Hit Blocks": 2,
+                                    "Shared Read Blocks": 0,
+                                    "Plans": [
+                                      {
+                                        "Node Type": "Seq Scan",
+                                        "Relation Name": "projects",
+                                        "Actual Rows": 20,
+                                        "Actual Loops": 1,
+                                        "Actual Total Time": 0.058,
+                                        "Rows Removed by Filter": 60,
+                                        "Shared Hit Blocks": 2,
+                                        "Shared Read Blocks": 0
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "Node Type": "CTE Scan",
+                "Actual Rows": 40,
+                "Actual Loops": 1,
+                "Actual Total Time": 11.441,
+                "Shared Hit Blocks": 3732,
+                "Shared Read Blocks": 0
+              }
+            ]
+          }
+        },
+        "dashboardCounts": {
+          "executionMs": 15.476,
+          "planningMs": 0.317,
+          "plan": {
+            "Node Type": "Aggregate",
+            "Actual Rows": 80,
+            "Actual Loops": 1,
+            "Actual Total Time": 15.413,
+            "Shared Hit Blocks": 805,
+            "Shared Read Blocks": 0,
+            "Plans": [
+              {
+                "Node Type": "Bitmap Heap Scan",
+                "Relation Name": "tasks",
+                "Actual Rows": 17920,
+                "Actual Loops": 1,
+                "Actual Total Time": 10.282,
+                "Rows Removed by Filter": 80,
+                "Shared Hit Blocks": 805,
+                "Shared Read Blocks": 0,
+                "Plans": [
+                  {
+                    "Node Type": "Bitmap Index Scan",
+                    "Index Name": "tasks_tenant_id_due_date_idx",
+                    "Actual Rows": 18181,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 1.17,
+                    "Shared Hit Blocks": 20,
+                    "Shared Read Blocks": 0
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "worker": {
+      "events": 240,
+      "published": 240,
+      "processed": 240,
+      "publishMs": {
+        "p50": 1464,
+        "p95": 3290,
+        "p99": 3524
+      },
+      "processingMs": {
+        "p50": 2793,
+        "p95": 6504,
+        "p99": 7276
+      }
+    },
+    "dataset": {
+      "projects": 80,
+      "tasks": 72000,
+      "comments": 25600,
+      "documents": 4800,
+      "meetings": 2000,
+      "vectors": 4800,
+      "searchable": 104480
+    },
+    "searchCohorts": {
+      "common": {
+        "requests": 104,
+        "requestsPerSecondDuringCombinedWorkload": 18.517896968736004,
+        "errorRate": 0,
+        "latencyMs": {
+          "p50": 239,
+          "p95": 336.01,
+          "p99": 399.07
+        }
+      },
+      "varied": {
+        "requests": 96,
+        "requestsPerSecondDuringCombinedWorkload": 17.09344335575631,
+        "errorRate": 0,
+        "latencyMs": {
+          "p50": 197.56,
+          "p95": 271.84,
+          "p99": 281.11
+        }
+      }
+    },
+    "gate": {
+      "meetsSearch": true,
+      "noErrors": true,
+      "quality": true,
+      "converged": true
+    }
+  },
+  "coldClone": {
+    "recordedAt": "2026-12-08T14:26:58.774Z",
+    "concurrency": 8,
+    "iterations": 25,
+    "loadModel": "closed-loop, no client pacing",
+    "host": {
+      "platform": "win32",
+      "osRelease": "10.0.19045",
+      "node": "v24.13.0",
+      "cpu": "Intel(R) Core(TM) i5-8365U CPU @ 1.60GHz",
+      "logicalCpus": 8,
+      "ramBytes": 16985837568
+    },
+    "targetSearchP95Ms": 1000,
+    "scenarios": {},
+    "searchQuality": [],
+    "database": {},
+    "worker": {},
+    "coldSearch": {
+      "requests": 8,
+      "latencyMs": {
+        "p50": 265.41,
+        "p95": 279.81,
+        "p99": 279.81
+      },
+      "requestsPerSecond": 28.43781148290391,
+      "errorRate": 0,
+      "databaseDelta": {
+        "blksRead": 538,
+        "blksHit": 11408
+      }
+    },
+    "dataset": {
+      "projects": 80,
+      "tasks": 72000,
+      "comments": 25600,
+      "documents": 4800,
+      "meetings": 2000,
+      "vectors": 4800,
+      "searchable": 104480
+    }
+  },
+  "profileStages": {
+    "before": {
+      "requests": 200,
+      "medianPrismaStatements": 19.0,
+      "stageLatencyMs": {
+        "prisma": {
+          "p50": 2034.3,
+          "p95": 3239.28
+        },
+        "authentication": {
+          "p50": 10.62,
+          "p95": 74.79
+        },
+        "embedding": {
+          "p50": 1.42,
+          "p95": 1.94
+        },
+        "vectorBranch": {
+          "p50": 1619.93,
+          "p95": 2233.17
+        },
+        "lexical": {
+          "p50": 324.91,
+          "p95": 783.42
+        },
+        "fusion": {
+          "p50": 0.46,
+          "p95": 0.79
+        },
+        "rerank": {
+          "p50": 0.02,
+          "p95": 0.03
+        },
+        "provider": {
+          "p50": 1620.48,
+          "p95": 2233.44
+        },
+        "authorizationAndSearch": {
+          "p50": 1632.24,
+          "p95": 2264.55
+        },
+        "authorization": {
+          "p50": 7.91,
+          "p95": 61.59
+        },
+        "serializationAndFinish": {
+          "p50": 0.58,
+          "p95": 1.95
+        }
+      }
+    },
+    "trial": {
+      "requests": 200,
+      "medianPrismaStatements": 18.0,
+      "stageLatencyMs": {
+        "prisma": {
+          "p50": 1346.8,
+          "p95": 2478.54
+        },
+        "authentication": {
+          "p50": 20.52,
+          "p95": 90.84
+        },
+        "embedding": {
+          "p50": 1.51,
+          "p95": 2.05
+        },
+        "vectorBranch": {
+          "p50": 929.13,
+          "p95": 1462.13
+        },
+        "lexical": {
+          "p50": 280.03,
+          "p95": 854.15
+        },
+        "fusion": {
+          "p50": 0.47,
+          "p95": 0.72
+        },
+        "rerank": {
+          "p50": 0.02,
+          "p95": 0.03
+        },
+        "provider": {
+          "p50": 929.65,
+          "p95": 1462.95
+        },
+        "authorizationAndSearch": {
+          "p50": 935.73,
+          "p95": 1475.49
+        },
+        "authorization": {
+          "p50": 8.41,
+          "p95": 39.08
+        },
+        "serializationAndFinish": {
+          "p50": 0.62,
+          "p95": 1.88
+        }
+      }
+    },
+    "final": {
+      "requests": 200,
+      "medianPrismaStatements": 18.0,
+      "stageLatencyMs": {
+        "prisma": {
+          "p50": 265.94,
+          "p95": 377.91
+        },
+        "authentication": {
+          "p50": 13.77,
+          "p95": 28.43
+        },
+        "embedding": {
+          "p50": 1.49,
+          "p95": 2.27
+        },
+        "vectorBranch": {
+          "p50": 39.37,
+          "p95": 54.67
+        },
+        "lexical": {
+          "p50": 164.77,
+          "p95": 240.29
+        },
+        "fusion": {
+          "p50": 0.44,
+          "p95": 1.03
+        },
+        "rerank": {
+          "p50": 0.02,
+          "p95": 0.04
+        },
+        "provider": {
+          "p50": 165.36,
+          "p95": 240.53
+        },
+        "authorizationAndSearch": {
+          "p50": 173.03,
+          "p95": 246.65
+        },
+        "authorization": {
+          "p50": 6.95,
+          "p95": 14.69
+        },
+        "serializationAndFinish": {
+          "p50": 0.65,
+          "p95": 1.07
+        }
+      }
+    }
+  },
+  "genericPlanVectorCast": {
+    "perCandidateMs": 354.229,
+    "initPlanMs": 9.25
+  },
+  "selectiveTaskPlan": {
+    "beforeRangeMs": [218.299, 237.839],
+    "indexedMs": 5.573,
+    "baselineRowsScannedApprox": 18000,
+    "indexes": ["tasks_search_title_trgm_idx", "tasks_search_description_trgm_idx"]
+  },
+  "releaseRuns": [
+    {
+      "recordedAt": "2026-12-08T14:36:38.970Z",
+      "concurrency": 8,
+      "iterations": 25,
+      "loadModel": "closed-loop, no client pacing",
+      "host": {
+        "platform": "win32",
+        "osRelease": "10.0.19045",
+        "node": "v24.13.0",
+        "cpu": "Intel(R) Core(TM) i5-8365U CPU @ 1.60GHz",
+        "logicalCpus": 8,
+        "ramBytes": 16985837568
+      },
+      "targetSearchP95Ms": 1000,
+      "scenarios": {
+        "search": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 7.29,
+          "requestsPerSecond": 27.43,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 259.9,
+            "p95": 410,
+            "p99": 562.71
+          },
+          "peakConnections": 16,
+          "peakActive": 8,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 926333,
+            "blks_read": 3712,
+            "xact_commit": 4692,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.996008795273347
+        },
+        "workspace": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 5.29,
+          "requestsPerSecond": 37.8,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 200.03,
+            "p95": 289.01,
+            "p99": 338
+          },
+          "peakConnections": 16,
+          "peakActive": 8,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 801532,
+            "blks_read": 343,
+            "xact_commit": 3088,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9995722525331255
+        },
+        "project": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 2.83,
+          "requestsPerSecond": 70.72,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 104.83,
+            "p95": 158.02,
+            "p99": 207.38
+          },
+          "peakConnections": 16,
+          "peakActive": 5,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1216675,
+            "blks_read": 1610,
+            "xact_commit": 898,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9986784701445064
+        },
+        "impact": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 2.25,
+          "requestsPerSecond": 88.7,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 87.51,
+            "p95": 112.46,
+            "p99": 137.18
+          },
+          "peakConnections": 16,
+          "peakActive": 6,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1784802,
+            "blks_read": 472,
+            "xact_commit": 1558,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9997356148131883
+        },
+        "mutation": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 5.27,
+          "requestsPerSecond": 37.95,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 195.62,
+            "p95": 325.56,
+            "p99": 386.69
+          },
+          "peakConnections": 18,
+          "peakActive": 9,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 299148,
+            "blks_read": 349,
+            "xact_commit": 2323,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9988347128685763
+        },
+        "mixed": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 6.39,
+          "requestsPerSecond": 31.31,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 223.32,
+            "p95": 444.62,
+            "p99": 568.98
+          },
+          "peakConnections": 18,
+          "peakActive": 8,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 956157,
+            "blks_read": 236,
+            "xact_commit": 2902,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9997532395155548
+        }
+      },
+      "searchQuality": [
+        {
+          "tenant": 0,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        }
+      ],
+      "database": {
+        "settings": {
+          "postgres": "PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+          "pgvector": "0.8.7",
+          "max_connections": "100",
+          "shared_buffers": "128MB",
+          "work_mem": "4MB",
+          "hnsw_ef_search": "40",
+          "database_bytes": 251264023
+        },
+        "plans": {
+          "taskKeyword": {
+            "executionMs": 0.343,
+            "planningMs": 1.716,
+            "plan": {
+              "Node Type": "Limit",
+              "Actual Rows": 40,
+              "Actual Loops": 1,
+              "Actual Total Time": 0.309,
+              "Shared Hit Blocks": 15,
+              "Shared Read Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Index Scan",
+                  "Index Name": "tasks_tenant_id_updated_at_idx",
+                  "Relation Name": "tasks",
+                  "Actual Rows": 40,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 0.3,
+                  "Rows Removed by Filter": 0,
+                  "Shared Hit Blocks": 15,
+                  "Shared Read Blocks": 0
+                }
+              ]
+            }
+          },
+          "selectiveTaskKeyword": {
+            "executionMs": 13.765,
+            "planningMs": 0.661,
+            "plan": {
+              "Node Type": "Limit",
+              "Actual Rows": 0,
+              "Actual Loops": 1,
+              "Actual Total Time": 13.419,
+              "Shared Hit Blocks": 377,
+              "Shared Read Blocks": 35,
+              "Plans": [
+                {
+                  "Node Type": "Sort",
+                  "Actual Rows": 0,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 13.417,
+                  "Shared Hit Blocks": 377,
+                  "Shared Read Blocks": 35,
+                  "Plans": [
+                    {
+                      "Node Type": "Bitmap Heap Scan",
+                      "Relation Name": "tasks",
+                      "Actual Rows": 0,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 13.398,
+                      "Rows Removed by Filter": 0,
+                      "Shared Hit Blocks": 374,
+                      "Shared Read Blocks": 35,
+                      "Plans": [
+                        {
+                          "Node Type": "BitmapOr",
+                          "Actual Rows": 0,
+                          "Actual Loops": 1,
+                          "Actual Total Time": 13.394,
+                          "Shared Hit Blocks": 374,
+                          "Shared Read Blocks": 35,
+                          "Plans": [
+                            {
+                              "Node Type": "Bitmap Index Scan",
+                              "Index Name": "tasks_search_title_trgm_idx",
+                              "Actual Rows": 0,
+                              "Actual Loops": 1,
+                              "Actual Total Time": 6.854,
+                              "Shared Hit Blocks": 203,
+                              "Shared Read Blocks": 13
+                            },
+                            {
+                              "Node Type": "Bitmap Index Scan",
+                              "Index Name": "tasks_search_description_trgm_idx",
+                              "Actual Rows": 0,
+                              "Actual Loops": 1,
+                              "Actual Total Time": 6.537,
+                              "Shared Hit Blocks": 171,
+                              "Shared Read Blocks": 22
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "tenantVector": {
+            "executionMs": 12.139,
+            "planningMs": 2.413,
+            "plan": {
+              "Node Type": "Sort",
+              "Actual Rows": 40,
+              "Actual Loops": 1,
+              "Actual Total Time": 11.939,
+              "Shared Hit Blocks": 3735,
+              "Shared Read Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Limit",
+                  "Actual Rows": 40,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 11.863,
+                  "Shared Hit Blocks": 3732,
+                  "Shared Read Blocks": 0,
+                  "Subplan Name": "CTE nearest",
+                  "Plans": [
+                    {
+                      "Node Type": "Result",
+                      "Actual Rows": 1,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 0.002,
+                      "Shared Hit Blocks": 0,
+                      "Shared Read Blocks": 0,
+                      "Subplan Name": "InitPlan 1 (returns $0)"
+                    },
+                    {
+                      "Node Type": "Sort",
+                      "Actual Rows": 40,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 11.856,
+                      "Shared Hit Blocks": 3732,
+                      "Shared Read Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Hash Join",
+                          "Actual Rows": 1200,
+                          "Actual Loops": 1,
+                          "Actual Total Time": 11.192,
+                          "Shared Hit Blocks": 3732,
+                          "Shared Read Blocks": 0,
+                          "Plans": [
+                            {
+                              "Node Type": "Bitmap Heap Scan",
+                              "Relation Name": "document_chunks",
+                              "Actual Rows": 1200,
+                              "Actual Loops": 1,
+                              "Actual Total Time": 0.652,
+                              "Rows Removed by Filter": 0,
+                              "Shared Hit Blocks": 57,
+                              "Shared Read Blocks": 0,
+                              "Plans": [
+                                {
+                                  "Node Type": "Bitmap Index Scan",
+                                  "Index Name": "document_chunks_tenant_id_created_at_idx",
+                                  "Actual Rows": 1200,
+                                  "Actual Loops": 1,
+                                  "Actual Total Time": 0.128,
+                                  "Shared Hit Blocks": 3,
+                                  "Shared Read Blocks": 0
+                                }
+                              ]
+                            },
+                            {
+                              "Node Type": "Hash",
+                              "Actual Rows": 1200,
+                              "Actual Loops": 1,
+                              "Actual Total Time": 1.345,
+                              "Shared Hit Blocks": 52,
+                              "Shared Read Blocks": 0,
+                              "Plans": [
+                                {
+                                  "Node Type": "Hash Join",
+                                  "Actual Rows": 1200,
+                                  "Actual Loops": 1,
+                                  "Actual Total Time": 0.915,
+                                  "Shared Hit Blocks": 52,
+                                  "Shared Read Blocks": 0,
+                                  "Plans": [
+                                    {
+                                      "Node Type": "Bitmap Heap Scan",
+                                      "Relation Name": "documents",
+                                      "Actual Rows": 1200,
+                                      "Actual Loops": 1,
+                                      "Actual Total Time": 0.503,
+                                      "Rows Removed by Filter": 0,
+                                      "Shared Hit Blocks": 50,
+                                      "Shared Read Blocks": 0,
+                                      "Plans": [
+                                        {
+                                          "Node Type": "Bitmap Index Scan",
+                                          "Index Name": "documents_tenant_id_created_at_idx",
+                                          "Actual Rows": 1200,
+                                          "Actual Loops": 1,
+                                          "Actual Total Time": 0.035,
+                                          "Shared Hit Blocks": 2,
+                                          "Shared Read Blocks": 0
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "Node Type": "Hash",
+                                      "Actual Rows": 20,
+                                      "Actual Loops": 1,
+                                      "Actual Total Time": 0.032,
+                                      "Shared Hit Blocks": 2,
+                                      "Shared Read Blocks": 0,
+                                      "Plans": [
+                                        {
+                                          "Node Type": "Seq Scan",
+                                          "Relation Name": "projects",
+                                          "Actual Rows": 20,
+                                          "Actual Loops": 1,
+                                          "Actual Total Time": 0.024,
+                                          "Rows Removed by Filter": 60,
+                                          "Shared Hit Blocks": 2,
+                                          "Shared Read Blocks": 0
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "Node Type": "CTE Scan",
+                  "Actual Rows": 40,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 11.891,
+                  "Shared Hit Blocks": 3732,
+                  "Shared Read Blocks": 0
+                }
+              ]
+            }
+          },
+          "dashboardCounts": {
+            "executionMs": 11.813,
+            "planningMs": 0.469,
+            "plan": {
+              "Node Type": "Aggregate",
+              "Actual Rows": 80,
+              "Actual Loops": 1,
+              "Actual Total Time": 11.728,
+              "Shared Hit Blocks": 806,
+              "Shared Read Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Bitmap Heap Scan",
+                  "Relation Name": "tasks",
+                  "Actual Rows": 17920,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 7.941,
+                  "Rows Removed by Filter": 80,
+                  "Shared Hit Blocks": 806,
+                  "Shared Read Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Bitmap Index Scan",
+                      "Index Name": "tasks_tenant_id_due_date_idx",
+                      "Actual Rows": 18183,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 0.966,
+                      "Shared Hit Blocks": 20,
+                      "Shared Read Blocks": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "worker": {
+        "events": 240,
+        "published": 240,
+        "processed": 240,
+        "publishMs": {
+          "p50": 1374,
+          "p95": 2170,
+          "p99": 2386
+        },
+        "processingMs": {
+          "p50": 2130,
+          "p95": 3895,
+          "p99": 4048
+        }
+      },
+      "dataset": {
+        "projects": 80,
+        "tasks": 72000,
+        "comments": 25600,
+        "documents": 4800,
+        "meetings": 2000,
+        "vectors": 4800,
+        "searchable": 104480
+      },
+      "searchCohorts": {
+        "common": {
+          "requests": 104,
+          "requestsPerSecondDuringCombinedWorkload": 14.26127559184191,
+          "errorRate": 0,
+          "latencyMs": {
+            "p50": 280.08,
+            "p95": 513.04,
+            "p99": 577.66
+          }
+        },
+        "varied": {
+          "requests": 96,
+          "requestsPerSecondDuringCombinedWorkload": 13.164254392469456,
+          "errorRate": 0,
+          "latencyMs": {
+            "p50": 248.75,
+            "p95": 338.7,
+            "p99": 364.7
+          }
+        }
+      },
+      "gate": {
+        "meetsSearch": true,
+        "noErrors": true,
+        "quality": true,
+        "converged": true
+      }
+    },
+    {
+      "recordedAt": "2026-12-08T14:37:27.986Z",
+      "concurrency": 8,
+      "iterations": 25,
+      "loadModel": "closed-loop, no client pacing",
+      "host": {
+        "platform": "win32",
+        "osRelease": "10.0.19045",
+        "node": "v24.13.0",
+        "cpu": "Intel(R) Core(TM) i5-8365U CPU @ 1.60GHz",
+        "logicalCpus": 8,
+        "ramBytes": 16985837568
+      },
+      "targetSearchP95Ms": 1000,
+      "scenarios": {
+        "search": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 7.68,
+          "requestsPerSecond": 26.06,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 291.44,
+            "p95": 401.88,
+            "p99": 474.22
+          },
+          "peakConnections": 15,
+          "peakActive": 9,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 894841,
+            "blks_read": 985,
+            "xact_commit": 4469,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9989004561153617
+        },
+        "workspace": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 5.6,
+          "requestsPerSecond": 35.69,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 209.09,
+            "p95": 332.61,
+            "p99": 446.33
+          },
+          "peakConnections": 15,
+          "peakActive": 9,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 775146,
+            "blks_read": 23,
+            "xact_commit": 3174,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9999703290508264
+        },
+        "project": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 3.65,
+          "requestsPerSecond": 54.8,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 131.25,
+            "p95": 236.56,
+            "p99": 268.17
+          },
+          "peakConnections": 15,
+          "peakActive": 4,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1511411,
+            "blks_read": 69,
+            "xact_commit": 1322,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9999543493794162
+        },
+        "impact": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 2.47,
+          "requestsPerSecond": 81.11,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 91.23,
+            "p95": 143.66,
+            "p99": 176.54
+          },
+          "peakConnections": 15,
+          "peakActive": 4,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1358495,
+            "blks_read": 10,
+            "xact_commit": 1241,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9999926389670999
+        },
+        "mutation": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 4.21,
+          "requestsPerSecond": 47.54,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 167.54,
+            "p95": 204.86,
+            "p99": 226.88
+          },
+          "peakConnections": 17,
+          "peakActive": 9,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 494443,
+            "blks_read": 51,
+            "xact_commit": 2417,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9998968642693339
+        },
+        "mixed": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 5.18,
+          "requestsPerSecond": 38.59,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 182.24,
+            "p95": 363.69,
+            "p99": 474.92
+          },
+          "peakConnections": 17,
+          "peakActive": 9,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 911324,
+            "blks_read": 28,
+            "xact_commit": 2902,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9999692764156989
+        }
+      },
+      "searchQuality": [
+        {
+          "tenant": 0,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        }
+      ],
+      "database": {
+        "settings": {
+          "postgres": "PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+          "pgvector": "0.8.7",
+          "max_connections": "100",
+          "shared_buffers": "128MB",
+          "work_mem": "4MB",
+          "hnsw_ef_search": "40",
+          "database_bytes": 252787735
+        },
+        "plans": {
+          "taskKeyword": {
+            "executionMs": 0.193,
+            "planningMs": 1.398,
+            "plan": {
+              "Node Type": "Limit",
+              "Actual Rows": 40,
+              "Actual Loops": 1,
+              "Actual Total Time": 0.166,
+              "Shared Hit Blocks": 13,
+              "Shared Read Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Index Scan",
+                  "Index Name": "tasks_tenant_id_updated_at_idx",
+                  "Relation Name": "tasks",
+                  "Actual Rows": 40,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 0.162,
+                  "Rows Removed by Filter": 0,
+                  "Shared Hit Blocks": 13,
+                  "Shared Read Blocks": 0
+                }
+              ]
+            }
+          },
+          "selectiveTaskKeyword": {
+            "executionMs": 18.936,
+            "planningMs": 0.649,
+            "plan": {
+              "Node Type": "Limit",
+              "Actual Rows": 0,
+              "Actual Loops": 1,
+              "Actual Total Time": 18.656,
+              "Shared Hit Blocks": 409,
+              "Shared Read Blocks": 44,
+              "Plans": [
+                {
+                  "Node Type": "Sort",
+                  "Actual Rows": 0,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 18.654,
+                  "Shared Hit Blocks": 409,
+                  "Shared Read Blocks": 44,
+                  "Plans": [
+                    {
+                      "Node Type": "Bitmap Heap Scan",
+                      "Relation Name": "tasks",
+                      "Actual Rows": 0,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 18.634,
+                      "Rows Removed by Filter": 0,
+                      "Shared Hit Blocks": 406,
+                      "Shared Read Blocks": 44,
+                      "Plans": [
+                        {
+                          "Node Type": "BitmapOr",
+                          "Actual Rows": 0,
+                          "Actual Loops": 1,
+                          "Actual Total Time": 18.62,
+                          "Shared Hit Blocks": 406,
+                          "Shared Read Blocks": 44,
+                          "Plans": [
+                            {
+                              "Node Type": "Bitmap Index Scan",
+                              "Index Name": "tasks_search_title_trgm_idx",
+                              "Actual Rows": 0,
+                              "Actual Loops": 1,
+                              "Actual Total Time": 8.388,
+                              "Shared Hit Blocks": 218,
+                              "Shared Read Blocks": 22
+                            },
+                            {
+                              "Node Type": "Bitmap Index Scan",
+                              "Index Name": "tasks_search_description_trgm_idx",
+                              "Actual Rows": 0,
+                              "Actual Loops": 1,
+                              "Actual Total Time": 10.228,
+                              "Shared Hit Blocks": 188,
+                              "Shared Read Blocks": 22
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "tenantVector": {
+            "executionMs": 15.873,
+            "planningMs": 2.171,
+            "plan": {
+              "Node Type": "Sort",
+              "Actual Rows": 40,
+              "Actual Loops": 1,
+              "Actual Total Time": 15.723,
+              "Shared Hit Blocks": 3735,
+              "Shared Read Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Limit",
+                  "Actual Rows": 40,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 15.633,
+                  "Shared Hit Blocks": 3732,
+                  "Shared Read Blocks": 0,
+                  "Subplan Name": "CTE nearest",
+                  "Plans": [
+                    {
+                      "Node Type": "Result",
+                      "Actual Rows": 1,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 0.002,
+                      "Shared Hit Blocks": 0,
+                      "Shared Read Blocks": 0,
+                      "Subplan Name": "InitPlan 1 (returns $0)"
+                    },
+                    {
+                      "Node Type": "Sort",
+                      "Actual Rows": 40,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 15.627,
+                      "Shared Hit Blocks": 3732,
+                      "Shared Read Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Hash Join",
+                          "Actual Rows": 1200,
+                          "Actual Loops": 1,
+                          "Actual Total Time": 14.681,
+                          "Shared Hit Blocks": 3732,
+                          "Shared Read Blocks": 0,
+                          "Plans": [
+                            {
+                              "Node Type": "Bitmap Heap Scan",
+                              "Relation Name": "document_chunks",
+                              "Actual Rows": 1200,
+                              "Actual Loops": 1,
+                              "Actual Total Time": 0.771,
+                              "Rows Removed by Filter": 0,
+                              "Shared Hit Blocks": 57,
+                              "Shared Read Blocks": 0,
+                              "Plans": [
+                                {
+                                  "Node Type": "Bitmap Index Scan",
+                                  "Index Name": "document_chunks_tenant_id_created_at_idx",
+                                  "Actual Rows": 1200,
+                                  "Actual Loops": 1,
+                                  "Actual Total Time": 0.059,
+                                  "Shared Hit Blocks": 3,
+                                  "Shared Read Blocks": 0
+                                }
+                              ]
+                            },
+                            {
+                              "Node Type": "Hash",
+                              "Actual Rows": 1200,
+                              "Actual Loops": 1,
+                              "Actual Total Time": 2.122,
+                              "Shared Hit Blocks": 52,
+                              "Shared Read Blocks": 0,
+                              "Plans": [
+                                {
+                                  "Node Type": "Hash Join",
+                                  "Actual Rows": 1200,
+                                  "Actual Loops": 1,
+                                  "Actual Total Time": 1.447,
+                                  "Shared Hit Blocks": 52,
+                                  "Shared Read Blocks": 0,
+                                  "Plans": [
+                                    {
+                                      "Node Type": "Bitmap Heap Scan",
+                                      "Relation Name": "documents",
+                                      "Actual Rows": 1200,
+                                      "Actual Loops": 1,
+                                      "Actual Total Time": 0.79,
+                                      "Rows Removed by Filter": 0,
+                                      "Shared Hit Blocks": 50,
+                                      "Shared Read Blocks": 0,
+                                      "Plans": [
+                                        {
+                                          "Node Type": "Bitmap Index Scan",
+                                          "Index Name": "documents_tenant_id_created_at_idx",
+                                          "Actual Rows": 1200,
+                                          "Actual Loops": 1,
+                                          "Actual Total Time": 0.054,
+                                          "Shared Hit Blocks": 2,
+                                          "Shared Read Blocks": 0
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "Node Type": "Hash",
+                                      "Actual Rows": 20,
+                                      "Actual Loops": 1,
+                                      "Actual Total Time": 0.065,
+                                      "Shared Hit Blocks": 2,
+                                      "Shared Read Blocks": 0,
+                                      "Plans": [
+                                        {
+                                          "Node Type": "Seq Scan",
+                                          "Relation Name": "projects",
+                                          "Actual Rows": 20,
+                                          "Actual Loops": 1,
+                                          "Actual Total Time": 0.055,
+                                          "Rows Removed by Filter": 60,
+                                          "Shared Hit Blocks": 2,
+                                          "Shared Read Blocks": 0
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "Node Type": "CTE Scan",
+                  "Actual Rows": 40,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 15.667,
+                  "Shared Hit Blocks": 3732,
+                  "Shared Read Blocks": 0
+                }
+              ]
+            }
+          },
+          "dashboardCounts": {
+            "executionMs": 12.671,
+            "planningMs": 0.333,
+            "plan": {
+              "Node Type": "Aggregate",
+              "Actual Rows": 80,
+              "Actual Loops": 1,
+              "Actual Total Time": 12.607,
+              "Shared Hit Blocks": 807,
+              "Shared Read Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Bitmap Heap Scan",
+                  "Relation Name": "tasks",
+                  "Actual Rows": 17920,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 8.396,
+                  "Rows Removed by Filter": 80,
+                  "Shared Hit Blocks": 807,
+                  "Shared Read Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Bitmap Index Scan",
+                      "Index Name": "tasks_tenant_id_due_date_idx",
+                      "Actual Rows": 18191,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 0.823,
+                      "Shared Hit Blocks": 20,
+                      "Shared Read Blocks": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "worker": {
+        "events": 240,
+        "published": 240,
+        "processed": 240,
+        "publishMs": {
+          "p50": 1308,
+          "p95": 1984,
+          "p99": 2341
+        },
+        "processingMs": {
+          "p50": 1695,
+          "p95": 2682,
+          "p99": 2727
+        }
+      },
+      "dataset": {
+        "projects": 80,
+        "tasks": 72000,
+        "comments": 25600,
+        "documents": 4800,
+        "meetings": 2000,
+        "vectors": 4800,
+        "searchable": 104480
+      },
+      "searchCohorts": {
+        "common": {
+          "requests": 104,
+          "requestsPerSecondDuringCombinedWorkload": 13.549626013385,
+          "errorRate": 0,
+          "latencyMs": {
+            "p50": 320.85,
+            "p95": 414.11,
+            "p99": 476.14
+          }
+        },
+        "varied": {
+          "requests": 96,
+          "requestsPerSecondDuringCombinedWorkload": 12.507347089278461,
+          "errorRate": 0,
+          "latencyMs": {
+            "p50": 276.27,
+            "p95": 384.39,
+            "p99": 406.53
+          }
+        }
+      },
+      "gate": {
+        "meetsSearch": true,
+        "noErrors": true,
+        "quality": true,
+        "converged": true
+      }
+    },
+    {
+      "recordedAt": "2026-12-08T14:38:16.097Z",
+      "concurrency": 8,
+      "iterations": 25,
+      "loadModel": "closed-loop, no client pacing",
+      "host": {
+        "platform": "win32",
+        "osRelease": "10.0.19045",
+        "node": "v24.13.0",
+        "cpu": "Intel(R) Core(TM) i5-8365U CPU @ 1.60GHz",
+        "logicalCpus": 8,
+        "ramBytes": 16985837568
+      },
+      "targetSearchP95Ms": 1000,
+      "scenarios": {
+        "search": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 7.01,
+          "requestsPerSecond": 28.54,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 262.13,
+            "p95": 406.3,
+            "p99": 487.36
+          },
+          "peakConnections": 15,
+          "peakActive": 8,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 918073,
+            "blks_read": 50,
+            "xact_commit": 4703,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9999455410658484
+        },
+        "workspace": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 6.38,
+          "requestsPerSecond": 31.36,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 245.52,
+            "p95": 338.83,
+            "p99": 378.8
+          },
+          "peakConnections": 15,
+          "peakActive": 8,
+          "peakLockWaits": 1,
+          "databaseDelta": {
+            "blks_hit": 801783,
+            "blks_read": 33,
+            "xact_commit": 3050,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9999588434254243
+        },
+        "project": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 4.32,
+          "requestsPerSecond": 46.27,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 138.81,
+            "p95": 469.32,
+            "p99": 609.56
+          },
+          "peakConnections": 15,
+          "peakActive": 6,
+          "peakLockWaits": 1,
+          "databaseDelta": {
+            "blks_hit": 1522744,
+            "blks_read": 371,
+            "xact_commit": 1219,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9997564202309084
+        },
+        "impact": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 3.16,
+          "requestsPerSecond": 63.32,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 120.12,
+            "p95": 175.85,
+            "p99": 205.92
+          },
+          "peakConnections": 15,
+          "peakActive": 8,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1400191,
+            "blks_read": 285,
+            "xact_commit": 1359,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9997964977621894
+        },
+        "mutation": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 6.58,
+          "requestsPerSecond": 30.41,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 215.47,
+            "p95": 531.39,
+            "p99": 686.44
+          },
+          "peakConnections": 17,
+          "peakActive": 14,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 401806,
+            "blks_read": 23,
+            "xact_commit": 2342,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.999942761722026
+        },
+        "mixed": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 6.1,
+          "requestsPerSecond": 32.76,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 218.38,
+            "p95": 477.1,
+            "p99": 510.06
+          },
+          "peakConnections": 17,
+          "peakActive": 9,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 872860,
+            "blks_read": 41,
+            "xact_commit": 2821,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9999530301832624
+        }
+      },
+      "searchQuality": [
+        {
+          "tenant": 0,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        }
+      ],
+      "database": {
+        "settings": {
+          "postgres": "PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+          "pgvector": "0.8.7",
+          "max_connections": "100",
+          "shared_buffers": "128MB",
+          "work_mem": "4MB",
+          "hnsw_ef_search": "40",
+          "database_bytes": 254524439
+        },
+        "plans": {
+          "taskKeyword": {
+            "executionMs": 0.19,
+            "planningMs": 1.271,
+            "plan": {
+              "Node Type": "Limit",
+              "Actual Rows": 40,
+              "Actual Loops": 1,
+              "Actual Total Time": 0.167,
+              "Shared Hit Blocks": 15,
+              "Shared Read Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Index Scan",
+                  "Index Name": "tasks_tenant_id_updated_at_idx",
+                  "Relation Name": "tasks",
+                  "Actual Rows": 40,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 0.163,
+                  "Rows Removed by Filter": 0,
+                  "Shared Hit Blocks": 15,
+                  "Shared Read Blocks": 0
+                }
+              ]
+            }
+          },
+          "selectiveTaskKeyword": {
+            "executionMs": 17.607,
+            "planningMs": 1.04,
+            "plan": {
+              "Node Type": "Limit",
+              "Actual Rows": 0,
+              "Actual Loops": 1,
+              "Actual Total Time": 17.202,
+              "Shared Hit Blocks": 428,
+              "Shared Read Blocks": 66,
+              "Plans": [
+                {
+                  "Node Type": "Sort",
+                  "Actual Rows": 0,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 17.2,
+                  "Shared Hit Blocks": 428,
+                  "Shared Read Blocks": 66,
+                  "Plans": [
+                    {
+                      "Node Type": "Bitmap Heap Scan",
+                      "Relation Name": "tasks",
+                      "Actual Rows": 0,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 17.182,
+                      "Rows Removed by Filter": 0,
+                      "Shared Hit Blocks": 425,
+                      "Shared Read Blocks": 66,
+                      "Plans": [
+                        {
+                          "Node Type": "BitmapOr",
+                          "Actual Rows": 0,
+                          "Actual Loops": 1,
+                          "Actual Total Time": 17.178,
+                          "Shared Hit Blocks": 425,
+                          "Shared Read Blocks": 66,
+                          "Plans": [
+                            {
+                              "Node Type": "Bitmap Index Scan",
+                              "Index Name": "tasks_search_title_trgm_idx",
+                              "Actual Rows": 0,
+                              "Actual Loops": 1,
+                              "Actual Total Time": 8.294,
+                              "Shared Hit Blocks": 232,
+                              "Shared Read Blocks": 32
+                            },
+                            {
+                              "Node Type": "Bitmap Index Scan",
+                              "Index Name": "tasks_search_description_trgm_idx",
+                              "Actual Rows": 0,
+                              "Actual Loops": 1,
+                              "Actual Total Time": 8.881,
+                              "Shared Hit Blocks": 193,
+                              "Shared Read Blocks": 34
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "tenantVector": {
+            "executionMs": 16.237,
+            "planningMs": 2.102,
+            "plan": {
+              "Node Type": "Sort",
+              "Actual Rows": 40,
+              "Actual Loops": 1,
+              "Actual Total Time": 15.991,
+              "Shared Hit Blocks": 3735,
+              "Shared Read Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Limit",
+                  "Actual Rows": 40,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 15.873,
+                  "Shared Hit Blocks": 3732,
+                  "Shared Read Blocks": 0,
+                  "Subplan Name": "CTE nearest",
+                  "Plans": [
+                    {
+                      "Node Type": "Result",
+                      "Actual Rows": 1,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 0.002,
+                      "Shared Hit Blocks": 0,
+                      "Shared Read Blocks": 0,
+                      "Subplan Name": "InitPlan 1 (returns $0)"
+                    },
+                    {
+                      "Node Type": "Sort",
+                      "Actual Rows": 40,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 15.864,
+                      "Shared Hit Blocks": 3732,
+                      "Shared Read Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Hash Join",
+                          "Actual Rows": 1200,
+                          "Actual Loops": 1,
+                          "Actual Total Time": 14.92,
+                          "Shared Hit Blocks": 3732,
+                          "Shared Read Blocks": 0,
+                          "Plans": [
+                            {
+                              "Node Type": "Bitmap Heap Scan",
+                              "Relation Name": "document_chunks",
+                              "Actual Rows": 1200,
+                              "Actual Loops": 1,
+                              "Actual Total Time": 0.808,
+                              "Rows Removed by Filter": 0,
+                              "Shared Hit Blocks": 57,
+                              "Shared Read Blocks": 0,
+                              "Plans": [
+                                {
+                                  "Node Type": "Bitmap Index Scan",
+                                  "Index Name": "document_chunks_tenant_id_created_at_idx",
+                                  "Actual Rows": 1200,
+                                  "Actual Loops": 1,
+                                  "Actual Total Time": 0.054,
+                                  "Shared Hit Blocks": 3,
+                                  "Shared Read Blocks": 0
+                                }
+                              ]
+                            },
+                            {
+                              "Node Type": "Hash",
+                              "Actual Rows": 1200,
+                              "Actual Loops": 1,
+                              "Actual Total Time": 2.212,
+                              "Shared Hit Blocks": 52,
+                              "Shared Read Blocks": 0,
+                              "Plans": [
+                                {
+                                  "Node Type": "Hash Join",
+                                  "Actual Rows": 1200,
+                                  "Actual Loops": 1,
+                                  "Actual Total Time": 1.571,
+                                  "Shared Hit Blocks": 52,
+                                  "Shared Read Blocks": 0,
+                                  "Plans": [
+                                    {
+                                      "Node Type": "Bitmap Heap Scan",
+                                      "Relation Name": "documents",
+                                      "Actual Rows": 1200,
+                                      "Actual Loops": 1,
+                                      "Actual Total Time": 1.014,
+                                      "Rows Removed by Filter": 0,
+                                      "Shared Hit Blocks": 50,
+                                      "Shared Read Blocks": 0,
+                                      "Plans": [
+                                        {
+                                          "Node Type": "Bitmap Index Scan",
+                                          "Index Name": "documents_tenant_id_created_at_idx",
+                                          "Actual Rows": 1200,
+                                          "Actual Loops": 1,
+                                          "Actual Total Time": 0.145,
+                                          "Shared Hit Blocks": 2,
+                                          "Shared Read Blocks": 0
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "Node Type": "Hash",
+                                      "Actual Rows": 20,
+                                      "Actual Loops": 1,
+                                      "Actual Total Time": 0.05,
+                                      "Shared Hit Blocks": 2,
+                                      "Shared Read Blocks": 0,
+                                      "Plans": [
+                                        {
+                                          "Node Type": "Seq Scan",
+                                          "Relation Name": "projects",
+                                          "Actual Rows": 20,
+                                          "Actual Loops": 1,
+                                          "Actual Total Time": 0.039,
+                                          "Rows Removed by Filter": 60,
+                                          "Shared Hit Blocks": 2,
+                                          "Shared Read Blocks": 0
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "Node Type": "CTE Scan",
+                  "Actual Rows": 40,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 15.922,
+                  "Shared Hit Blocks": 3732,
+                  "Shared Read Blocks": 0
+                }
+              ]
+            }
+          },
+          "dashboardCounts": {
+            "executionMs": 17.494,
+            "planningMs": 0.249,
+            "plan": {
+              "Node Type": "Aggregate",
+              "Actual Rows": 80,
+              "Actual Loops": 1,
+              "Actual Total Time": 17.439,
+              "Shared Hit Blocks": 807,
+              "Shared Read Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Bitmap Heap Scan",
+                  "Relation Name": "tasks",
+                  "Actual Rows": 17920,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 10.98,
+                  "Rows Removed by Filter": 80,
+                  "Shared Hit Blocks": 807,
+                  "Shared Read Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Bitmap Index Scan",
+                      "Index Name": "tasks_tenant_id_due_date_idx",
+                      "Actual Rows": 18191,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 1.216,
+                      "Shared Hit Blocks": 20,
+                      "Shared Read Blocks": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "worker": {
+        "events": 240,
+        "published": 240,
+        "processed": 240,
+        "publishMs": {
+          "p50": 1356,
+          "p95": 2315,
+          "p99": 2348
+        },
+        "processingMs": {
+          "p50": 2051,
+          "p95": 3622,
+          "p99": 3702
+        }
+      },
+      "dataset": {
+        "projects": 80,
+        "tasks": 72000,
+        "comments": 25600,
+        "documents": 4800,
+        "meetings": 2000,
+        "vectors": 4800,
+        "searchable": 104480
+      },
+      "searchCohorts": {
+        "common": {
+          "requests": 104,
+          "requestsPerSecondDuringCombinedWorkload": 14.842832458288893,
+          "errorRate": 0,
+          "latencyMs": {
+            "p50": 283.72,
+            "p95": 468.05,
+            "p99": 490.1
+          }
+        },
+        "varied": {
+          "requests": 96,
+          "requestsPerSecondDuringCombinedWorkload": 13.701076115343593,
+          "errorRate": 0,
+          "latencyMs": {
+            "p50": 228.09,
+            "p95": 369.93,
+            "p99": 456.13
+          }
+        }
+      },
+      "gate": {
+        "meetsSearch": true,
+        "noErrors": true,
+        "quality": true,
+        "converged": true
+      }
+    }
+  ],
+  "releaseGate": {
+    "localGate": "PASSED",
+    "checks": {
+      "prisma validate": "PASSED",
+      "prisma generate": "PASSED",
+      "empty and populated migrations": "PASSED",
+      "migrate regression database": "PASSED",
+      "format": "PASSED",
+      "lint": "PASSED",
+      "build": "PASSED",
+      "typecheck": "PASSED",
+      "OpenAPI": "PASSED",
+      "unit": "PASSED",
+      "live integration": "PASSED",
+      "end-to-end and security": "PASSED",
+      "migrate benchmark database": "PASSED",
+      "benchmark seed": "PASSED",
+      "authorization matrix": "PASSED",
+      "performance and event lag": "PASSED",
+      "isolated Kafka broker recovery": "PASSED",
+      "worker process recovery": "PASSED"
+    }
+  },
+  "brokerRecovery": {
+    "brokerPaused": true,
+    "interruptionMs": 5442,
+    "recoveredAfterMs": 6227,
+    "pendingRetryCount": 1,
+    "effects": 1
+  },
+  "workerRecovery": {
+    "killedWorker": true,
+    "publishedDuringOutage": true,
+    "processedAfterRestart": 1,
+    "elapsedMs": 29292
+  }
+}

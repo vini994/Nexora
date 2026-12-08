@@ -1,6 +1,9 @@
+import { readPage, sortDirection } from '../../read-pagination';
+import { APP_ENV_TOKEN, isRecordingReferenceAllowed, type AppEnv } from '@nexora/config';
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -28,6 +31,7 @@ import {
 } from '@nexora/contracts';
 import { PrismaService } from '@nexora/database';
 import { StructuredLoggerService } from '@nexora/observability';
+import { ProjectAuthorizationService } from '../projects/project-authorization.service';
 import type {
   AttachRecordingDto,
   ConvertActionItemDto,
@@ -47,7 +51,9 @@ type MeetingWithRelations = Meeting & {
 export class MeetingsService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly projectAuth: ProjectAuthorizationService,
     private readonly logger: StructuredLoggerService,
+    @Inject(APP_ENV_TOKEN) private readonly env: AppEnv,
   ) {}
 
   async create(
@@ -56,12 +62,7 @@ export class MeetingsService {
     dto: CreateMeetingDto,
   ): Promise<MeetingResponse> {
     if (dto.projectId) {
-      const project = await this.prisma.project.findFirst({
-        where: { id: dto.projectId, tenantId: tenant.tenantId, deletedAt: null },
-      });
-      if (!project) {
-        throw new NotFoundException(`Project ${dto.projectId} not found in this tenant`);
-      }
+      await this.projectAuth.assertProjectAccess(actor, tenant, dto.projectId, ['OWNER', 'EDITOR']);
     }
 
     const meeting = await this.prisma.meeting.create({
@@ -112,40 +113,59 @@ export class MeetingsService {
     actor: ActorContext,
     tenant: TenantContext,
     query: ListMeetingsQueryDto,
-  ): Promise<{ items: MeetingResponse[]; total: number }> {
+  ): Promise<{ items: MeetingResponse[]; total: number; nextCursor: string | null }> {
     const where = {
       tenantId: tenant.tenantId,
       deletedAt: null,
       ...(query.projectId ? { projectId: query.projectId } : {}),
-      ...(query.status ? { status: query.status } : {}),
-    };
-
-    const [items, total] = await Promise.all([
-      this.prisma.meeting.findMany({
-        where,
-        take: query.limit,
-        skip: query.offset,
-        orderBy: { createdAt: 'desc' },
-        include: {
-          transcript: {
-            include: {
-              segments: {
-                orderBy: { segmentIndex: 'asc' },
-              },
-            },
+      OR: [
+        { projectId: null },
+        {
+          project: {
+            tenantId: tenant.tenantId,
+            deletedAt: null,
+            ...(tenant.role === 'ADMIN' || tenant.role === 'OWNER'
+              ? {}
+              : { members: { some: { userId: actor.userId } } }),
           },
-          decisions: true,
-          actionItems: true,
-          risks: true,
         },
-      }),
-      this.prisma.meeting.count({ where }),
-    ]);
-
-    return {
-      items: items.map((m) => this.mapToResponse(m)),
-      total,
+      ],
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.q?.trim()
+        ? { title: { contains: query.q.trim(), mode: 'insensitive' as const } }
+        : {}),
     };
+
+    return this.prisma.$transaction(
+      async (tx) => {
+        const direction = sortDirection(query);
+        const [page, total] = await Promise.all([
+          readPage(
+            query,
+            (id) => tx.meeting.findFirst({ where: { ...where, id }, select: { id: true } }),
+            (paging) =>
+              tx.meeting.findMany({
+                where,
+                ...paging,
+                orderBy: [{ createdAt: direction }, { id: direction }],
+                include: {
+                  transcript: { include: { segments: { orderBy: { segmentIndex: 'asc' } } } },
+                  decisions: true,
+                  actionItems: true,
+                  risks: true,
+                },
+              }),
+          ),
+          tx.meeting.count({ where }),
+        ]);
+        return {
+          items: page.items.map((meeting) => this.mapToResponse(meeting)),
+          total,
+          nextCursor: page.nextCursor,
+        };
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
   }
 
   async findById(actor: ActorContext, tenant: TenantContext, id: string): Promise<MeetingResponse> {
@@ -175,6 +195,14 @@ export class MeetingsService {
       throw new NotFoundException(`Meeting ${id} not found`);
     }
 
+    if (meeting.projectId)
+      await this.projectAuth.assertProjectAccess(actor, tenant, meeting.projectId, [
+        'OWNER',
+        'EDITOR',
+        'COMMENTER',
+        'VIEWER',
+      ]);
+
     return this.mapToResponse(meeting);
   }
 
@@ -190,6 +218,12 @@ export class MeetingsService {
     if (!existing) {
       throw new NotFoundException(`Meeting ${id} not found`);
     }
+
+    if (existing.projectId)
+      await this.projectAuth.assertProjectAccess(actor, tenant, existing.projectId, [
+        'OWNER',
+        'EDITOR',
+      ]);
 
     const meeting = await this.prisma.meeting.update({
       where: { id },
@@ -231,6 +265,12 @@ export class MeetingsService {
       throw new NotFoundException(`Meeting ${id} not found`);
     }
 
+    if (existing.projectId)
+      await this.projectAuth.assertProjectAccess(actor, tenant, existing.projectId, [
+        'OWNER',
+        'EDITOR',
+      ]);
+
     await this.prisma.meeting.update({
       where: { id },
       data: { deletedAt: new Date() },
@@ -249,12 +289,26 @@ export class MeetingsService {
     id: string,
     dto: AttachRecordingDto,
   ): Promise<MeetingResponse> {
+    if (
+      !isRecordingReferenceAllowed(
+        dto.recordingUrl,
+        this.env.RECORDING_ORIGINS,
+        ['development', 'test'].includes(this.env.NODE_ENV),
+      )
+    )
+      throw new BadRequestException('Recording origin is unavailable');
     const meeting = await this.prisma.meeting.findFirst({
       where: { id, tenantId: tenant.tenantId, deletedAt: null },
     });
     if (!meeting) {
       throw new NotFoundException(`Meeting ${id} not found`);
     }
+
+    if (meeting.projectId)
+      await this.projectAuth.assertProjectAccess(actor, tenant, meeting.projectId, [
+        'OWNER',
+        'EDITOR',
+      ]);
 
     const eventId = randomUUID();
     const payload: MeetingRecordingUploadedPayload = {
@@ -297,7 +351,7 @@ export class MeetingsService {
           version: 1,
           aggregateType: 'MEETING',
           aggregateId: meeting.id,
-          payload: JSON.stringify(payload),
+          payload: { ...payload },
           occurredAt: new Date(),
         },
       });
@@ -311,7 +365,7 @@ export class MeetingsService {
           action: 'meeting.recording_uploaded',
           entityType: 'MEETING',
           entityId: meeting.id,
-          metadata: { recordingUrl: dto.recordingUrl },
+          metadata: {},
         },
       });
 
@@ -344,6 +398,12 @@ export class MeetingsService {
       throw new NotFoundException(`Meeting ${meetingId} not found`);
     }
 
+    if (meeting.projectId)
+      await this.projectAuth.assertProjectAccess(actor, tenant, meeting.projectId, [
+        'OWNER',
+        'EDITOR',
+      ]);
+
     const actionItem = await this.prisma.meetingActionItem.findFirst({
       where: { id: actionItemId, meetingId, tenantId: tenant.tenantId },
       include: { task: true },
@@ -366,14 +426,21 @@ export class MeetingsService {
       );
     }
 
-    const project = await this.prisma.project.findFirst({
-      where: { id: targetProjectId, tenantId: tenant.tenantId, deletedAt: null },
-    });
-    if (!project) {
-      throw new NotFoundException(`Target project ${targetProjectId} not found in this tenant`);
-    }
+    await this.projectAuth.assertProjectAccess(actor, tenant, targetProjectId, ['OWNER', 'EDITOR']);
 
     const result = await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.meetingActionItem.updateMany({
+        where: {
+          id: actionItemId,
+          meetingId,
+          tenantId: tenant.tenantId,
+          status: 'PENDING',
+          taskId: null,
+        },
+        data: { status: 'CONVERTED' },
+      });
+      if (!claimed.count) throw new ConflictException('Action item is no longer pending');
+
       // 1. Create the Task
       const task = await tx.task.create({
         data: {
@@ -416,7 +483,7 @@ export class MeetingsService {
           version: 1,
           aggregateType: 'TASK',
           aggregateId: task.id,
-          payload: JSON.stringify(taskPayload),
+          payload: { ...taskPayload },
           occurredAt: new Date(),
         },
       });
@@ -440,7 +507,7 @@ export class MeetingsService {
           version: 1,
           aggregateType: 'MEETING',
           aggregateId: meetingId,
-          payload: JSON.stringify(convertedPayload),
+          payload: { ...convertedPayload },
           occurredAt: new Date(),
         },
       });

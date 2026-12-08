@@ -38,6 +38,20 @@ export class JwtAuthGuard implements CanActivate {
 
     const claims = this.tokenService.verifyAccessToken(token);
 
+    if (
+      claims.sid &&
+      !(await this.prisma.authSession.findFirst({
+        where: {
+          id: claims.sid,
+          userId: claims.sub,
+          tenantId: claims.tid ?? null,
+          revokedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+        select: { id: true },
+      }))
+    )
+      throw new AppException('Session is inactive', 'UNAUTHORIZED', HttpStatus.UNAUTHORIZED);
     const user = await this.prisma.user.findUnique({
       where: { id: claims.sub },
       select: {
@@ -58,6 +72,7 @@ export class JwtAuthGuard implements CanActivate {
 
     request.actor = {
       userId: user.id,
+      sessionId: claims.sid,
       email: user.email,
       name: user.name,
       ...(claims.tid ? { tenantId: claims.tid } : {}),

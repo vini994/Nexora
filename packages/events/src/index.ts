@@ -6,3 +6,4 @@ export * from './dead-letter.service';
 export * from './idempotency.service';
 export * from './outbox-relay.service';
 export * from './events.module';
+export * from './background-job-runner';

@@ -590,7 +590,7 @@ describe('Phase 6: Object Storage, Secure Uploads, Document Ingestion & Embeddin
 
       expect(res.body.documentId).toBe(processedDocId);
       expect(res.body.downloadUrl).toBeDefined();
-      expect(res.body.expiresInSeconds).toBe(900);
+      expect(res.body.expiresInSeconds).toBe(120);
       expect(res.body.fileName).toBeDefined();
     });
 

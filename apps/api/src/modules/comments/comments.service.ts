@@ -1,15 +1,16 @@
+import { sortDirection } from '../../read-pagination';
 import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { AppException, sanitizeContent } from '@nexora/common';
 import type { ActorContext, CommentCreatedPayload, TenantContext } from '@nexora/contracts';
-import { OutboxService, PrismaService } from '@nexora/database';
+import { OutboxService, PrismaService, type CommentEntityType } from '@nexora/database';
 import { KafkaEventBus, createDomainEvent } from '@nexora/events';
 import { StructuredLoggerService } from '@nexora/observability';
 import { RedisService } from '@nexora/redis';
 import { ActivityService } from '../activity/activity.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { AuditService } from '../audit/audit.service';
 import { ProjectAuthorizationService } from '../projects/project-authorization.service';
 import {
-  CommentEntityTypeEnum,
   type CreateCommentDto,
   type ListCommentsQueryDto,
   type UpdateCommentDto,
@@ -25,6 +26,7 @@ export class CommentsService {
     private readonly projectAuth: ProjectAuthorizationService,
     private readonly redis: RedisService,
     private readonly logger: StructuredLoggerService,
+    private readonly notifications: NotificationsService,
     @Optional() private readonly eventBus?: KafkaEventBus,
   ) {}
 
@@ -35,47 +37,35 @@ export class CommentsService {
   async assertEntityAccess(
     actor: ActorContext,
     tenant: TenantContext,
-    entityType: CommentEntityTypeEnum,
+    entityType: CommentEntityType,
     entityId: string,
     action: 'read' | 'write',
   ): Promise<{ projectId?: string }> {
-    if (entityType === CommentEntityTypeEnum.PROJECT) {
-      const allowedRoles =
-        action === 'write'
-          ? (['OWNER', 'EDITOR', 'COMMENTER'] as const)
-          : (['OWNER', 'EDITOR', 'COMMENTER', 'VIEWER'] as const);
-      await this.projectAuth.assertProjectAccess(actor, tenant, entityId, allowedRoles);
-      return { projectId: entityId };
+    const roles =
+      action === 'write'
+        ? (['OWNER', 'EDITOR', 'COMMENTER'] as const)
+        : (['OWNER', 'EDITOR', 'COMMENTER', 'VIEWER'] as const);
+    let projectId: string | null = entityId;
+    if (entityType !== 'PROJECT') {
+      const query = {
+        where: { id: entityId, tenantId: tenant.tenantId, deletedAt: null },
+        select: { projectId: true },
+      };
+      const target =
+        entityType === 'TASK'
+          ? await this.prisma.task.findFirst(query)
+          : entityType === 'DOCUMENT'
+            ? await this.prisma.document.findFirst(query)
+            : entityType === 'MEETING'
+              ? await this.prisma.meeting.findFirst(query)
+              : null;
+      if (!target)
+        throw new AppException('Comment target not found', 'NOT_FOUND', HttpStatus.NOT_FOUND);
+      projectId = target.projectId;
     }
-
-    if (entityType === CommentEntityTypeEnum.TASK) {
-      const task = await this.prisma.task.findUnique({
-        where: { id: entityId },
-      });
-      if (!task || task.tenantId !== tenant.tenantId || task.deletedAt !== null) {
-        throw new AppException('Task not found in this tenant', 'NOT_FOUND', HttpStatus.NOT_FOUND);
-      }
-      const allowedRoles =
-        action === 'write'
-          ? (['OWNER', 'EDITOR', 'COMMENTER'] as const)
-          : (['OWNER', 'EDITOR', 'COMMENTER', 'VIEWER'] as const);
-      await this.projectAuth.assertProjectAccess(actor, tenant, task.projectId, allowedRoles);
-      return { projectId: task.projectId };
-    }
-
-    if (
-      entityType === CommentEntityTypeEnum.MEETING ||
-      entityType === CommentEntityTypeEnum.DOCUMENT
-    ) {
-      // Future entity types for meetings & documents: verify tenant match if they exist or permit tenant members
-      return {};
-    }
-
-    throw new AppException(
-      `Unsupported entity type: ${String(entityType)}`,
-      'INVALID_ENTITY_TYPE',
-      HttpStatus.BAD_REQUEST,
-    );
+    if (!projectId) return {};
+    await this.projectAuth.assertProjectAccess(actor, tenant, projectId, roles);
+    return { projectId };
   }
 
   async create(actor: ActorContext, tenant: TenantContext, dto: CreateCommentDto) {
@@ -135,6 +125,47 @@ export class CommentsService {
         payload: outboxPayload,
       });
 
+      if (dto.mentionedUserIds?.length) {
+        const recipients = await tx.membership.findMany({
+          where: {
+            tenantId: tenant.tenantId,
+            userId: { in: dto.mentionedUserIds, not: actor.userId },
+            status: 'ACTIVE',
+            user: { status: 'ACTIVE' },
+            ...(projectId
+              ? {
+                  OR: [
+                    { role: { in: ['OWNER', 'ADMIN'] } },
+                    {
+                      user: {
+                        projectMembers: {
+                          some: {
+                            projectId,
+                            project: { tenantId: tenant.tenantId, deletedAt: null },
+                          },
+                        },
+                      },
+                    },
+                  ],
+                }
+              : {}),
+          },
+          select: { userId: true },
+          orderBy: { userId: 'asc' },
+        });
+        for (const recipient of recipients)
+          await this.notifications.createInTransaction(tx, {
+            tenantId: tenant.tenantId,
+            userId: recipient.userId,
+            type: 'MENTION',
+            title: 'Comment mention',
+            body: 'You were mentioned in a workspace comment.',
+            entityType: 'COMMENT',
+            entityId: c.id,
+            projectId,
+            sendEmail: false,
+          });
+      }
       return c;
     });
 
@@ -172,7 +203,7 @@ export class CommentsService {
       entityType: comment.entityType,
       entityId: comment.entityId,
       authorId: comment.authorId,
-      content: comment.content,
+      content: sanitizeContent(comment.content),
       projectId,
     };
 
@@ -230,13 +261,26 @@ export class CommentsService {
     await this.assertEntityAccess(actor, tenant, query.entityType, query.entityId, 'read');
 
     const limit = query.limit ?? 20;
+    const direction = sortDirection({ sort: query.sort ?? 'oldest' });
+    const where = {
+      tenantId: tenant.tenantId,
+      ...(query.q?.trim()
+        ? { content: { contains: query.q.trim(), mode: 'insensitive' as const } }
+        : {}),
+      entityType: query.entityType,
+      entityId: query.entityId,
+      deletedAt: null,
+    };
+    if (
+      query.cursor &&
+      !(await this.prisma.comment.findFirst({
+        where: { ...where, id: query.cursor },
+        select: { id: true },
+      }))
+    )
+      throw new AppException('Cursor unavailable', 'INVALID_CURSOR', HttpStatus.BAD_REQUEST);
     const items = await this.prisma.comment.findMany({
-      where: {
-        tenantId: tenant.tenantId,
-        entityType: query.entityType,
-        entityId: query.entityId,
-        deletedAt: null,
-      },
+      where,
       include: {
         author: {
           select: {
@@ -248,15 +292,15 @@ export class CommentsService {
       },
       take: limit + 1,
       ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-      orderBy: { createdAt: 'asc' },
+      orderBy: [{ createdAt: direction }, { id: direction }],
     });
 
     const hasNext = items.length > limit;
     const data = hasNext ? items.slice(0, limit) : items;
-    const nextCursor = hasNext ? data[data.length - 1]?.id : null;
+    const nextCursor = hasNext ? (data.at(-1)?.id ?? null) : null;
 
     return {
-      items: data,
+      items: data.map((item) => ({ ...item, content: sanitizeContent(item.content) })),
       nextCursor,
     };
   }
@@ -304,21 +348,34 @@ export class CommentsService {
       );
     }
 
-    const updated = await this.prisma.comment.update({
-      where: { id: commentId, version: dto.version },
-      data: {
-        content: sanitized,
-        version: { increment: 1 },
-      },
-      include: {
-        author: {
-          select: {
-            id: true,
-            name: true,
-            avatarUrl: true,
+    await this.assertEntityAccess(actor, tenant, comment.entityType, comment.entityId, 'write');
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.comment.update({
+        where: { id: commentId, version: dto.version },
+        data: {
+          content: sanitized,
+          version: { increment: 1 },
+        },
+        include: {
+          author: {
+            select: {
+              id: true,
+              name: true,
+              avatarUrl: true,
+            },
           },
         },
-      },
+      });
+
+      await this.outboxService.create(tx, {
+        tenantId: tenant.tenantId,
+        eventType: 'comment.updated',
+        aggregateType: 'COMMENT',
+        aggregateId: row.id,
+        version: row.version,
+        payload: { commentId: row.id, tenantId: tenant.tenantId },
+      });
+      return row;
     });
 
     // Notify realtime
@@ -360,12 +417,25 @@ export class CommentsService {
       );
     }
 
-    const deleted = await this.prisma.comment.update({
-      where: { id: commentId },
-      data: {
-        deletedAt: new Date(),
-        version: { increment: 1 },
-      },
+    await this.assertEntityAccess(actor, tenant, comment.entityType, comment.entityId, 'write');
+    const deleted = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.comment.update({
+        where: { id: commentId },
+        data: {
+          deletedAt: new Date(),
+          version: { increment: 1 },
+        },
+      });
+
+      await this.outboxService.create(tx, {
+        tenantId: tenant.tenantId,
+        eventType: 'comment.deleted',
+        aggregateType: 'COMMENT',
+        aggregateId: row.id,
+        version: row.version,
+        payload: { commentId: row.id, tenantId: tenant.tenantId },
+      });
+      return row;
     });
 
     // Notify realtime

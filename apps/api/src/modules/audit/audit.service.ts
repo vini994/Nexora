@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { type Prisma } from '@prisma/client';
-import { RequestContext } from '@nexora/common';
+import { RequestContext, redactSensitiveFields } from '@nexora/common';
 import { PrismaService } from '@nexora/database';
 import { createDomainEvent, EVENT_BUS_TOKEN, type EventBus } from '@nexora/events';
 import { StructuredLoggerService } from '@nexora/observability';
@@ -22,20 +22,23 @@ export class AuditService {
     @Inject(EVENT_BUS_TOKEN) private readonly eventBus: EventBus,
   ) {}
 
-  async record(input: RecordAuditInput): Promise<void> {
+  async record(input: RecordAuditInput, tx?: Prisma.TransactionClient): Promise<void> {
     const requestId = RequestContext.getRequestId();
 
-    await this.prisma.auditLog.create({
+    await (tx ?? this.prisma).auditLog.create({
       data: {
         action: input.action,
         tenantId: input.tenantId ?? null,
         actorUserId: input.actorUserId ?? null,
         targetType: input.targetType ?? null,
         targetId: input.targetId ?? null,
-        metadata: (input.metadata as Prisma.InputJsonValue | undefined) ?? undefined,
+        metadata:
+          (redactSensitiveFields(input.metadata) as Prisma.InputJsonValue | undefined) ?? undefined,
         requestId: requestId ?? null,
       },
     });
+
+    if (tx) return;
 
     this.logger.log(
       {
@@ -68,12 +71,13 @@ export class AuditService {
     });
   }
 
-  async listForTenant(tenantId: string, limit = 50): Promise<unknown[]> {
+  async listForTenant(tenantId: string, limit = 50) {
     const take = Math.min(Math.max(limit, 1), 100);
-    return this.prisma.auditLog.findMany({
+    const entries = await this.prisma.auditLog.findMany({
       where: { tenantId },
       orderBy: { createdAt: 'desc' },
       take,
     });
+    return entries.map((entry) => ({ ...entry, metadata: redactSensitiveFields(entry.metadata) }));
   }
 }

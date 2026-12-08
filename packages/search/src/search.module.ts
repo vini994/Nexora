@@ -1,6 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { APP_ENV_TOKEN, type AppEnv } from '@nexora/config';
-import { DatabaseModule } from '@nexora/database';
+import { AiMeterService, DatabaseModule } from '@nexora/database';
 import { ObservabilityModule } from '@nexora/observability';
 import { EMBEDDING_PROVIDER_TOKEN, type EmbeddingProvider } from './embedding/embedding.interface';
 import { DeterministicEmbeddingProvider } from './embedding/deterministic-embedding.provider';
@@ -22,13 +22,16 @@ import { PostgresSearchProvider } from './providers/postgres-search.provider';
     },
     {
       provide: OpenAIEmbeddingProvider,
-      inject: [APP_ENV_TOKEN],
-      useFactory: (env: AppEnv) =>
-        new OpenAIEmbeddingProvider({
-          apiKey: env.EMBEDDING_API_KEY,
-          model: env.EMBEDDING_MODEL,
-          dimensions: env.EMBEDDING_DIMENSIONS,
-        }),
+      inject: [APP_ENV_TOKEN, AiMeterService],
+      useFactory: (env: AppEnv, meter: AiMeterService) =>
+        new OpenAIEmbeddingProvider(
+          {
+            apiKey: env.EMBEDDING_API_KEY,
+            model: env.EMBEDDING_MODEL,
+            dimensions: env.EMBEDDING_DIMENSIONS,
+          },
+          meter,
+        ),
     },
     {
       provide: EMBEDDING_PROVIDER_TOKEN,

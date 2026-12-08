@@ -158,7 +158,9 @@ export class ContextService {
       },
     });
 
-    const role: RoleCode = membership?.role ?? 'VIEWER';
+    if (membership?.status !== 'ACTIVE')
+      throw new ForbiddenException('Active tenant membership required');
+    const role: RoleCode = membership.role;
     const isSuperAdminOrOwner = role === 'OWNER' || role === 'ADMIN';
 
     if (isSuperAdminOrOwner) {
@@ -315,7 +317,12 @@ export class ContextService {
     const chunks = await this.prisma.documentChunk.findMany({
       where: {
         tenantId,
-        ...(targetProjectIds ? { document: { projectId: { in: targetProjectIds } } } : {}),
+        document: {
+          tenantId,
+          deletedAt: null,
+          project: { tenantId, deletedAt: null },
+          ...(targetProjectIds ? { projectId: { in: targetProjectIds } } : {}),
+        },
       },
       include: {
         document: true,

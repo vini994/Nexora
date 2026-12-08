@@ -37,56 +37,58 @@ export function sanitizeContent(dirty: string, options: SanitizeContentOptions =
     : DEFAULT_ALLOWED_TAGS;
 
   // 1. Strip blacklisted block elements and their inner content entirely
-  let clean = dirty
+  const clean = dirty
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
     .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
     .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '')
     .replace(/<object\b[^<]*(?:(?!<\/object>)<[^<]*)*<\/object>/gi, '')
     .replace(/<embed\b[^<]*(?:(?!<\/embed>)<[^<]*)*<\/embed>/gi, '');
 
-  // 2. Strip or clean remaining tags
-  clean = clean.replace(
-    /<\/?([a-zA-Z0-9]+)([^>]*)>/gi,
-    (match, rawTagName: string, rawAttrs: string) => {
-      const tagName = rawTagName.toLowerCase();
-      if (!allowedTags.has(tagName)) {
-        return '';
-      }
-
-      // For allowed tags (e.g. <a>, <code>), sanitize attributes
-      if (match.startsWith('</')) {
-        return `</${tagName}>`;
-      }
-
-      if (tagName === 'a') {
-        const hrefMatch = /href\s*=\s*["']([^"']*)["']/i.exec(rawAttrs);
-        if (hrefMatch && hrefMatch[1]) {
-          const href = hrefMatch[1].trim();
-          // Disallow javascript:, data:, vbscript:
-          if (/^(?:javascript|data|vbscript):/i.test(href)) {
-            return `<a rel="noopener noreferrer" target="_blank">`;
-          }
-          return `<a href="${href}" rel="noopener noreferrer" target="_blank">`;
-        }
-        return `<a rel="noopener noreferrer" target="_blank">`;
-      }
-
-      if (tagName === 'code') {
-        const classMatch = /class\s*=\s*["']([a-zA-Z0-9_\-\s]+)["']/i.exec(rawAttrs);
-        if (classMatch && classMatch[1]) {
-          return `<code class="${classMatch[1].trim()}">`;
-        }
-        return '<code>';
-      }
-
-      // For simple formatting tags without attributes
-      return `<${tagName}>`;
-    },
-  );
-
-  const trimmed = clean.trim();
-  if (options.maxLength !== undefined && trimmed.length > options.maxLength) {
-    return trimmed.slice(0, options.maxLength);
+  // Emit only reconstructed tags. Escape unmatched delimiters before concatenating.
+  const tags = /<(\/?)([a-zA-Z0-9]+)((?:[^"'<>]|"[^"]*"|'[^']*')*)>/g;
+  const safeText = (value: string) => value.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  let result = '';
+  let cursor = 0;
+  for (const token of clean.matchAll(tags)) {
+    result += safeText(clean.slice(cursor, token.index));
+    cursor = token.index + token[0].length;
+    const tag = token[2]?.toLowerCase() ?? '';
+    if (!DEFAULT_ALLOWED_TAGS.has(tag) || !allowedTags.has(tag)) continue;
+    const attrs = token[3] ?? '';
+    if (token[1]) {
+      if (tag !== 'br') result += `</${tag}>`;
+    } else if (tag === 'a') {
+      const captured = /(?:^|\s)href\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(attrs);
+      const url = captured?.[1] ?? captured?.[2];
+      const href = safeHref(url);
+      result += href
+        ? `<a href="${href}" rel="noopener noreferrer" target="_blank">`
+        : '<a rel="noopener noreferrer" target="_blank">';
+    } else if (tag === 'code') {
+      const cls = /(?:^|\s)class\s*=\s*["']([a-zA-Z0-9_\- ]+)["']/i.exec(attrs)?.[1];
+      result += cls ? `<code class="${cls.trim()}">` : '<code>';
+    } else {
+      result += `<${tag}>`;
+    }
   }
-  return trimmed;
+  const trimmed = (result + safeText(clean.slice(cursor))).trim();
+  if (options.maxLength === undefined || trimmed.length <= options.maxLength) return trimmed;
+  return safeText(trimmed.slice(0, options.maxLength));
+}
+
+function safeHref(value?: string) {
+  if (
+    !value ||
+    !/^https?:\/\//i.test(value) ||
+    /[<>"']/.test(value) ||
+    Array.from(value).some((character) => character.charCodeAt(0) <= 32)
+  )
+    return null;
+  try {
+    const url = new URL(value);
+    if (url.username || url.password || !['http:', 'https:'].includes(url.protocol)) return null;
+    return value.replace(/&(?!amp;)/g, '&amp;');
+  } catch {
+    return null;
+  }
 }

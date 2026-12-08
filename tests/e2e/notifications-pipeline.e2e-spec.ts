@@ -24,6 +24,7 @@ import { AppModule } from '../../apps/api/src/app.module';
 import { configureApiApp } from '../../apps/api/src/app.setup';
 import { NotificationEventsConsumer } from '../../apps/worker/src/consumers/notification-events.consumer';
 import { type EventBus, IdempotencyService } from '@nexora/events';
+import { RedisService } from '@nexora/redis';
 import { StructuredLoggerService } from '@nexora/observability';
 import { AutomationRuleEngine } from '@nexora/integrations';
 
@@ -88,6 +89,7 @@ describe('Phase 13: Notifications Pipeline, Async Email, Automations & Tenant Is
       idempotency,
       prisma,
       new StructuredLoggerService({ serviceName: 'test-worker', level: 'info' }),
+      apiModule.get(RedisService),
     );
 
     // 2. Provision Tenant A & Users

@@ -1,5 +1,6 @@
+import { ListCursorQuery } from '../../list-cursor.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
@@ -14,14 +15,17 @@ import {
 } from 'class-validator';
 import { DigestFrequency, NotificationType } from '@nexora/contracts';
 
-export class ListNotificationsQueryDto {
+export class ListNotificationsQueryDto extends ListCursorQuery {
   @ApiPropertyOptional({
     description: 'Whether to return unread notifications only',
     default: false,
   })
   @IsOptional()
   @IsBoolean()
-  @Type(() => Boolean)
+  @Transform(({ obj, key }) => {
+    const raw = (obj as Record<string, unknown>)[key];
+    return raw === 'true' ? true : raw === 'false' ? false : raw;
+  })
   unreadOnly?: boolean = false;
 
   @ApiPropertyOptional({
@@ -71,6 +75,15 @@ export class UpdateNotificationPreferencesDto {
   @IsOptional()
   @IsEnum(DigestFrequency)
   digestFrequency?: DigestFrequency;
+
+  @ApiPropertyOptional({
+    example: 'Asia/Kolkata',
+    description: 'IANA time zone used for scheduled digests',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  timeZone?: string;
 
   @ApiPropertyOptional({
     description: 'Array of notification types to mute / suppress',
@@ -149,5 +162,6 @@ export class CreateNotificationInternalDto {
   entityType!: string;
   entityId!: string;
   idempotencyKey?: string;
+  projectId?: string;
   sendEmail?: boolean;
 }

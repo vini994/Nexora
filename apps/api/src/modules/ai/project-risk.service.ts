@@ -15,6 +15,7 @@ import { AiUsageService } from './ai-usage.service';
 export interface AnalyzeProjectRiskOptions {
   includeAiSignals?: boolean;
   requestId?: string;
+  observedRisks?: IdentifiedRisk[];
 }
 
 @Injectable()
@@ -44,17 +45,18 @@ export class ProjectRiskService {
     tenant: TenantContext,
     projectId: string,
     options: AnalyzeProjectRiskOptions = {},
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<ProjectRiskReport> {
     // 1. Authorization: Verify project exists and actor has access
-    await this.verifyProjectAccess(actor, tenant.tenantId, projectId);
+    await this.verifyProjectAccess(actor, tenant.tenantId, projectId, db);
 
     // 2. Collect Deterministic Signals
     const now = new Date();
     const threeDaysFromNow = new Date(now.getTime() + 72 * 60 * 60 * 1000);
     const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
 
-    const allTasks = await this.prisma.task.findMany({
-      where: { tenantId: tenant.tenantId, projectId },
+    const allTasks = await db.task.findMany({
+      where: { tenantId: tenant.tenantId, projectId, deletedAt: null },
       select: {
         id: true,
         title: true,
@@ -78,77 +80,83 @@ export class ProjectRiskService {
       unresolvedDecisions,
       recentComments,
     ] = await Promise.all([
-      this.prisma.task.findMany({
+      db.task.findMany({
         where: {
           tenantId: tenant.tenantId,
           projectId,
+          deletedAt: null,
           dueDate: { lt: now },
-          status: { not: 'DONE' },
+          status: { notIn: ['DONE', 'CANCELLED'] },
         },
         select: { id: true, title: true, dueDate: true, priority: true, status: true },
       }),
-      this.prisma.task.findMany({
+      db.task.findMany({
         where: {
           tenantId: tenant.tenantId,
           projectId,
+          deletedAt: null,
           status: 'BLOCKED',
         },
         select: { id: true, title: true, priority: true },
       }),
-      this.prisma.taskDependency.findMany({
+      db.taskDependency.findMany({
         where: {
           tenantId: tenant.tenantId,
-          sourceTask: { projectId },
+          sourceTask: { projectId, tenantId: tenant.tenantId, deletedAt: null },
+          targetTask: { projectId, tenantId: tenant.tenantId, deletedAt: null },
         },
         include: {
           sourceTask: { select: { id: true, title: true, status: true } },
           targetTask: { select: { id: true, title: true, status: true } },
         },
       }),
-      this.prisma.task.findMany({
+      db.task.findMany({
         where: {
           tenantId: tenant.tenantId,
           projectId,
+          deletedAt: null,
           dueDate: { gte: now, lte: threeDaysFromNow },
           status: { in: ['TODO', 'IN_PROGRESS'] },
         },
         select: { id: true, title: true, dueDate: true, priority: true },
       }),
-      this.prisma.task.findMany({
+      db.task.findMany({
         where: {
           tenantId: tenant.tenantId,
           projectId,
-          status: { not: 'DONE' },
+          deletedAt: null,
+          status: { notIn: ['DONE', 'CANCELLED'] },
           updatedAt: { lt: fourteenDaysAgo },
         },
         select: { id: true, title: true, updatedAt: true },
       }),
-      this.prisma.task.findMany({
+      db.task.findMany({
         where: {
           tenantId: tenant.tenantId,
           projectId,
+          deletedAt: null,
           assigneeId: null,
           priority: { in: ['URGENT', 'HIGH'] },
-          status: { not: 'DONE' },
+          status: { notIn: ['DONE', 'CANCELLED'] },
         },
         select: { id: true, title: true, priority: true },
       }),
-      this.prisma.meetingRisk.findMany({
+      db.meetingRisk.findMany({
         where: {
           tenantId: tenant.tenantId,
-          meeting: { projectId },
+          meeting: { projectId, tenantId: tenant.tenantId, deletedAt: null },
         },
         select: { id: true, description: true, severity: true, mitigation: true, meetingId: true },
       }),
-      this.prisma.meetingDecision.findMany({
+      db.meetingDecision.findMany({
         where: {
           tenantId: tenant.tenantId,
-          meeting: { projectId },
+          meeting: { projectId, tenantId: tenant.tenantId, deletedAt: null },
         },
         select: { id: true, title: true, description: true, meetingId: true },
       }),
       taskIds.length > 0
-        ? this.prisma.comment.findMany({
+        ? db.comment.findMany({
             where: {
               tenantId: tenant.tenantId,
               entityType: 'TASK',
@@ -298,6 +306,7 @@ export class ProjectRiskService {
     let aiRiskIncrement = 0;
 
     if (options.includeAiSignals !== false) {
+      await this.aiUsageService.checkBudgetLimit(tenant.tenantId);
       // Analyze meeting risks
       if (meetingRisks.length > 0) {
         for (const mr of meetingRisks) {
@@ -361,6 +370,12 @@ export class ProjectRiskService {
       }
     }
 
+    if (options.observedRisks?.length) {
+      identifiedRisks.push(...options.observedRisks);
+      aiRiskIncrement += Math.min(25, options.observedRisks.length * 8);
+      aiSignals.proactiveSignals = options.observedRisks.length;
+    }
+
     // 4. Combined Score & Invariant Enforcement
     // RULE: AI signals can enrich or increase overall risk score, but can NEVER lower
     // the deterministic floor or downgrade severity below the deterministic calculation!
@@ -376,7 +391,7 @@ export class ProjectRiskService {
         : 'Project is operating nominally within schedule and risk thresholds.';
 
     // 5. Persist Risk Analysis
-    const saved = await this.prisma.projectRiskAnalysis.create({
+    const saved = await db.projectRiskAnalysis.create({
       data: {
         tenantId: tenant.tenantId,
         projectId,
@@ -391,26 +406,6 @@ export class ProjectRiskService {
         analyzedBy: actor.userId,
       },
     });
-
-    // 6. Record usage if AI was utilized
-    if (options.includeAiSignals !== false) {
-      await this.aiUsageService.recordUsage({
-        tenantId: tenant.tenantId,
-        userId: actor.userId,
-        requestId: options.requestId,
-        provider: 'deterministic-risk-engine',
-        model: 'nexora-risk-v1',
-        operation: 'PROJECT_RISK_ANALYSIS',
-        inputTokens: 350,
-        outputTokens: 150,
-        latencyMs: 45,
-        metadata: {
-          projectId,
-          overallScore: combinedScore,
-          severity: overallSeverity,
-        },
-      });
-    }
 
     return {
       id: saved.id,
@@ -470,11 +465,13 @@ export class ProjectRiskService {
     actor: ActorContext,
     tenantId: string,
     projectId: string,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<void> {
-    const project = await this.prisma.project.findFirst({
+    const project = await db.project.findFirst({
       where: {
         id: projectId,
         tenantId,
+        deletedAt: null,
       },
     });
 
@@ -484,7 +481,7 @@ export class ProjectRiskService {
 
     const isOwnerOrAdmin = actor.role === 'OWNER' || actor.role === 'ADMIN';
     if (!isOwnerOrAdmin) {
-      const membership = await this.prisma.projectMember.findFirst({
+      const membership = await db.projectMember.findFirst({
         where: {
           projectId,
           userId: actor.userId,

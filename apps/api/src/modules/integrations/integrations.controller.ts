@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -63,11 +64,12 @@ export class IntegrationsController {
   @ApiOperation({ summary: 'Generate OAuth authorization URL and cryptographically signed state' })
   @ApiResponse({ status: 200, description: 'Authorization URL generated' })
   async authorize(
+    @CurrentUser() actor: ActorContext,
     @CurrentTenant() tenant: TenantContext,
     @Param('provider') provider: IntegrationProviderType,
     @Query() query: AuthorizeQueryDto,
   ): Promise<{ authorizationUrl: string; state: string }> {
-    return this.integrationsService.getAuthorizationUrl(tenant, provider, query);
+    return this.integrationsService.getAuthorizationUrl(actor, tenant, provider, query);
   }
 
   @Post(':provider/callback')
@@ -104,6 +106,15 @@ export class IntegrationsController {
     return this.integrationsService.sync(actor, tenant, id, body);
   }
 
+  @Post(':id/rotate-encryption')
+  @ApiBearerAuth()
+  @TenantScoped()
+  @RequirePermissions('integration.manage')
+  @ApiOperation({ summary: 'Re-encrypt an integration using the current operator key version' })
+  rotateEncryption(@CurrentTenant() tenant: TenantContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.integrationsService.rotateEncryption(tenant, id);
+  }
+
   @Delete(':id')
   @ApiBearerAuth()
   @TenantScoped()
@@ -128,9 +139,8 @@ export class IntegrationsController {
     @Body() body: unknown,
     @Req() req: Request,
   ): Promise<{ status: string; deliveryId?: string; eventsProcessed?: number }> {
-    // Extract raw body if available (or stringified body) for signature verification
-    const rawReq = req as RequestWithRawBody;
-    const rawBody: Buffer | string = rawReq.rawBody ?? JSON.stringify(body);
+    const rawBody = (req as RequestWithRawBody).rawBody;
+    if (!rawBody) throw new BadRequestException('Raw webhook body is required');
     return this.integrationsService.handleWebhook(provider, headers, rawBody, body);
   }
 }

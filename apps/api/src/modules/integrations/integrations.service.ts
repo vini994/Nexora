@@ -1,6 +1,8 @@
+import { APP_ENV_TOKEN, type AppEnv } from '@nexora/config';
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -12,14 +14,13 @@ import {
   type IntegrationProviderType,
   type IntegrationStatusType,
 } from '@nexora/contracts';
-import { Prisma, PrismaService } from '@nexora/database';
+import { EntitlementService, Prisma, PrismaService } from '@nexora/database';
 import {
   IntegrationCryptoService,
   IntegrationProviderRegistry,
   OAuthStateService,
 } from '@nexora/integrations';
 import { StructuredLoggerService } from '@nexora/observability';
-import { RedisService } from '@nexora/redis';
 import type {
   AuthorizeQueryDto,
   IntegrationResponseDto,
@@ -48,10 +49,11 @@ export class IntegrationsService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly redis: RedisService,
     private readonly providerRegistry: IntegrationProviderRegistry,
     private readonly cryptoService: IntegrationCryptoService,
     private readonly oauthStateService: OAuthStateService,
+    private readonly entitlements: EntitlementService,
+    @Inject(APP_ENV_TOKEN) private readonly env: AppEnv,
   ) {}
 
   async list(tenant: TenantContext): Promise<IntegrationResponseDto[]> {
@@ -76,12 +78,23 @@ export class IntegrationsService {
   }
 
   async getAuthorizationUrl(
+    actor: ActorContext,
     tenant: TenantContext,
     provider: IntegrationProviderType,
     query: AuthorizeQueryDto,
   ): Promise<{ authorizationUrl: string; state: string }> {
+    await this.entitlements.requireFeature(tenant.tenantId, 'INTEGRATIONS');
+    this.assertRedirect(query.redirectUri);
     const prov = this.providerRegistry.getProvider(provider);
     const { url, state } = await prov.getAuthorizationUrl(tenant.tenantId, query.redirectUri);
+    await this.prisma.oAuthAttempt.create({
+      data: {
+        digest: createHash('sha256').update(state).digest('hex'),
+        tenantId: tenant.tenantId,
+        userId: actor.userId,
+        expiresAt: new Date(Date.now() + 10 * 60000),
+      },
+    });
     return { authorizationUrl: url, state };
   }
 
@@ -91,17 +104,33 @@ export class IntegrationsService {
     provider: IntegrationProviderType,
     body: OAuthCallbackBodyDto,
   ): Promise<IntegrationResponseDto> {
+    this.assertRedirect(body.redirectUri);
     // 1. Cryptographic state validation (verifies signature, expiry, tenantId, and provider)
     try {
-      this.oauthStateService.validateState(body.state, tenant.tenantId, provider);
+      const state = this.oauthStateService.validateState(body.state, tenant.tenantId, provider);
+      if (state.redirectUri !== body.redirectUri) throw new Error('OAuth redirect mismatch');
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       this.logger.warn(`OAuth state validation rejected for tenant ${tenant.tenantId}: ${message}`);
       throw new BadRequestException(`OAuth state validation failed: ${message}`);
     }
 
+    await this.entitlements.requireFeature(tenant.tenantId, 'INTEGRATIONS');
+
     // 2. Exchange code for credentials
     const prov = this.providerRegistry.getProvider(provider);
+    const used = await this.prisma.oAuthAttempt.updateMany({
+      where: {
+        digest: createHash('sha256').update(body.state).digest('hex'),
+        tenantId: tenant.tenantId,
+        userId: actor.userId,
+        consumedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      data: { consumedAt: new Date() },
+    });
+    if (!used.count)
+      throw new BadRequestException('OAuth attempt is expired, used, or unavailable');
     const exchange = await prov.exchangeOAuthCode(body.code, body.redirectUri, tenant.tenantId);
 
     // 3. Encrypt credentials at rest (AES-256-GCM with tenant-bound AAD)
@@ -109,6 +138,8 @@ export class IntegrationsService {
 
     // 4. Upsert integration record within transaction
     const integration = await this.prisma.$transaction(async (tx) => {
+      await this.entitlements.lock(tx, tenant.tenantId);
+      await this.entitlements.requireFeature(tenant.tenantId, 'INTEGRATIONS', tx);
       const existing = await tx.integration.findFirst({
         where: {
           tenantId: tenant.tenantId,
@@ -118,6 +149,8 @@ export class IntegrationsService {
       });
 
       const metadataJson = (exchange.metadata ?? {}) as Prisma.InputJsonValue;
+      if (!existing || existing.status === 'DISCONNECTED')
+        await this.entitlements.reserveResource(tx, tenant.tenantId, 'integrations');
       let saved;
       if (existing) {
         saved = await tx.integration.update({
@@ -222,51 +255,18 @@ export class IntegrationsService {
       .update(typeof rawBody === 'string' ? rawBody : rawBody)
       .digest('hex');
 
-    const redisKey = `webhook:delivery:${provider}:${deliveryId}`;
-    if (this.redis.isReady()) {
-      const isSet = await this.redis.getClient().set(redisKey, '1', 'EX', 86400 * 7, 'NX');
-      if (!isSet) {
-        this.logger.log(`Duplicate webhook delivery detected (Redis): ${provider} [${deliveryId}]`);
-        return { status: 'duplicate_ignored', deliveryId, eventsProcessed: 0 };
-      }
-    }
-
-    const existingDelivery = await this.prisma.integrationWebhookDelivery.findUnique({
-      where: {
-        provider_deliveryId: {
-          provider,
-          deliveryId,
-        },
-      },
-    });
-
-    if (existingDelivery) {
-      this.logger.log(`Duplicate webhook delivery detected (DB): ${provider} [${deliveryId}]`);
-      return { status: 'duplicate_ignored', deliveryId, eventsProcessed: 0 };
-    }
-
     // 4. Find matching integration record for tenant context
     const eventType = this.extractEventType(provider, headers, body);
-    const integration = await this.findIntegrationForWebhook(provider, body);
+    const integration = await this.findIntegrationForWebhook(provider, headers, body);
 
     if (!integration) {
       this.logger.warn(
         `Received webhook for ${provider} [${deliveryId}] but no active integration found`,
       );
-      // Persist delivery record for audit even if unmapped
-      await this.prisma.integrationWebhookDelivery.create({
-        data: {
-          tenantId: '00000000-0000-0000-0000-000000000000',
-          provider,
-          deliveryId,
-          eventType,
-          payloadHash,
-          status: 'UNMAPPED_INTEGRATION',
-          receivedAt: new Date(),
-        },
-      });
       return { status: 'unmapped_integration', deliveryId, eventsProcessed: 0 };
     }
+
+    await this.entitlements.requireFeature(integration.tenantId, 'INTEGRATIONS');
 
     // 5. Normalize webhook payload into canonical internal events
     const normalizedEvents = await prov.normalizeWebhookEvent(
@@ -277,9 +277,11 @@ export class IntegrationsService {
     );
 
     // 6. Execute atomic persistence: Delivery log, Outbox event, Calendar events, and Integration Activity
-    await this.prisma.$transaction(async (tx) => {
-      // Create webhook delivery record
-      await tx.integrationWebhookDelivery.create({
+    const inserted = await this.prisma.$transaction(async (tx) => {
+      await this.entitlements.lock(tx, integration.tenantId);
+      await this.entitlements.requireFeature(integration.tenantId, 'INTEGRATIONS', tx);
+      const claim = await tx.integrationWebhookDelivery.createMany({
+        skipDuplicates: true,
         data: {
           tenantId: integration.tenantId,
           integrationId: integration.id,
@@ -293,6 +295,7 @@ export class IntegrationsService {
         },
       });
 
+      if (!claim.count) return false;
       for (const ev of normalizedEvents) {
         // Publish to transactional outbox
         await tx.outboxEvent.create({
@@ -364,12 +367,13 @@ export class IntegrationsService {
           },
         });
       }
+      return true;
     });
 
     return {
-      status: 'accepted',
+      status: inserted ? 'accepted' : 'duplicate_ignored',
       deliveryId,
-      eventsProcessed: normalizedEvents.length,
+      eventsProcessed: inserted ? normalizedEvents.length : 0,
     };
   }
 
@@ -379,8 +383,20 @@ export class IntegrationsService {
     id: string,
     body: SyncIntegrationBodyDto,
   ): Promise<{ syncedCount: number; nextCursor?: string; hasMore: boolean }> {
+    return this.syncForTenant(tenant.tenantId, id, body, actor.userId);
+  }
+
+  async syncForTenant(
+    tenantId: string,
+    id: string,
+    body: SyncIntegrationBodyDto,
+    userId?: string,
+    commit: (
+      effect: (tx: Prisma.TransactionClient) => Promise<{ syncedCount: number; hasMore: boolean }>,
+    ) => Promise<unknown> = (effect) => this.prisma.$transaction(effect),
+  ) {
     const integration = await this.prisma.integration.findFirst({
-      where: { id, tenantId: tenant.tenantId },
+      where: { id, tenantId: tenantId },
     });
 
     if (!integration) {
@@ -391,13 +407,11 @@ export class IntegrationsService {
       throw new ConflictException(`Cannot sync disconnected integration ${id}`);
     }
 
+    await this.entitlements.requireFeature(tenantId, 'INTEGRATIONS');
     const prov = this.providerRegistry.getProvider(integration.provider);
 
     // Decrypt credentials bound to tenant
-    const credentials = this.cryptoService.decrypt(
-      integration.encryptedCredentials,
-      tenant.tenantId,
-    );
+    const credentials = this.cryptoService.decrypt(integration.encryptedCredentials, tenantId);
 
     const existingMetadata = (integration.metadata ?? {}) as Record<string, unknown>;
     const syncToken =
@@ -407,15 +421,12 @@ export class IntegrationsService {
     const cursor = body.fullResync ? undefined : (syncToken ?? nextCursor);
 
     // Execute synchronization
-    const syncResult = await prov.syncResources(
-      integration.id,
-      tenant.tenantId,
-      credentials,
-      cursor,
-    );
+    const syncResult = await prov.syncResources(integration.id, tenantId, credentials, cursor);
 
     // Persist synced resources within transaction
-    await this.prisma.$transaction(async (tx) => {
+    await commit(async (tx) => {
+      await this.entitlements.lock(tx, tenantId);
+      await this.entitlements.requireFeature(tenantId, 'INTEGRATIONS', tx);
       // Update integration metadata
       const updatedMetadata = {
         ...existingMetadata,
@@ -424,20 +435,27 @@ export class IntegrationsService {
         lastSyncedAt: new Date().toISOString(),
       };
 
-      await tx.integration.update({
-        where: { id: integration.id },
+      const updated = await tx.integration.updateMany({
+        where: {
+          id: integration.id,
+          tenantId,
+          updatedAt: integration.updatedAt,
+          status: { not: 'DISCONNECTED' },
+        },
         data: {
           metadata: updatedMetadata,
           status: 'CONNECTED',
         },
       });
 
+      if (!updated.count) throw new ConflictException('Integration changed during sync');
+
       for (const ev of syncResult.events) {
         // Transactional outbox
         await tx.outboxEvent.create({
           data: {
             eventId: randomUUID(),
-            tenantId: tenant.tenantId,
+            tenantId: tenantId,
             eventType: ev.eventType,
             aggregateType: 'INTEGRATION',
             aggregateId: integration.id,
@@ -461,7 +479,7 @@ export class IntegrationsService {
               },
             },
             create: {
-              tenantId: tenant.tenantId,
+              tenantId: tenantId,
               integrationId: integration.id,
               externalId: cal.externalId,
               title: cal.title,
@@ -489,7 +507,7 @@ export class IntegrationsService {
         // Activity log
         await tx.activity.create({
           data: {
-            tenantId: tenant.tenantId,
+            tenantId: tenantId,
             actorType: 'INTEGRATION',
             actorId: integration.id,
             action: `${ev.eventType}.synced`,
@@ -497,11 +515,12 @@ export class IntegrationsService {
             entityId: integration.id,
             metadata: {
               externalResourceId: ev.externalResourceId,
-              syncedBy: actor.userId,
+              ...(userId ? { syncedBy: userId } : { scheduled: true }),
             },
           },
         });
       }
+      return { syncedCount: syncResult.events.length, hasMore: syncResult.hasMore };
     });
 
     return {
@@ -522,8 +541,8 @@ export class IntegrationsService {
 
     await this.prisma.$transaction(async (tx) => {
       await tx.integration.update({
-        where: { id: integration.id },
-        data: { status: 'DISCONNECTED' },
+        where: { id: integration.id, tenantId: tenant.tenantId, updatedAt: integration.updatedAt },
+        data: { status: 'DISCONNECTED', encryptedCredentials: '' },
       });
 
       await tx.outboxEvent.create({
@@ -557,7 +576,112 @@ export class IntegrationsService {
       });
     });
 
+    const metadata = integration.metadata as { connectedVia?: string } | null;
+    if (integration.encryptedCredentials && metadata?.connectedVia !== 'mock_provider') {
+      let result = false;
+      try {
+        const credentials = this.cryptoService.decrypt<{
+          accessToken?: string;
+          refreshToken?: string;
+        }>(integration.encryptedCredentials, tenant.tenantId);
+        if (
+          integration.provider === 'GITHUB' &&
+          credentials.accessToken &&
+          this.env.OAUTH_GITHUB_CLIENT_ID &&
+          this.env.OAUTH_GITHUB_CLIENT_SECRET
+        ) {
+          const basic = Buffer.from(
+            `${this.env.OAUTH_GITHUB_CLIENT_ID}:${this.env.OAUTH_GITHUB_CLIENT_SECRET}`,
+          ).toString('base64');
+          const response = await fetch(
+            `https://api.github.com/applications/${encodeURIComponent(this.env.OAUTH_GITHUB_CLIENT_ID)}/token`,
+            {
+              method: 'DELETE',
+              redirect: 'error',
+              signal: AbortSignal.timeout(8000),
+              headers: {
+                Authorization: `Basic ${basic}`,
+                'Content-Type': 'application/json',
+                Accept: 'application/vnd.github+json',
+              },
+              body: JSON.stringify({ access_token: credentials.accessToken }),
+            },
+          );
+          result = response.ok;
+          await response.body?.cancel();
+        } else if (
+          integration.provider === 'GOOGLE_CALENDAR' &&
+          (credentials.refreshToken || credentials.accessToken)
+        ) {
+          const response = await fetch('https://oauth2.googleapis.com/revoke', {
+            method: 'POST',
+            redirect: 'error',
+            signal: AbortSignal.timeout(8000),
+            body: new URLSearchParams({
+              token: credentials.refreshToken ?? credentials.accessToken ?? '',
+            }),
+          });
+          result = response.ok;
+          await response.body?.cancel();
+        }
+      } catch {
+        // The local credential was erased before attempting remote revocation.
+      }
+      await this.prisma.auditLog.create({
+        data: {
+          tenantId: tenant.tenantId,
+          action: result
+            ? 'integration.remote_revoked'
+            : 'integration.remote_revocation_unconfirmed',
+          targetType: 'Integration',
+          targetId: integration.id,
+        },
+      });
+    }
     return { success: true };
+  }
+
+  async rotateEncryption(tenant: TenantContext, id: string) {
+    const integration = await this.prisma.integration.findFirst({
+      where: { id, tenantId: tenant.tenantId, status: { not: 'DISCONNECTED' } },
+    });
+    if (!integration) throw new NotFoundException('Active integration unavailable');
+    const rotated = this.cryptoService.encrypt(
+      this.cryptoService.decrypt(integration.encryptedCredentials, tenant.tenantId),
+      tenant.tenantId,
+    );
+    await this.prisma.$transaction(async (tx) => {
+      const result = await tx.integration.updateMany({
+        where: {
+          id,
+          tenantId: tenant.tenantId,
+          encryptedCredentials: integration.encryptedCredentials,
+        },
+        data: { encryptedCredentials: rotated },
+      });
+      if (!result.count) throw new ConflictException('Integration changed');
+      await tx.auditLog.create({
+        data: {
+          tenantId: tenant.tenantId,
+          action: 'integration.encryption_rotated',
+          targetType: 'Integration',
+          targetId: id,
+        },
+      });
+    });
+    return { success: true };
+  }
+
+  private assertRedirect(redirectUri?: string) {
+    if (!redirectUri) return;
+    if (['test', 'development'].includes(this.env.NODE_ENV)) return;
+    if (
+      !(this.env.OAUTH_REDIRECT_URIS ?? '')
+        .split(',')
+        .map((entry) => entry.trim())
+        .includes(redirectUri)
+    )
+      throw new BadRequestException('OAuth redirect is not allowed');
   }
 
   private extractDeliveryId(
@@ -576,7 +700,11 @@ export class IntegrationsService {
         headers['x-goog-message-number'] ??
         headers['X-Goog-Message-Number'] ??
         headers['x-goog-channel-id'];
-      if (typeof msgNum === 'string') return msgNum;
+      const channel = headers['x-goog-channel-id'];
+      if (typeof msgNum === 'string' && typeof channel === 'string')
+        return createHash('sha256')
+          .update(JSON.stringify([channel, msgNum]))
+          .digest('hex');
     }
 
     // Fallback: SHA-256 of payload
@@ -609,6 +737,7 @@ export class IntegrationsService {
 
   private async findIntegrationForWebhook(
     provider: IntegrationProviderType,
+    headers: Record<string, string | string[] | undefined>,
     body: unknown,
   ): Promise<{ id: string; tenantId: string } | null> {
     const raw = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
@@ -617,27 +746,21 @@ export class IntegrationsService {
     const repo = raw.repository as { owner?: { id?: number | string } } | undefined;
     const externalAccountId = repo?.owner?.id ? String(repo.owner.id) : undefined;
 
-    if (externalAccountId) {
-      const found = await this.prisma.integration.findFirst({
-        where: {
-          provider,
-          externalAccountId,
-          status: 'CONNECTED',
-        },
-        select: { id: true, tenantId: true },
-      });
-      if (found) return found;
-    }
-
-    // 2. Default to the most recently updated active integration for provider
-    return this.prisma.integration.findFirst({
+    const channelId = headers['x-goog-channel-id'];
+    if (provider === 'GITHUB' && !externalAccountId) return null;
+    if (provider === 'GOOGLE_CALENDAR' && typeof channelId !== 'string') return null;
+    const matches = await this.prisma.integration.findMany({
       where: {
         provider,
         status: 'CONNECTED',
+        ...(provider === 'GITHUB'
+          ? { externalAccountId }
+          : { metadata: { path: ['channelId'], equals: String(channelId) } }),
       },
-      orderBy: { updatedAt: 'desc' },
       select: { id: true, tenantId: true },
+      take: 2,
     });
+    return matches.length === 1 ? matches[0]! : null;
   }
 
   private toResponseDto(record: {

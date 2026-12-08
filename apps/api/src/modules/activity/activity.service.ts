@@ -1,6 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
-import type { ActivityCreatedPayload } from '@nexora/contracts';
-import { PrismaService } from '@nexora/database';
+import type { ActivityCreatedPayload, ActorContext, TenantContext } from '@nexora/contracts';
+import { Prisma, PrismaService } from '@nexora/database';
 import { KafkaEventBus, createDomainEvent } from '@nexora/events';
 import { StructuredLoggerService } from '@nexora/observability';
 import { RedisService } from '@nexora/redis';
@@ -28,7 +28,9 @@ export class ActivityService {
 
   async record(input: RecordActivityInput) {
     const actorType = input.actorType ?? 'USER';
-    const metadata = input.metadata ?? null;
+    const metadata = input.projectId
+      ? { ...input.metadata, projectId: input.projectId }
+      : (input.metadata ?? null);
 
     const activity = await this.prisma.activity.create({
       data: {
@@ -104,7 +106,8 @@ export class ActivityService {
   }
 
   async list(
-    tenantId: string,
+    actor: ActorContext,
+    tenant: TenantContext,
     options: {
       entityType?: string;
       entityId?: string;
@@ -114,16 +117,34 @@ export class ActivityService {
     },
   ) {
     const limit = options.limit ?? 50;
+    const tenantId = tenant.tenantId;
+    // Resolve project visibility in SQL before pagination, including historical rows
+    // written before activity metadata consistently included the project ID.
+    const scope =
+      tenant.role === 'OWNER' || tenant.role === 'ADMIN'
+        ? Prisma.empty
+        : Prisma.sql`
+      AND (
+        EXISTS (SELECT FROM project_members pm JOIN projects p ON p.id=pm.project_id
+          WHERE pm.user_id=${actor.userId}::uuid AND p.tenant_id=a.tenant_id AND p.deleted_at IS NULL AND (
+            p.id::text=a.metadata->>'projectId' OR (a.entity_type='PROJECT' AND p.id=a.entity_id)
+            OR (a.entity_type='TASK' AND EXISTS (SELECT FROM tasks t WHERE t.id=a.entity_id AND t.tenant_id=a.tenant_id AND t.project_id=p.id))
+            OR (a.entity_type='DOCUMENT' AND EXISTS (SELECT FROM documents d WHERE d.id=a.entity_id AND d.tenant_id=a.tenant_id AND d.project_id=p.id))
+            OR (a.entity_type='MEETING' AND EXISTS (SELECT FROM meetings m WHERE m.id=a.entity_id AND m.tenant_id=a.tenant_id AND m.project_id=p.id))
+          ))
+        OR (a.entity_type='MEETING' AND EXISTS (SELECT FROM meetings m WHERE m.id=a.entity_id
+          AND m.tenant_id=a.tenant_id AND m.project_id IS NULL AND m.deleted_at IS NULL))
+      )`;
+    const page = await this.prisma.$queryRaw<{ id: string }[]>`SELECT a.id FROM activities a
+      WHERE a.tenant_id=${tenantId}::uuid ${scope}
+      ${options.entityType ? Prisma.sql`AND a.entity_type=${options.entityType}` : Prisma.empty}
+      ${options.entityId ? Prisma.sql`AND a.entity_id=${options.entityId}::uuid` : Prisma.empty}
+      ${options.actorId ? Prisma.sql`AND a.actor_id=${options.actorId}::uuid` : Prisma.empty}
+      ${options.cursor ? Prisma.sql`AND (a.created_at,a.id) < (SELECT a.created_at,a.id FROM activities a WHERE a.id=${options.cursor}::uuid AND a.tenant_id=${tenantId}::uuid ${scope})` : Prisma.empty}
+      ORDER BY a.created_at DESC,a.id DESC LIMIT ${limit + 1}`;
     const items = await this.prisma.activity.findMany({
-      where: {
-        tenantId,
-        ...(options.entityType ? { entityType: options.entityType } : {}),
-        ...(options.entityId ? { entityId: options.entityId } : {}),
-        ...(options.actorId ? { actorId: options.actorId } : {}),
-      },
-      take: limit + 1,
-      ...(options.cursor ? { cursor: { id: options.cursor }, skip: 1 } : {}),
-      orderBy: { createdAt: 'desc' },
+      where: { tenantId, id: { in: page.map((row) => row.id) } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
 
     const hasNext = items.length > limit;

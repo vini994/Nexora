@@ -1,0 +1,1350 @@
+{
+  "recordedAt": "2026-12-08T13:51:20.575Z",
+  "concurrency": 8,
+  "iterations": 25,
+  "loadModel": "closed-loop, no client pacing",
+  "host": {
+    "platform": "win32",
+    "osRelease": "10.0.19045",
+    "node": "v24.13.0",
+    "cpu": "Intel(R) Core(TM) i5-8365U CPU @ 1.60GHz",
+    "logicalCpus": 8,
+    "ramBytes": 16985837568
+  },
+  "targetSearchP95Ms": 1000,
+  "scenarios": {
+    "search": {
+      "requests": 200,
+      "success": 200,
+      "seconds": 39.2,
+      "requestsPerSecond": 5.1,
+      "errorRate": 0,
+      "status": {
+        "200": 200
+      },
+      "latencyMs": {
+        "p50": 1717.69,
+        "p95": 2522.17,
+        "p99": 2652.18
+      },
+      "peakConnections": 16,
+      "peakActive": 12,
+      "peakLockWaits": 0,
+      "databaseDelta": {
+        "blks_hit": 2340488,
+        "blks_read": 7838,
+        "xact_commit": 6725,
+        "xact_rollback": 0,
+        "temp_bytes": 0,
+        "deadlocks": 0
+      },
+      "bufferHitRate": 0.9966623032747582
+    },
+    "workspace": {
+      "requests": 200,
+      "success": 200,
+      "seconds": 5.59,
+      "requestsPerSecond": 35.76,
+      "errorRate": 0,
+      "status": {
+        "200": 200
+      },
+      "latencyMs": {
+        "p50": 209.48,
+        "p95": 337.48,
+        "p99": 378.38
+      },
+      "peakConnections": 16,
+      "peakActive": 8,
+      "peakLockWaits": 0,
+      "databaseDelta": {
+        "blks_hit": 662473,
+        "blks_read": 237,
+        "xact_commit": 2617,
+        "xact_rollback": 0,
+        "temp_bytes": 0,
+        "deadlocks": 0
+      },
+      "bufferHitRate": 0.999642377510525
+    },
+    "project": {
+      "requests": 200,
+      "success": 200,
+      "seconds": 2.69,
+      "requestsPerSecond": 74.43,
+      "errorRate": 0,
+      "status": {
+        "200": 200
+      },
+      "latencyMs": {
+        "p50": 100.48,
+        "p95": 157.83,
+        "p99": 180.77
+      },
+      "peakConnections": 16,
+      "peakActive": 4,
+      "peakLockWaits": 0,
+      "databaseDelta": {
+        "blks_hit": 1342326,
+        "blks_read": 796,
+        "xact_commit": 1034,
+        "xact_rollback": 0,
+        "temp_bytes": 0,
+        "deadlocks": 0
+      },
+      "bufferHitRate": 0.9994073509331245
+    },
+    "impact": {
+      "requests": 200,
+      "success": 200,
+      "seconds": 2.2,
+      "requestsPerSecond": 90.94,
+      "errorRate": 0,
+      "status": {
+        "200": 200
+      },
+      "latencyMs": {
+        "p50": 83.97,
+        "p95": 119.95,
+        "p99": 146.38
+      },
+      "peakConnections": 16,
+      "peakActive": 7,
+      "peakLockWaits": 0,
+      "databaseDelta": {
+        "blks_hit": 1394231,
+        "blks_read": 26,
+        "xact_commit": 1279,
+        "xact_rollback": 0,
+        "temp_bytes": 0,
+        "deadlocks": 0
+      },
+      "bufferHitRate": 0.9999813520749762
+    },
+    "mutation": {
+      "requests": 200,
+      "success": 200,
+      "seconds": 4.22,
+      "requestsPerSecond": 47.44,
+      "errorRate": 0,
+      "status": {
+        "200": 200
+      },
+      "latencyMs": {
+        "p50": 157.59,
+        "p95": 255.67,
+        "p99": 279.42
+      },
+      "peakConnections": 17,
+      "peakActive": 8,
+      "peakLockWaits": 0,
+      "databaseDelta": {
+        "blks_hit": 579299,
+        "blks_read": 156,
+        "xact_commit": 2648,
+        "xact_rollback": 0,
+        "temp_bytes": 0,
+        "deadlocks": 0
+      },
+      "bufferHitRate": 0.9997307815102122
+    },
+    "mixed": {
+      "requests": 200,
+      "success": 200,
+      "seconds": 13.13,
+      "requestsPerSecond": 15.23,
+      "errorRate": 0,
+      "status": {
+        "200": 200
+      },
+      "latencyMs": {
+        "p50": 132.69,
+        "p95": 2065.19,
+        "p99": 3107.58
+      },
+      "peakConnections": 17,
+      "peakActive": 11,
+      "peakLockWaits": 0,
+      "databaseDelta": {
+        "blks_hit": 1273935,
+        "blks_read": 42,
+        "xact_commit": 3404,
+        "xact_rollback": 0,
+        "temp_bytes": 0,
+        "deadlocks": 0
+      },
+      "bufferHitRate": 0.999967032371856
+    }
+  },
+  "searchQuality": [
+    {
+      "tenant": 0,
+      "project": 0,
+      "mode": "vector",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 0,
+      "project": 0,
+      "mode": "hybrid",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 0,
+      "project": 7,
+      "mode": "vector",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 0,
+      "project": 7,
+      "mode": "hybrid",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 0,
+      "project": 17,
+      "mode": "vector",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 0,
+      "project": 17,
+      "mode": "hybrid",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 1,
+      "project": 0,
+      "mode": "vector",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 1,
+      "project": 0,
+      "mode": "hybrid",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 1,
+      "project": 7,
+      "mode": "vector",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 1,
+      "project": 7,
+      "mode": "hybrid",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 1,
+      "project": 17,
+      "mode": "vector",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 1,
+      "project": 17,
+      "mode": "hybrid",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 2,
+      "project": 0,
+      "mode": "vector",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 2,
+      "project": 0,
+      "mode": "hybrid",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 2,
+      "project": 7,
+      "mode": "vector",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 2,
+      "project": 7,
+      "mode": "hybrid",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 2,
+      "project": 17,
+      "mode": "vector",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 2,
+      "project": 17,
+      "mode": "hybrid",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 3,
+      "project": 0,
+      "mode": "vector",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 3,
+      "project": 0,
+      "mode": "hybrid",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 3,
+      "project": 7,
+      "mode": "vector",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 3,
+      "project": 7,
+      "mode": "hybrid",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 3,
+      "project": 17,
+      "mode": "vector",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    },
+    {
+      "tenant": 3,
+      "project": 17,
+      "mode": "hybrid",
+      "rank": 1,
+      "status": 200,
+      "wrongProjectDocuments": 0
+    }
+  ],
+  "database": {
+    "settings": {
+      "postgres": "PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+      "pgvector": "0.8.7",
+      "max_connections": "100",
+      "shared_buffers": "128MB",
+      "work_mem": "4MB",
+      "hnsw_ef_search": "40",
+      "database_bytes": 203774999
+    },
+    "plans": {
+      "taskKeyword": {
+        "executionMs": 0.167,
+        "planningMs": 0.527,
+        "plan": {
+          "Node Type": "Limit",
+          "Actual Rows": 40,
+          "Actual Loops": 1,
+          "Actual Total Time": 0.152,
+          "Shared Hit Blocks": 11,
+          "Shared Read Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Index Scan",
+              "Relation Name": "tasks",
+              "Index Name": "tasks_tenant_id_updated_at_idx",
+              "Actual Rows": 40,
+              "Actual Loops": 1,
+              "Actual Total Time": 0.148,
+              "Rows Removed by Filter": 0,
+              "Shared Hit Blocks": 11,
+              "Shared Read Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0
+            }
+          ]
+        }
+      },
+      "tenantVector": {
+        "executionMs": 8.664,
+        "planningMs": 0.909,
+        "plan": {
+          "Node Type": "Limit",
+          "Actual Rows": 40,
+          "Actual Loops": 1,
+          "Actual Total Time": 8.602,
+          "Shared Hit Blocks": 3735,
+          "Shared Read Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Sort",
+              "Actual Rows": 40,
+              "Actual Loops": 1,
+              "Actual Total Time": 8.597,
+              "Shared Hit Blocks": 3735,
+              "Shared Read Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Sort Method": "top-N heapsort",
+              "Plans": [
+                {
+                  "Node Type": "Hash Join",
+                  "Actual Rows": 1200,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 8.318,
+                  "Shared Hit Blocks": 3732,
+                  "Shared Read Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Bitmap Heap Scan",
+                      "Relation Name": "document_chunks",
+                      "Actual Rows": 1200,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 0.412,
+                      "Rows Removed by Filter": 0,
+                      "Shared Hit Blocks": 57,
+                      "Shared Read Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Bitmap Index Scan",
+                          "Index Name": "document_chunks_tenant_id_created_at_idx",
+                          "Actual Rows": 1200,
+                          "Actual Loops": 1,
+                          "Actual Total Time": 0.03,
+                          "Shared Hit Blocks": 3,
+                          "Shared Read Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0
+                        }
+                      ]
+                    },
+                    {
+                      "Node Type": "Hash",
+                      "Actual Rows": 1200,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 0.65,
+                      "Shared Hit Blocks": 52,
+                      "Shared Read Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Hash Join",
+                          "Actual Rows": 1200,
+                          "Actual Loops": 1,
+                          "Actual Total Time": 0.49,
+                          "Shared Hit Blocks": 52,
+                          "Shared Read Blocks": 0,
+                          "Temp Read Blocks": 0,
+                          "Temp Written Blocks": 0,
+                          "Plans": [
+                            {
+                              "Node Type": "Bitmap Heap Scan",
+                              "Relation Name": "documents",
+                              "Actual Rows": 1200,
+                              "Actual Loops": 1,
+                              "Actual Total Time": 0.311,
+                              "Rows Removed by Filter": 0,
+                              "Shared Hit Blocks": 50,
+                              "Shared Read Blocks": 0,
+                              "Temp Read Blocks": 0,
+                              "Temp Written Blocks": 0,
+                              "Plans": [
+                                {
+                                  "Node Type": "Bitmap Index Scan",
+                                  "Index Name": "documents_tenant_id_created_at_idx",
+                                  "Actual Rows": 1200,
+                                  "Actual Loops": 1,
+                                  "Actual Total Time": 0.022,
+                                  "Shared Hit Blocks": 2,
+                                  "Shared Read Blocks": 0,
+                                  "Temp Read Blocks": 0,
+                                  "Temp Written Blocks": 0
+                                }
+                              ]
+                            },
+                            {
+                              "Node Type": "Hash",
+                              "Actual Rows": 20,
+                              "Actual Loops": 1,
+                              "Actual Total Time": 0.019,
+                              "Shared Hit Blocks": 2,
+                              "Shared Read Blocks": 0,
+                              "Temp Read Blocks": 0,
+                              "Temp Written Blocks": 0,
+                              "Plans": [
+                                {
+                                  "Node Type": "Seq Scan",
+                                  "Relation Name": "projects",
+                                  "Actual Rows": 20,
+                                  "Actual Loops": 1,
+                                  "Actual Total Time": 0.014,
+                                  "Rows Removed by Filter": 60,
+                                  "Shared Hit Blocks": 2,
+                                  "Shared Read Blocks": 0,
+                                  "Temp Read Blocks": 0,
+                                  "Temp Written Blocks": 0
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "dashboardCounts": {
+        "executionMs": 9.299,
+        "planningMs": 0.203,
+        "plan": {
+          "Node Type": "Aggregate",
+          "Actual Rows": 80,
+          "Actual Loops": 1,
+          "Actual Total Time": 9.263,
+          "Shared Hit Blocks": 763,
+          "Shared Read Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Bitmap Heap Scan",
+              "Relation Name": "tasks",
+              "Actual Rows": 17920,
+              "Actual Loops": 1,
+              "Actual Total Time": 6.48,
+              "Rows Removed by Filter": 80,
+              "Shared Hit Blocks": 763,
+              "Shared Read Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Bitmap Index Scan",
+                  "Index Name": "tasks_tenant_id_due_date_idx",
+                  "Actual Rows": 18060,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 0.493,
+                  "Shared Hit Blocks": 20,
+                  "Shared Read Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "worker": {
+    "events": 240,
+    "published": 240,
+    "processed": 240,
+    "publishMs": {
+      "p50": 931,
+      "p95": 1396,
+      "p99": 1501
+    },
+    "processingMs": {
+      "p50": 1276,
+      "p95": 2181,
+      "p99": 2294
+    }
+  },
+  "dataset": {
+    "projects": 80,
+    "tasks": 72000,
+    "comments": 25600,
+    "documents": 4800,
+    "meetings": 2000,
+    "vectors": 4800,
+    "searchable": 104480
+  },
+  "gate": {
+    "meetsSearch": false,
+    "noErrors": true,
+    "quality": true,
+    "converged": true
+  },
+  "containerCpuSamples": {
+    "nexora-postgres": {
+      "sampleCount": 10,
+      "peakPercent": 759.37
+    },
+    "nexora-redis": {
+      "sampleCount": 10,
+      "peakPercent": 7.09
+    },
+    "nexora-kafka": {
+      "sampleCount": 10,
+      "peakPercent": 176.77
+    }
+  },
+  "backendPoolLimitPerProcess": 10,
+  "workerRecovery": {
+    "killedWorker": true,
+    "publishedDuringOutage": true,
+    "processedAfterRestart": 1,
+    "elapsedMs": 29457
+  },
+  "brokerRecovery": {
+    "brokerPaused": true,
+    "interruptionMs": 5698,
+    "recoveredAfterMs": 6555,
+    "pendingRetryCount": 1,
+    "effects": 1
+  },
+  "singleClientProviderProfile": [
+    {
+      "name": "common",
+      "samples": [
+        {
+          "elapsedMs": 186,
+          "statements": [
+            {
+              "relation": "projects",
+              "duration": 15
+            },
+            {
+              "relation": "tasks",
+              "duration": 3
+            },
+            {
+              "relation": "projects",
+              "duration": 2
+            },
+            {
+              "relation": "comments",
+              "duration": 3
+            },
+            {
+              "relation": "users",
+              "duration": 1
+            },
+            {
+              "relation": "projects",
+              "duration": 2
+            },
+            {
+              "relation": "vector",
+              "duration": 39
+            },
+            {
+              "relation": "documents",
+              "duration": 3
+            },
+            {
+              "relation": "tasks",
+              "duration": 5
+            },
+            {
+              "relation": "meetings",
+              "duration": 3
+            },
+            {
+              "relation": "documents",
+              "duration": 18
+            },
+            {
+              "relation": "projects",
+              "duration": 2
+            },
+            {
+              "relation": "document_chunks",
+              "duration": 2
+            },
+            {
+              "relation": "meetings",
+              "duration": 2
+            },
+            {
+              "relation": "projects",
+              "duration": 1
+            },
+            {
+              "relation": "decisions",
+              "duration": 2
+            },
+            {
+              "relation": "meeting_decisions",
+              "duration": 2
+            },
+            {
+              "relation": "meeting_action_items",
+              "duration": 3
+            },
+            {
+              "relation": "activities",
+              "duration": 3
+            }
+          ]
+        },
+        {
+          "elapsedMs": 86,
+          "statements": [
+            {
+              "relation": "projects",
+              "duration": 2
+            },
+            {
+              "relation": "tasks",
+              "duration": 2
+            },
+            {
+              "relation": "projects",
+              "duration": 2
+            },
+            {
+              "relation": "comments",
+              "duration": 3
+            },
+            {
+              "relation": "users",
+              "duration": 1
+            },
+            {
+              "relation": "documents",
+              "duration": 2
+            },
+            {
+              "relation": "vector",
+              "duration": 25
+            },
+            {
+              "relation": "meetings",
+              "duration": 2
+            },
+            {
+              "relation": "projects",
+              "duration": 1
+            },
+            {
+              "relation": "tasks",
+              "duration": 3
+            },
+            {
+              "relation": "documents",
+              "duration": 18
+            },
+            {
+              "relation": "projects",
+              "duration": 1
+            },
+            {
+              "relation": "document_chunks",
+              "duration": 2
+            },
+            {
+              "relation": "meetings",
+              "duration": 4
+            },
+            {
+              "relation": "projects",
+              "duration": 1
+            },
+            {
+              "relation": "meeting_decisions",
+              "duration": 1
+            },
+            {
+              "relation": "decisions",
+              "duration": 2
+            },
+            {
+              "relation": "meeting_action_items",
+              "duration": 2
+            },
+            {
+              "relation": "activities",
+              "duration": 3
+            }
+          ]
+        },
+        {
+          "elapsedMs": 87,
+          "statements": [
+            {
+              "relation": "projects",
+              "duration": 1
+            },
+            {
+              "relation": "tasks",
+              "duration": 1
+            },
+            {
+              "relation": "projects",
+              "duration": 0
+            },
+            {
+              "relation": "comments",
+              "duration": 2
+            },
+            {
+              "relation": "users",
+              "duration": 0
+            },
+            {
+              "relation": "projects",
+              "duration": 1
+            },
+            {
+              "relation": "meetings",
+              "duration": 1
+            },
+            {
+              "relation": "documents",
+              "duration": 1
+            },
+            {
+              "relation": "tasks",
+              "duration": 3
+            },
+            {
+              "relation": "vector",
+              "duration": 32
+            },
+            {
+              "relation": "documents",
+              "duration": 25
+            },
+            {
+              "relation": "projects",
+              "duration": 2
+            },
+            {
+              "relation": "document_chunks",
+              "duration": 3
+            },
+            {
+              "relation": "meetings",
+              "duration": 4
+            },
+            {
+              "relation": "projects",
+              "duration": 1
+            },
+            {
+              "relation": "meeting_decisions",
+              "duration": 1
+            },
+            {
+              "relation": "decisions",
+              "duration": 2
+            },
+            {
+              "relation": "meeting_action_items",
+              "duration": 2
+            },
+            {
+              "relation": "activities",
+              "duration": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "selective",
+      "samples": [
+        {
+          "elapsedMs": 164,
+          "statements": [
+            {
+              "relation": "projects",
+              "duration": 2
+            },
+            {
+              "relation": "vector",
+              "duration": 58
+            },
+            {
+              "relation": "tasks",
+              "duration": 100
+            },
+            {
+              "relation": "comments",
+              "duration": 15
+            },
+            {
+              "relation": "meetings",
+              "duration": 0
+            },
+            {
+              "relation": "documents",
+              "duration": 1
+            },
+            {
+              "relation": "tasks",
+              "duration": 1
+            },
+            {
+              "relation": "projects",
+              "duration": 1
+            },
+            {
+              "relation": "documents",
+              "duration": 16
+            },
+            {
+              "relation": "projects",
+              "duration": 1
+            },
+            {
+              "relation": "document_chunks",
+              "duration": 1
+            },
+            {
+              "relation": "meetings",
+              "duration": 4
+            },
+            {
+              "relation": "decisions",
+              "duration": 0
+            },
+            {
+              "relation": "meeting_decisions",
+              "duration": 1
+            },
+            {
+              "relation": "meeting_action_items",
+              "duration": 0
+            },
+            {
+              "relation": "activities",
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "elapsedMs": 142,
+          "statements": [
+            {
+              "relation": "projects",
+              "duration": 0
+            },
+            {
+              "relation": "vector",
+              "duration": 63
+            },
+            {
+              "relation": "tasks",
+              "duration": 80
+            },
+            {
+              "relation": "comments",
+              "duration": 14
+            },
+            {
+              "relation": "projects",
+              "duration": 0
+            },
+            {
+              "relation": "documents",
+              "duration": 1
+            },
+            {
+              "relation": "meetings",
+              "duration": 1
+            },
+            {
+              "relation": "tasks",
+              "duration": 2
+            },
+            {
+              "relation": "documents",
+              "duration": 18
+            },
+            {
+              "relation": "projects",
+              "duration": 0
+            },
+            {
+              "relation": "document_chunks",
+              "duration": 2
+            },
+            {
+              "relation": "meetings",
+              "duration": 2
+            },
+            {
+              "relation": "decisions",
+              "duration": 0
+            },
+            {
+              "relation": "meeting_decisions",
+              "duration": 1
+            },
+            {
+              "relation": "meeting_action_items",
+              "duration": 0
+            },
+            {
+              "relation": "activities",
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "elapsedMs": 132,
+          "statements": [
+            {
+              "relation": "projects",
+              "duration": 0
+            },
+            {
+              "relation": "vector",
+              "duration": 61
+            },
+            {
+              "relation": "tasks",
+              "duration": 76
+            },
+            {
+              "relation": "comments",
+              "duration": 13
+            },
+            {
+              "relation": "meetings",
+              "duration": 0
+            },
+            {
+              "relation": "tasks",
+              "duration": 1
+            },
+            {
+              "relation": "projects",
+              "duration": 1
+            },
+            {
+              "relation": "documents",
+              "duration": 1
+            },
+            {
+              "relation": "documents",
+              "duration": 14
+            },
+            {
+              "relation": "projects",
+              "duration": 1
+            },
+            {
+              "relation": "document_chunks",
+              "duration": 1
+            },
+            {
+              "relation": "meetings",
+              "duration": 2
+            },
+            {
+              "relation": "decisions",
+              "duration": 0
+            },
+            {
+              "relation": "meeting_decisions",
+              "duration": 1
+            },
+            {
+              "relation": "meeting_action_items",
+              "duration": 1
+            },
+            {
+              "relation": "activities",
+              "duration": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "releaseGateRerun": {
+    "recordedAt": "2026-12-08T14:12:09.009Z",
+    "concurrency": 8,
+    "iterations": 25,
+    "dataset": {
+      "projects": 80,
+      "tasks": 72000,
+      "comments": 25600,
+      "documents": 4800,
+      "meetings": 2000,
+      "vectors": 4800,
+      "searchable": 104480
+    },
+    "scenarios": {
+      "search": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 37.36,
+        "requestsPerSecond": 5.35,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 1635.21,
+          "p95": 2186.63,
+          "p99": 2625.6
+        },
+        "peakConnections": 16,
+        "peakActive": 11,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 2366735,
+          "blks_read": 5497,
+          "xact_commit": 6920,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9976827730171417
+      },
+      "workspace": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 4.68,
+        "requestsPerSecond": 42.7,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 173.83,
+          "p95": 276.3,
+          "p99": 301.09
+        },
+        "peakConnections": 16,
+        "peakActive": 9,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 641045,
+          "blks_read": 233,
+          "xact_commit": 2458,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.999636663038495
+      },
+      "project": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 2.2,
+        "requestsPerSecond": 91.09,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 84.41,
+          "p95": 105.77,
+          "p99": 115.31
+        },
+        "peakConnections": 16,
+        "peakActive": 5,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 1277876,
+          "blks_read": 995,
+          "xact_commit": 1130,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9992219700032294
+      },
+      "impact": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 2.18,
+        "requestsPerSecond": 91.65,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 82.03,
+          "p95": 124.48,
+          "p99": 153.89
+        },
+        "peakConnections": 16,
+        "peakActive": 7,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 1574540,
+          "blks_read": 172,
+          "xact_commit": 1391,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9998907736779805
+      },
+      "mutation": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 3.89,
+        "requestsPerSecond": 51.36,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 147.93,
+          "p95": 229.94,
+          "p99": 255.33
+        },
+        "peakConnections": 18,
+        "peakActive": 5,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 504255,
+          "blks_read": 127,
+          "xact_commit": 2390,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.999748206716338
+      },
+      "mixed": {
+        "requests": 200,
+        "success": 200,
+        "seconds": 13.51,
+        "requestsPerSecond": 14.81,
+        "errorRate": 0,
+        "status": {
+          "200": 200
+        },
+        "latencyMs": {
+          "p50": 137.34,
+          "p95": 2336.59,
+          "p99": 2815.63
+        },
+        "peakConnections": 18,
+        "peakActive": 12,
+        "peakLockWaits": 0,
+        "databaseDelta": {
+          "blks_hit": 1281714,
+          "blks_read": 53,
+          "xact_commit": 3584,
+          "xact_rollback": 0,
+          "temp_bytes": 0,
+          "deadlocks": 0
+        },
+        "bufferHitRate": 0.9999586508312354
+      }
+    },
+    "worker": {
+      "events": 240,
+      "published": 240,
+      "processed": 240,
+      "publishMs": {
+        "p50": 943,
+        "p95": 1775,
+        "p99": 2000
+      },
+      "processingMs": {
+        "p50": 1156,
+        "p95": 2030,
+        "p99": 2134
+      }
+    },
+    "benchmarkGate": {
+      "meetsSearch": false,
+      "noErrors": true,
+      "quality": true,
+      "converged": true
+    },
+    "brokerRecovery": {
+      "brokerPaused": true,
+      "interruptionMs": 5565,
+      "recoveredAfterMs": 6388,
+      "pendingRetryCount": 1,
+      "effects": 1
+    },
+    "workerRecovery": {
+      "killedWorker": true,
+      "publishedDuringOutage": true,
+      "processedAfterRestart": 1,
+      "elapsedMs": 29102
+    },
+    "verification": {
+      "localGate": "FAILED",
+      "checks": {
+        "prisma validate": "PASSED",
+        "prisma generate": "PASSED",
+        "empty and populated migrations": "PASSED",
+        "migrate regression database": "PASSED",
+        "format": "PASSED",
+        "lint": "PASSED",
+        "build": "PASSED",
+        "typecheck": "PASSED",
+        "OpenAPI": "PASSED",
+        "unit": "PASSED",
+        "live integration": "PASSED",
+        "end-to-end and security": "PASSED",
+        "migrate benchmark database": "PASSED",
+        "benchmark seed": "PASSED",
+        "authorization matrix": "PASSED",
+        "performance and event lag": "FAILED",
+        "isolated Kafka broker recovery": "PASSED",
+        "worker process recovery": "PASSED"
+      }
+    }
+  }
+}

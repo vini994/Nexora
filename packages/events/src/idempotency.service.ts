@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '@nexora/database';
+import { type Prisma, PrismaService } from '@nexora/database';
 import { StructuredLoggerService } from '@nexora/observability';
 
 export interface IdempotentExecutionResult<T> {
@@ -40,6 +40,22 @@ export class IdempotencyService {
         tenantId,
       },
       update: {},
+    });
+  }
+
+  async executeDatabaseEffect<T>(
+    eventId: string,
+    consumerGroup: string,
+    tenantId: string,
+    handler: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<IdempotentExecutionResult<T>> {
+    return this.prisma.$transaction(async (tx) => {
+      const claim = await tx.processedEvent.createMany({
+        data: [{ eventId, consumerGroup, tenantId }],
+        skipDuplicates: true,
+      });
+      if (!claim.count) return { executed: false };
+      return { executed: true, result: await handler(tx) };
     });
   }
 

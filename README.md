@@ -1,68 +1,76 @@
-# Nexora
+# NEXORA
 
-Production-grade AI Operating System for Teams.
+NEXORA is a multi-tenant AI operating system for teams. The NestJS API hosts projects, tasks, collaboration, search, meetings, integrations, RAG, agent runs, approvals and notifications. Separate processes run the Kafka workers and Socket.IO gateway. The [Phase 14 audit](docs/development/phase-14-audit.md) records which paths have been exercised and which remain incomplete.
 
-> **Current Stage:** Phase 0 — Repository Architecture & Engineering Foundation.
+## Local development
 
-## Architecture
+Use Node 22.9 or newer, pnpm 10.34.9 and Docker Compose. Run the following from the repository root. Copy the environment template on first setup and replace its local JWT value with a generated secret. The Compose stack supplies PostgreSQL 16 with pgvector, Redis and Kafka. For document transfers between processes, configure an existing S3-compatible bucket and credentials. In-memory storage is process-local.
 
-Nexora follows a **Modular Monolith + Worker Processes + Realtime Process + Event Bus** architecture:
-
-- **`apps/api`**: NestJS HTTP API hosting modular domain boundaries, health probes, request tracing, and centralized error handling.
-- **`apps/worker`**: Background worker process for asynchronous jobs, Kafka consumers, AI/RAG pipelines, and scheduled tasks.
-- **`apps/realtime`**: WebSocket gateway process for live collaboration, notifications, and agent streaming.
-- **`packages/*`**: Shared foundation libraries (`config`, `database`, `events`, `auth`, `observability`, `contracts`, `common`).
-
-See [docs/architecture/system-overview.md](docs/architecture/system-overview.md) and [docs/adr/ADR-001-modular-monolith.md](docs/adr/ADR-001-modular-monolith.md).
-
-## Prerequisites
-
-- Node.js >= 22
-- pnpm >= 10
-- Docker & Docker Compose (for local PostgreSQL, Redis, Kafka)
-
-## Getting Started
-
-```bash
-# 1. Install dependencies
-pnpm install
-
-# 2. Generate Prisma Client
-pnpm prisma:generate
-
-# 3. (Optional) Copy environment template
+```sh
 cp .env.example .env
-
-# 4. Start local infrastructure (PostgreSQL, Redis, Kafka, Kafka UI)
-pnpm docker:up
-
-# 5. Run the API locally
-pnpm dev:api
-```
-
-## Verification Commands
-
-```bash
-pnpm lint          # ESLint across workspace
-pnpm typecheck     # TypeScript strict type checking
-pnpm test:unit     # Unit tests
-pnpm test:integration
-pnpm test:e2e      # E2E smoke tests
-pnpm build         # Build all packages and apps
-```
-
-## Health & API Endpoints
-
-- `GET /health/live` & `GET /v1/health/live` — Liveness probe (independent of external services)
-- `GET /health/ready` & `GET /v1/health/ready` — Readiness probe (checks PostgreSQL, Redis, Kafka)
-- `GET /docs` & `GET /docs-json` — Swagger UI and OpenAPI JSON specification
-
-## Database Migrations
-
-```bash
-pnpm prisma:migrate:dev -- --name <migration_name>
+pnpm install --frozen-lockfile
+docker compose up -d --wait postgres redis kafka
+pnpm exec prisma validate
+pnpm prisma:generate
 pnpm prisma:migrate:deploy
-pnpm prisma:migrate:status
+pnpm build
 ```
 
-See [docs/runbooks/database-migrations.md](docs/runbooks/database-migrations.md).
+Start each process in its own terminal at the repository root. Node loads the same root environment before Nest initializes.
+
+```sh
+node --env-file=.env apps/api/dist/main.js
+node --env-file=.env apps/worker/dist/main.js
+node --env-file=.env apps/realtime/dist/main.js
+```
+
+The API listens on port 3000 and realtime on 3001 by default. Use `/health/live` for process liveness, `/health/ready` for dependency health and `/docs` or `/docs-json` for the HTTP contract.
+
+## Verification
+
+Use a separate disposable database for E2E fixtures. On first setup with the default Compose user, run `docker compose exec -T postgres createdb -U nexora nexora_test`. Set `TEST_DATABASE_URL` in the shell to the test URL in your environment template. For the migration command only, set `DATABASE_URL` to that same URL. In PowerShell a separate test terminal can run the following after exporting `TEST_DATABASE_URL`.
+
+```powershell
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
+pnpm prisma:migrate:deploy
+pnpm lint
+pnpm typecheck
+pnpm build
+pnpm test:unit --runInBand
+$env:RUN_LIVE_INFRA_TESTS = 'true'
+pnpm test:integration --runInBand
+Remove-Item Env:RUN_LIVE_INFRA_TESTS
+pnpm test:e2e --runInBand
+```
+
+The live integration suite exercises Kafka send/receive, Redis TTLs and PostgreSQL connectivity. E2E suites also invoke consumer entry points directly. See the [migration runbook](docs/runbooks/database-migrations.md) for deployments.
+
+## Scheduled operations
+
+Run the API and worker against the same PostgreSQL database. The worker creates deadline, digest, approval-expiry, integration and search maintenance jobs. API background runners execute jobs that reuse API domain services. Tenant owners and admins can inspect jobs under `/v1/jobs`. New agent runs return a persisted queued run by default. Set `defer: false` in the body to use the synchronous compatibility path. See the [job operations runbook](docs/runbooks/background-jobs.md).
+
+## Product brief planning
+
+Submit a brief or indexed documents to `POST /v1/project-plans`. With API jobs enabled, the existing runner generates a draft, then the API exposes its evidence, dependencies, duplicate candidates and mutation preview. Apply requires explicit approval of the current version. See the [planning API](docs/api/README.md#project-planning) and [Phase 16 record](docs/development/phase-16.md).
+
+## Proactive workspace intelligence
+
+The worker consumes persisted domain events and debounces project recomputation through the durable jobs runner. The API shows evidence, inferred blockers, downstream impact and duplicate work for projects the caller can access. Inferred findings never update a task. Use the [intelligence API](docs/api/README.md#workspace-intelligence) to review findings or request approval for a proposed change.
+
+## Workspace billing
+
+Set `BILLING_PROVIDER=local` to simulate checkout and subscription transitions in development. Workspace owners and admins can inspect and manage billing through `/v1/billing`. The API and worker must share the same configuration for plan limits and Stripe test-mode reconciliation. See the [billing API](docs/api/README.md#workspace-billing) and [Phase 18 setup and recovery guide](docs/development/phase-18.md).
+
+## Enterprise security and governance
+
+The API issues session-backed access tokens and an HttpOnly refresh cookie. Tenant owners can export scoped workspace data, set retention for deleted documents, and schedule deletion. Documents require scanning before the API grants access to the binary. See the [Phase 19 record and setup](docs/development/phase-19.md) and [threat model](docs/architecture/threat-model.md).
+
+## Browser integration
+
+The backend exposes tenant, project, personal work and agent read models under `/v1/dashboards`. The dependency-free `@nexora/api-client` package uses generated OpenAPI types. See the [API integration guide](docs/frontend/api-integration-guide.md) for browser sessions, Socket.IO resynchronization, pagination and document uploads. Run `pnpm openapi:generate` to update the contracts and `pnpm openapi:check` after building to verify them.
+
+## Backend release rehearsal and demo
+
+Phase 21 provides deterministic fixtures, a 100,000-object benchmark profile, and a local release runner. Start the existing Docker infrastructure and use separate databases with the `nexora_release_` prefix. The [load runbook](tests/load/README.md) describes `pnpm release:verify` and the credential-free demo. The [backend release report](docs/development/backend-release-report.md) records measured results and the readiness decision.
+
+The Phase 21.1 gate requires three consecutive successful eight-client benchmarks. See the [release report](docs/development/backend-release-report.md) for the measured decision.

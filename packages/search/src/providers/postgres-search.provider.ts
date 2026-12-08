@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { HttpException, Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_ENV_TOKEN, type AppEnv } from '@nexora/config';
 import type {
@@ -114,7 +114,10 @@ export class PostgresSearchProvider implements SearchProvider {
               query,
               context,
               limit + offset + 30,
-            )
+            ).catch((error: unknown) => {
+              if (error instanceof HttpException && error.getStatus() === 403) return [];
+              throw error;
+            })
           : Promise.resolve([]),
       ]);
 
@@ -334,7 +337,48 @@ export class PostgresSearchProvider implements SearchProvider {
         orderBy: { createdAt: 'desc' },
       });
 
+      const ids = (type: string) =>
+        comments.filter((c) => c.entityType === type).map((c) => c.entityId);
+      const project = {
+        tenantId: context.tenantId,
+        deletedAt: null,
+        ...(query.projectId
+          ? { id: query.projectId }
+          : hasProjectConstraint
+            ? { id: { in: allowedProjectIds } }
+            : {}),
+      };
+      const common = { tenantId: context.tenantId, deletedAt: null };
+      const [projects, tasks, meetings, documents] = await Promise.all([
+        this.prisma.project.findMany({
+          where: { AND: [project, { id: { in: ids('PROJECT') } }] },
+          select: { id: true },
+        }),
+        this.prisma.task.findMany({
+          where: { ...common, id: { in: ids('TASK') }, project },
+          select: { id: true },
+        }),
+        this.prisma.meeting.findMany({
+          where: {
+            ...common,
+            id: { in: ids('MEETING') },
+            OR: [{ project }, ...(!query.projectId ? [{ projectId: null }] : [])],
+          },
+          select: { id: true },
+        }),
+        this.prisma.document.findMany({
+          where: { ...common, id: { in: ids('DOCUMENT') }, project },
+          select: { id: true },
+        }),
+      ]);
+      const visible = new Set([
+        ...projects.map((p) => 'PROJECT' + p.id),
+        ...tasks.map((t) => 'TASK' + t.id),
+        ...meetings.map((m) => 'MEETING' + m.id),
+        ...documents.map((d) => 'DOCUMENT' + d.id),
+      ]);
       comments.forEach((c) => {
+        if (!visible.has(c.entityType + c.entityId)) return;
         const score = this.calculateKeywordScore(queryText, '', c.content);
         results.push({
           id: c.id,
@@ -683,15 +727,22 @@ export class PostgresSearchProvider implements SearchProvider {
    */
   private async executeVectorSearch(
     queryText: string,
-    _permittedTypes: SearchEntityType[],
+    permittedTypes: SearchEntityType[],
     query: SearchQueryInput,
     context: SearchSecurityContext,
     fetchLimit: number,
   ): Promise<SearchResultItem[]> {
-    if (!queryText) return [];
+    if (
+      !queryText ||
+      !permittedTypes.includes('DOCUMENT') ||
+      (query.status && !VALID_DOCUMENT_STATUSES.has(query.status))
+    )
+      return [];
 
     // Generate query embedding vector
-    const queryVector = await this.embeddingProvider.generateEmbedding(queryText);
+    const queryVector = await this.embeddingProvider.generateEmbedding(queryText, {
+      billing: { tenantId: context.tenantId, operation: 'SEARCH_EMBEDDING' },
+    });
     const vectorString = `[${queryVector.join(',')}]`;
 
     const isSuper = Boolean(context.isSuperAdminOrOwner);
@@ -713,50 +764,31 @@ export class PostgresSearchProvider implements SearchProvider {
     let rows: RawVectorRow[] = [];
 
     try {
-      if (isSuper || (allowedProjects.length === 0 && isSuper)) {
-        // Superadmin: all projects in tenant
-        rows = await this.prisma.$queryRaw<RawVectorRow[]>`
-          SELECT 
-            dc.id AS chunk_id,
-            dc.document_id,
-            dc.chunk_index,
-            dc.content,
-            (1 - (dc.embedding_vector <=> ${vectorString}::vector)) AS similarity,
-            d.name AS document_name,
-            d.project_id,
-            d.uploaded_by,
-            dc.created_at
-          FROM document_chunks dc
-          JOIN documents d ON dc.document_id = d.id
-          WHERE dc.tenant_id = ${context.tenantId}::uuid
-            AND d.deleted_at IS NULL
-            AND dc.embedding_vector IS NOT NULL
-          ORDER BY dc.embedding_vector <=> ${vectorString}::vector
-          LIMIT ${fetchLimit}
-        `;
-      } else {
-        // Enforce project access filter
-        rows = await this.prisma.$queryRaw<RawVectorRow[]>`
-          SELECT 
-            dc.id AS chunk_id,
-            dc.document_id,
-            dc.chunk_index,
-            dc.content,
-            (1 - (dc.embedding_vector <=> ${vectorString}::vector)) AS similarity,
-            d.name AS document_name,
-            d.project_id,
-            d.uploaded_by,
-            dc.created_at
-          FROM document_chunks dc
-          JOIN documents d ON dc.document_id = d.id
-          WHERE dc.tenant_id = ${context.tenantId}::uuid
-            AND d.deleted_at IS NULL
-            AND dc.embedding_vector IS NOT NULL
-            AND d.project_id = ANY(${allowedProjects}::uuid[])
-          ORDER BY dc.embedding_vector <=> ${vectorString}::vector
-          LIMIT ${fetchLimit}
-        `;
-      }
+      // The scalar subquery is an InitPlan. A generic prepared plan would otherwise
+      // convert the text vector for every candidate, and similarity could repeat the distance.
+      rows = await this.prisma.$queryRaw<RawVectorRow[]>`
+        WITH nearest AS MATERIALIZED (
+        SELECT
+          dc.id AS chunk_id, dc.document_id, dc.chunk_index, dc.content,
+          (dc.embedding_vector <=> (SELECT ${vectorString}::vector)) AS distance,
+          d.name AS document_name, d.project_id, d.uploaded_by, dc.created_at
+        FROM document_chunks dc
+        JOIN documents d ON dc.document_id = d.id AND dc.tenant_id = d.tenant_id
+        JOIN projects p ON p.id = d.project_id AND p.tenant_id = d.tenant_id AND p.deleted_at IS NULL
+        WHERE dc.tenant_id = ${context.tenantId}::uuid
+          AND d.deleted_at IS NULL
+          AND dc.embedding_vector IS NOT NULL
+          ${isSuper ? Prisma.empty : Prisma.sql`AND d.project_id = ANY(${allowedProjects}::uuid[])`}
+          ${query.projectId ? Prisma.sql`AND d.project_id = ${query.projectId}::uuid` : Prisma.empty}
+          ${query.status ? Prisma.sql`AND d.status::text = ${query.status}` : Prisma.empty}
+          ${query.authorId ? Prisma.sql`AND d.uploaded_by = ${query.authorId}::uuid` : Prisma.empty}
+          ${query.startDate ? Prisma.sql`AND d.created_at >= ${new Date(query.startDate)}` : Prisma.empty}
+          ${query.endDate ? Prisma.sql`AND d.created_at <= ${new Date(query.endDate)}` : Prisma.empty}
+        ORDER BY distance
+        LIMIT ${fetchLimit}
+        )
+        SELECT nearest.*, 1 - distance AS similarity FROM nearest ORDER BY distance
+      `;
     } catch (err) {
       this.logger.warn(
         `Vector query failed or vector extension not configured (${err instanceof Error ? err.message : String(err)}); falling back to empty vector results`,

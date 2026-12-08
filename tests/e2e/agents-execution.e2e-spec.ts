@@ -285,6 +285,7 @@ describe('Phase 11: Autonomous Agent Architecture & Controlled Tools (E2E)', () 
         .post('/v1/agents/runs')
         .set('Authorization', `Bearer ${managerAToken}`)
         .send({
+          defer: false,
           prompt: 'Create a project named Mobile App and create task Setup React Native',
           title: 'Mobile App Kickoff Run',
         });
@@ -296,7 +297,8 @@ describe('Phase 11: Autonomous Agent Architecture & Controlled Tools (E2E)', () 
       expect(validated.currentStep).toBe(validated.totalSteps);
       expect(validated.actions).toBeDefined();
       expect(validated.actions!.length).toBeGreaterThanOrEqual(2);
-      expect(validated.totalTokens).toBeGreaterThan(0);
+      // The local planner and database tools make no model calls.
+      expect(validated.totalTokens).toBe(0);
 
       // Verify all actions completed successfully
       for (const action of validated.actions!) {
@@ -334,6 +336,7 @@ describe('Phase 11: Autonomous Agent Architecture & Controlled Tools (E2E)', () 
         .post('/v1/agents/runs')
         .set('Authorization', `Bearer ${memberAToken}`)
         .send({
+          defer: false,
           prompt: 'Send an email to stakeholders@partner.org with sprint milestone update',
           title: 'Stakeholder Notification',
         });
@@ -394,6 +397,7 @@ describe('Phase 11: Autonomous Agent Architecture & Controlled Tools (E2E)', () 
         .post('/v1/agents/runs')
         .set('Authorization', `Bearer ${memberAToken}`)
         .send({
+          defer: false,
           prompt: 'Send an email to unauthorized-contact@unknown.org regarding secrets',
         });
 
@@ -431,9 +435,7 @@ describe('Phase 11: Autonomous Agent Architecture & Controlled Tools (E2E)', () 
       const res = await request(apiApp.getHttpServer())
         .post('/v1/agents/runs')
         .set('Authorization', `Bearer ${viewerAToken}`)
-        .send({
-          prompt: 'Create task for security audit',
-        });
+        .send({ defer: false, prompt: 'Create task for security audit' });
 
       expect(res.status).toBe(403);
     });
@@ -461,6 +463,7 @@ describe('Phase 11: Autonomous Agent Architecture & Controlled Tools (E2E)', () 
         .post('/v1/agents/runs')
         .set('Authorization', `Bearer ${memberAToken}`)
         .send({
+          defer: false,
           prompt: "Create task Normal Task'; DROP TABLE users; -- for sprint review",
         });
 
@@ -474,9 +477,7 @@ describe('Phase 11: Autonomous Agent Architecture & Controlled Tools (E2E)', () 
       const res = await request(apiApp.getHttpServer())
         .post('/v1/agents/runs')
         .set('Authorization', `Bearer ${memberAToken}`)
-        .send({
-          prompt: 'Create task Setup CI; rm -rf / for sprint',
-        });
+        .send({ defer: false, prompt: 'Create task Setup CI; rm -rf / for sprint' });
 
       expect(res.status).toBe(400);
       const errorMsg = res.body.error?.message ?? res.body.message;
@@ -489,6 +490,7 @@ describe('Phase 11: Autonomous Agent Architecture & Controlled Tools (E2E)', () 
         .post('/v1/agents/runs')
         .set('Authorization', `Bearer ${memberAToken}`)
         .send({
+          defer: false,
           prompt: `Create task Infiltrate project`,
           projectId: projectBId, // Project belongs to Tenant B!
         });
@@ -511,9 +513,7 @@ describe('Phase 11: Autonomous Agent Architecture & Controlled Tools (E2E)', () 
       const createRes = await request(apiApp.getHttpServer())
         .post('/v1/agents/runs')
         .set('Authorization', `Bearer ${memberAToken}`)
-        .send({
-          prompt: 'Send an email to team@example.com for status check',
-        });
+        .send({ defer: false, prompt: 'Send an email to team@example.com for status check' });
 
       expect(createRes.status).toBe(201);
       const runIdToCancel = createRes.body.id;
@@ -643,6 +643,7 @@ describe('Phase 11: Autonomous Agent Architecture & Controlled Tools (E2E)', () 
         .post('/v1/agents/runs')
         .set('Authorization', `Bearer ${memberAToken}`)
         .send({
+          defer: false,
           prompt: 'Send an email to partner-fail@domain.com for status check',
         });
 
@@ -700,7 +701,7 @@ describe('Phase 11: Autonomous Agent Architecture & Controlled Tools (E2E)', () 
       const res = await request(apiApp.getHttpServer())
         .post('/v1/agents/runs')
         .set('Authorization', `Bearer ${memberAToken}`)
-        .send({ prompt: '' });
+        .send({ defer: false, prompt: '' });
 
       expect(res.status).toBe(400);
     });

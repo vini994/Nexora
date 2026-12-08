@@ -1,3 +1,4 @@
+import { sortDirection } from '../../read-pagination';
 import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { AppException } from '@nexora/common';
 import type {
@@ -6,7 +7,7 @@ import type {
   TaskUpdatedPayload,
   TenantContext,
 } from '@nexora/contracts';
-import { OutboxService, PrismaService } from '@nexora/database';
+import { OutboxService, type Prisma, PrismaService } from '@nexora/database';
 import { KafkaEventBus, createDomainEvent } from '@nexora/events';
 import { StructuredLoggerService } from '@nexora/observability';
 import { RedisService } from '@nexora/redis';
@@ -43,11 +44,24 @@ export class TasksService {
     @Optional() private readonly eventBus?: KafkaEventBus,
   ) {}
 
-  async create(actor: ActorContext, tenant: TenantContext, dto: CreateTaskDto) {
-    await this.projectAuth.assertProjectAccess(actor, tenant, dto.projectId, ['OWNER', 'EDITOR']);
+  async create(
+    actor: ActorContext,
+    tenant: TenantContext,
+    dto: CreateTaskDto,
+    tx?: Prisma.TransactionClient,
+    options?: { isMilestone?: boolean },
+  ) {
+    await this.projectAuth.assertProjectAccess(
+      actor,
+      tenant,
+      dto.projectId,
+      ['OWNER', 'EDITOR'],
+      {},
+      tx,
+    );
 
     if (dto.parentTaskId) {
-      const parent = await this.prisma.task.findUnique({ where: { id: dto.parentTaskId } });
+      const parent = await (tx ?? this.prisma).task.findUnique({ where: { id: dto.parentTaskId } });
       if (
         !parent ||
         parent.tenantId !== tenant.tenantId ||
@@ -63,15 +77,16 @@ export class TasksService {
     }
 
     if (dto.assigneeId) {
-      await this.assertTenantMember(tenant.tenantId, dto.assigneeId);
+      await this.assertTenantMember(tenant.tenantId, dto.assigneeId, tx);
     }
 
-    const task = await this.prisma.$transaction(async (tx) => {
+    const write = async (tx: Prisma.TransactionClient) => {
       const createdTask = await tx.task.create({
         data: {
           tenantId: tenant.tenantId,
           projectId: dto.projectId,
           parentTaskId: dto.parentTaskId ?? null,
+          isMilestone: options?.isMilestone ?? false,
           title: dto.title.trim(),
           description: dto.description ?? null,
           status: dto.status ?? 'BACKLOG',
@@ -104,16 +119,21 @@ export class TasksService {
       });
 
       return createdTask;
-    });
+    };
+    const task = tx ? await write(tx) : await this.prisma.$transaction(write);
 
-    await this.auditService.record({
-      action: 'task.created',
-      tenantId: tenant.tenantId,
-      actorUserId: actor.userId,
-      targetType: 'task',
-      targetId: task.id,
-      metadata: { projectId: task.projectId },
-    });
+    await this.auditService.record(
+      {
+        action: 'task.created',
+        tenantId: tenant.tenantId,
+        actorUserId: actor.userId,
+        targetType: 'task',
+        targetId: task.id,
+        metadata: { projectId: task.projectId },
+      },
+      tx,
+    );
+    if (tx) return task;
 
     await this.activityService.record({
       tenantId: tenant.tenantId,
@@ -207,27 +227,37 @@ export class TasksService {
       ]);
     }
 
-    const items = await this.prisma.task.findMany({
-      where: {
+    const direction = sortDirection(query);
+    const where = {
+      tenantId: tenant.tenantId,
+      ...(query.q?.trim()
+        ? { title: { contains: query.q.trim(), mode: 'insensitive' as const } }
+        : {}),
+      deletedAt: null,
+      ...(query.projectId ? { projectId: query.projectId } : {}),
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.priority ? { priority: query.priority } : {}),
+      ...(query.assigneeId ? { assigneeId: query.assigneeId } : {}),
+      ...(query.parentTaskId ? { parentTaskId: query.parentTaskId } : {}),
+      project: {
         tenantId: tenant.tenantId,
         deletedAt: null,
-        ...(query.projectId ? { projectId: query.projectId } : {}),
-        ...(query.status ? { status: query.status } : {}),
-        ...(query.priority ? { priority: query.priority } : {}),
-        ...(query.assigneeId ? { assigneeId: query.assigneeId } : {}),
-        ...(query.parentTaskId ? { parentTaskId: query.parentTaskId } : {}),
-        ...(!query.projectId && !isTenantAdmin
-          ? {
-              project: {
-                deletedAt: null,
-                members: { some: { userId: actor.userId } },
-              },
-            }
-          : {}),
+        ...(!isTenantAdmin ? { members: { some: { userId: actor.userId } } } : {}),
       },
+    };
+    if (
+      query.cursor &&
+      !(await this.prisma.task.findFirst({
+        where: { ...where, id: query.cursor },
+        select: { id: true },
+      }))
+    )
+      throw new AppException('Cursor unavailable', 'INVALID_CURSOR', HttpStatus.BAD_REQUEST);
+    const items = await this.prisma.task.findMany({
+      where,
       take: limit + 1,
       ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      orderBy: [{ createdAt: direction }, { id: direction }],
     });
 
     const hasMore = items.length > limit;
@@ -242,7 +272,7 @@ export class TasksService {
   }
 
   async update(actor: ActorContext, tenant: TenantContext, taskId: string, dto: UpdateTaskDto) {
-    await this.loadTaskAndAssertAccess(actor, tenant, taskId, ['OWNER', 'EDITOR']);
+    const previous = await this.loadTaskAndAssertAccess(actor, tenant, taskId, ['OWNER', 'EDITOR']);
 
     if (dto.assigneeId) {
       await this.assertTenantMember(tenant.tenantId, dto.assigneeId);
@@ -297,7 +327,11 @@ export class TasksService {
         version: t.version,
         aggregateType: 'TASK',
         aggregateId: t.id,
-        payload: outboxPayload,
+        payload: {
+          ...outboxPayload,
+          previousDueDate: previous.dueDate?.toISOString() ?? null,
+          dueDate: t.dueDate?.toISOString() ?? null,
+        },
       });
 
       return t;
@@ -367,61 +401,10 @@ export class TasksService {
   }
 
   async assign(actor: ActorContext, tenant: TenantContext, taskId: string, dto: AssignTaskDto) {
-    await this.loadTaskAndAssertAccess(actor, tenant, taskId, ['OWNER', 'EDITOR']);
-
-    if (dto.assigneeId) {
-      await this.assertTenantMember(tenant.tenantId, dto.assigneeId);
-    }
-
-    const updated = await this.prisma.task.updateMany({
-      where: {
-        id: taskId,
-        tenantId: tenant.tenantId,
-        version: dto.version,
-        deletedAt: null,
-      },
-      data: {
-        assigneeId: dto.assigneeId ?? null,
-        version: { increment: 1 },
-      },
+    return this.update(actor, tenant, taskId, {
+      version: dto.version,
+      assigneeId: dto.assigneeId ?? null,
     });
-
-    if (updated.count === 0) {
-      throw new AppException('Task version conflict', 'VERSION_CONFLICT', HttpStatus.CONFLICT);
-    }
-
-    const task = await this.prisma.task.findUniqueOrThrow({ where: { id: taskId } });
-
-    await this.activityService.record({
-      tenantId: tenant.tenantId,
-      actorType: 'USER',
-      actorId: actor.userId,
-      action: task.status === 'DONE' ? 'task.completed' : 'task.updated',
-      entityType: 'TASK',
-      entityId: task.id,
-      metadata: {
-        title: task.title,
-        status: task.status,
-        priority: task.priority,
-        version: task.version,
-      },
-      projectId: task.projectId,
-    });
-
-    try {
-      await this.redis.publish(
-        `project:${task.projectId}:tasks`,
-        JSON.stringify({ event: 'task.updated', data: task }),
-      );
-      await this.redis.publish(
-        `task:${task.id}:updates`,
-        JSON.stringify({ event: 'task.updated', data: task }),
-      );
-    } catch {
-      // Redis publishing is best-effort
-    }
-
-    return task;
   }
 
   async changeStatus(
@@ -510,26 +493,37 @@ export class TasksService {
   async archive(actor: ActorContext, tenant: TenantContext, taskId: string, version: number) {
     await this.loadTaskAndAssertAccess(actor, tenant, taskId, ['OWNER', 'EDITOR']);
 
-    const updated = await this.prisma.task.updateMany({
-      where: {
-        id: taskId,
-        tenantId: tenant.tenantId,
-        version,
-        deletedAt: null,
-      },
-      data: {
-        deletedAt: new Date(),
-        version: { increment: 1 },
-      },
-    });
+    await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.task.updateMany({
+        where: {
+          id: taskId,
+          tenantId: tenant.tenantId,
+          version,
+          deletedAt: null,
+        },
+        data: {
+          deletedAt: new Date(),
+          version: { increment: 1 },
+        },
+      });
 
-    if (updated.count === 0) {
-      throw new AppException(
-        'Task version conflict or already archived',
-        'VERSION_CONFLICT',
-        HttpStatus.CONFLICT,
-      );
-    }
+      if (updated.count === 0) {
+        throw new AppException(
+          'Task version conflict or already archived',
+          'VERSION_CONFLICT',
+          HttpStatus.CONFLICT,
+        );
+      }
+
+      await this.outboxService.create(tx, {
+        tenantId: tenant.tenantId,
+        eventType: 'task.archived',
+        aggregateType: 'TASK',
+        aggregateId: taskId,
+        version: version + 1,
+        payload: { taskId, tenantId: tenant.tenantId },
+      });
+    });
 
     return { archived: true, id: taskId };
   }
@@ -539,15 +533,22 @@ export class TasksService {
     tenant: TenantContext,
     sourceTaskId: string,
     dto: CreateDependencyDto,
+    tx?: Prisma.TransactionClient,
   ) {
-    const sourceTask = await this.loadTaskAndAssertAccess(actor, tenant, sourceTaskId, [
-      'OWNER',
-      'EDITOR',
-    ]);
-    const targetTask = await this.loadTaskAndAssertAccess(actor, tenant, dto.targetTaskId, [
-      'OWNER',
-      'EDITOR',
-    ]);
+    const sourceTask = await this.loadTaskAndAssertAccess(
+      actor,
+      tenant,
+      sourceTaskId,
+      ['OWNER', 'EDITOR'],
+      tx,
+    );
+    const targetTask = await this.loadTaskAndAssertAccess(
+      actor,
+      tenant,
+      dto.targetTaskId,
+      ['OWNER', 'EDITOR'],
+      tx,
+    );
 
     if (sourceTask.id === targetTask.id) {
       throw new AppException(
@@ -565,49 +566,64 @@ export class TasksService {
       );
     }
 
-    const existing = await this.prisma.taskDependency.findUnique({
-      where: {
-        sourceTaskId_targetTaskId_dependencyType: {
-          sourceTaskId: sourceTask.id,
-          targetTaskId: targetTask.id,
-          dependencyType: dto.dependencyType,
+    const write = async (tx: Prisma.TransactionClient) => {
+      // Serialize graph writers before reading edges under PostgreSQL READ COMMITTED.
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${sourceTask.projectId}::uuid
+        AND tenant_id = ${tenant.tenantId}::uuid FOR UPDATE`;
+      const existing = await tx.taskDependency.findUnique({
+        where: {
+          sourceTaskId_targetTaskId_dependencyType: {
+            sourceTaskId: sourceTask.id,
+            targetTaskId: targetTask.id,
+            dependencyType: dto.dependencyType,
+          },
         },
-      },
-    });
+      });
 
-    if (existing) {
-      throw new AppException(
-        'Dependency already exists',
-        'DUPLICATE_DEPENDENCY',
-        HttpStatus.CONFLICT,
-      );
-    }
+      if (existing) {
+        throw new AppException(
+          'Dependency already exists',
+          'DUPLICATE_DEPENDENCY',
+          HttpStatus.CONFLICT,
+        );
+      }
 
-    const projectEdges = await this.loadProjectEdges(tenant.tenantId, sourceTask.projectId);
-    const cycleCheck = wouldCreateCycle(projectEdges, {
-      sourceTaskId: sourceTask.id,
-      targetTaskId: targetTask.id,
-      dependencyType: dto.dependencyType,
-    });
-
-    if (cycleCheck.createsCycle) {
-      throw new AppException(
-        'Dependency would create a cycle in the task graph',
-        'DEPENDENCY_CYCLE_DETECTED',
-        HttpStatus.CONFLICT,
-        { cyclePath: cycleCheck.path },
-      );
-    }
-
-    const dep = await this.prisma.taskDependency.create({
-      data: {
-        tenantId: tenant.tenantId,
+      const projectEdges = await this.loadProjectEdges(tenant.tenantId, sourceTask.projectId, tx);
+      const cycleCheck = wouldCreateCycle(projectEdges, {
         sourceTaskId: sourceTask.id,
         targetTaskId: targetTask.id,
         dependencyType: dto.dependencyType,
-        createdBy: actor.userId,
-      },
-    });
+      });
+
+      if (cycleCheck.createsCycle) {
+        throw new AppException(
+          'Dependency would create a cycle in the task graph',
+          'DEPENDENCY_CYCLE_DETECTED',
+          HttpStatus.CONFLICT,
+          { cyclePath: cycleCheck.path },
+        );
+      }
+
+      const record = await tx.taskDependency.create({
+        data: {
+          tenantId: tenant.tenantId,
+          sourceTaskId: sourceTask.id,
+          targetTaskId: targetTask.id,
+          dependencyType: dto.dependencyType,
+          createdBy: actor.userId,
+        },
+      });
+      await this.outboxService.create(tx, {
+        tenantId: tenant.tenantId,
+        eventType: 'task.dependency_added',
+        aggregateType: 'TASK',
+        aggregateId: sourceTask.id,
+        payload: { taskId: sourceTask.id, tenantId: tenant.tenantId },
+      });
+      return record;
+    };
+    if (tx) return write(tx);
+    const dep = await this.prisma.$transaction(write, { isolationLevel: 'ReadCommitted' });
 
     await this.activityService.record({
       tenantId: tenant.tenantId,
@@ -643,7 +659,16 @@ export class TasksService {
       );
     }
 
-    await this.prisma.taskDependency.delete({ where: { id: dependencyId } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.taskDependency.delete({ where: { id: dependencyId } });
+      await this.outboxService.create(tx, {
+        tenantId: tenant.tenantId,
+        eventType: 'task.dependency_removed',
+        aggregateType: 'TASK',
+        aggregateId: sourceTaskId,
+        payload: { taskId: sourceTaskId, tenantId: tenant.tenantId },
+      });
+    });
     return { removed: true, id: dependencyId };
   }
 
@@ -730,8 +755,9 @@ export class TasksService {
     tenant: TenantContext,
     taskId: string,
     allowedRoles: readonly ('OWNER' | 'EDITOR' | 'COMMENTER' | 'VIEWER')[],
+    db: Prisma.TransactionClient = this.prisma,
   ) {
-    const task = await this.prisma.task.findUnique({ where: { id: taskId } });
+    const task = await db.task.findUnique({ where: { id: taskId } });
     if (!task) {
       throw new AppException('Task not found', 'TASK_NOT_FOUND', HttpStatus.NOT_FOUND);
     }
@@ -746,12 +772,16 @@ export class TasksService {
       throw new AppException('Task is archived', 'TASK_ARCHIVED', HttpStatus.NOT_FOUND);
     }
 
-    await this.projectAuth.assertProjectAccess(actor, tenant, task.projectId, allowedRoles);
+    await this.projectAuth.assertProjectAccess(actor, tenant, task.projectId, allowedRoles, {}, db);
     return task;
   }
 
-  private async assertTenantMember(tenantId: string, userId: string): Promise<void> {
-    const membership = await this.prisma.membership.findUnique({
+  private async assertTenantMember(
+    tenantId: string,
+    userId: string,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<void> {
+    const membership = await db.membership.findUnique({
       where: { tenantId_userId: { tenantId, userId } },
     });
     if (!membership || membership.status !== 'ACTIVE') {
@@ -766,12 +796,13 @@ export class TasksService {
   private async loadProjectEdges(
     tenantId: string,
     projectId: string,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<DependencyEdgeRecord[]> {
-    return this.prisma.taskDependency.findMany({
+    return db.taskDependency.findMany({
       where: {
         tenantId,
-        sourceTask: { projectId, deletedAt: null },
-        targetTask: { projectId, deletedAt: null },
+        sourceTask: { tenantId, projectId, deletedAt: null },
+        targetTask: { tenantId, projectId, deletedAt: null },
       },
       select: {
         sourceTaskId: true,

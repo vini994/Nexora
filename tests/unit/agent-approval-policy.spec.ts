@@ -1,3 +1,5 @@
+import type { ProjectsService } from '../../apps/api/src/modules/projects/projects.service';
+import type { TasksService } from '../../apps/api/src/modules/tasks/tasks.service';
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import type { ActorContext, TenantContext } from '@nexora/contracts';
@@ -66,7 +68,13 @@ describe('Phase 12 Unit: PolicyEngine & ApprovalService Security Guardrails', ()
   const mockRecord = jest.fn();
   const mockApprovalUpdateMany = jest.fn();
 
+  const membershipLookup = jest.fn();
   const mockPrisma = {
+    $transaction: (fn: (tx: unknown) => unknown) => fn(mockPrisma),
+    $queryRaw: jest.fn().mockResolvedValue([{ id: validTaskId }]),
+    agentRun: { findFirst: jest.fn().mockResolvedValue({ id: validTaskId }) },
+    outboxEvent: { create: jest.fn() },
+    membership: { findFirst: membershipLookup },
     project: { findFirst: jest.fn() },
     task: { findFirst: jest.fn() },
     agentApproval: {
@@ -98,6 +106,9 @@ describe('Phase 12 Unit: PolicyEngine & ApprovalService Security Guardrails', ()
 
   beforeEach(() => {
     jest.clearAllMocks();
+    membershipLookup.mockImplementation(({ where }: { where: { userId: string } }) =>
+      Promise.resolve({ role: where.userId === actorMember.userId ? 'MEMBER' : 'ADMIN' }),
+    );
 
     mockPrisma.project.findFirst.mockResolvedValue({
       id: validProjectId,
@@ -110,9 +121,13 @@ describe('Phase 12 Unit: PolicyEngine & ApprovalService Security Guardrails', ()
 
     const searchTool = new WorkspaceSearchTool(mockPrisma);
     const createTaskTool = new CreateTaskTool(mockPrisma);
-    const updateTaskTool = new UpdateTaskTool(mockPrisma);
+    const updateTaskTool = new UpdateTaskTool(mockPrisma, {
+      update: jest.fn(),
+    } as unknown as TasksService);
     const createCommentTool = new CreateCommentTool(mockPrisma);
-    const createProjectTool = new CreateProjectTool(mockPrisma);
+    const createProjectTool = new CreateProjectTool({
+      create: jest.fn(),
+    } as unknown as ProjectsService);
     const scheduleMeetingTool = new ScheduleMeetingTool(mockPrisma);
     const sendEmailTool = new SendEmailTool();
     const githubCreateIssueTool = new GitHubCreateIssueTool(mockPrisma);
@@ -276,6 +291,7 @@ describe('Phase 12 Unit: PolicyEngine & ApprovalService Security Guardrails', ()
           action: 'agent.approval_requested',
           targetId: approvalId,
         }),
+        undefined,
       );
     });
 
@@ -574,7 +590,14 @@ describe('Phase 12 Unit: PolicyEngine & ApprovalService Security Guardrails', ()
 
       expect(result.status).toBe('EXECUTED');
       expect(mockApprovalUpdateMany).toHaveBeenCalledWith({
-        where: { id: approvalId, status: 'APPROVED' },
+        where: {
+          id: approvalId,
+          tenantId: validTenantId,
+          expiresAt: { gt: expect.any(Date) },
+          agentRun: expect.objectContaining({ tenantId: validTenantId }),
+          approver: expect.objectContaining({ status: 'ACTIVE' }),
+          status: 'APPROVED',
+        },
         data: { status: 'EXECUTED' },
       });
       expect(mockRecord).toHaveBeenCalledWith(

@@ -1,3 +1,5 @@
+import type { ProjectsService } from '../../apps/api/src/modules/projects/projects.service';
+import type { TasksService } from '../../apps/api/src/modules/tasks/tasks.service';
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import type { ActorContext, TenantContext } from '@nexora/contracts';
@@ -22,7 +24,9 @@ describe('Phase 11 Unit: PolicyEngine & Tool Security Guardrails', () => {
   let policyEngine: PolicyEngine;
   let toolRegistry: ToolRegistry;
 
+  const membershipLookup = jest.fn();
   const mockPrisma = {
+    membership: { findFirst: membershipLookup },
     project: {
       findFirst: jest.fn(),
     },
@@ -63,6 +67,9 @@ describe('Phase 11 Unit: PolicyEngine & Tool Security Guardrails', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    membershipLookup.mockImplementation(({ where }: { where: { userId: string } }) =>
+      Promise.resolve({ role: where.userId === actorMember.userId ? 'MEMBER' : 'ADMIN' }),
+    );
     mockPrisma.project.findFirst.mockResolvedValue({
       id: validProjectId,
       tenantId: tenantA.tenantId,
@@ -71,9 +78,13 @@ describe('Phase 11 Unit: PolicyEngine & Tool Security Guardrails', () => {
 
     const searchTool = new WorkspaceSearchTool(mockPrisma);
     const createTaskTool = new CreateTaskTool(mockPrisma);
-    const updateTaskTool = new UpdateTaskTool(mockPrisma);
+    const updateTaskTool = new UpdateTaskTool(mockPrisma, {
+      update: jest.fn(),
+    } as unknown as TasksService);
     const createCommentTool = new CreateCommentTool(mockPrisma);
-    const createProjectTool = new CreateProjectTool(mockPrisma);
+    const createProjectTool = new CreateProjectTool({
+      create: jest.fn(),
+    } as unknown as ProjectsService);
     const scheduleMeetingTool = new ScheduleMeetingTool(mockPrisma);
     const sendEmailTool = new SendEmailTool();
     const githubCreateIssueTool = new GitHubCreateIssueTool(mockPrisma);
@@ -146,6 +157,18 @@ describe('Phase 11 Unit: PolicyEngine & Tool Security Guardrails', () => {
   });
 
   describe('RBAC & Permission Checks', () => {
+    it('denies execution after membership revocation despite a cached admin context', async () => {
+      membershipLookup.mockResolvedValueOnce(null);
+      await expect(
+        policyEngine.evaluateAction(
+          'create_task',
+          { title: 'Task', projectId: validProjectId },
+          actorAdmin,
+          tenantA,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
     it('should allow tool execution when actor possesses required permission', async () => {
       mockPrisma.project.findFirst.mockResolvedValue({
         id: validProjectId,

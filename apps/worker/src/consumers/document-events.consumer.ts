@@ -1,3 +1,4 @@
+import { DocumentScanService } from '../services/document-scan.service';
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import {
@@ -31,6 +32,7 @@ export class DocumentEventsConsumer implements OnModuleInit, OnModuleDestroy {
     private readonly idempotency: IdempotencyService,
     private readonly prisma: PrismaService,
     private readonly processor: DocumentProcessorService,
+    private readonly scanner: DocumentScanService,
     private readonly logger: StructuredLoggerService,
     @Inject(STORAGE_SERVICE_TOKEN) private readonly storage: StorageService,
   ) {}
@@ -103,9 +105,18 @@ export class DocumentEventsConsumer implements OnModuleInit, OnModuleDestroy {
   ): Promise<void> {
     const { documentId, tenantId, projectId, storageKey, mimeType } = payload;
 
+    if (tenantId !== envelope.tenantId || documentId !== envelope.aggregateId) {
+      throw new Error('Document event identity mismatch');
+    }
     // Check if document exists and is not soft deleted
     const doc = await this.prisma.document.findUnique({
-      where: { id: documentId },
+      where: {
+        id: documentId,
+        tenantId,
+        projectId,
+        tenant: { status: 'ACTIVE' },
+        project: { tenantId, deletedAt: null },
+      },
     });
 
     if (!doc || doc.deletedAt !== null) {
@@ -116,21 +127,32 @@ export class DocumentEventsConsumer implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
+    if (doc.storageKey !== storageKey || doc.mimeType !== mimeType)
+      throw new Error('Document upload metadata mismatch');
+    if (doc.status === 'PROCESSED' && doc.scannedAt) return;
+
     // Step 1: Update status to PROCESSING
-    await this.prisma.document.update({
-      where: { id: documentId },
+    await this.prisma.document.updateMany({
+      where: { id: documentId, tenantId, status: { not: 'PROCESSED' } },
       data: { status: 'PROCESSING', errorReason: null },
     });
 
     try {
       // Step 2: Download object from storage
-      const objectData = await this.storage.getObject(storageKey);
+      const objectData = await this.storage.getObject(storageKey, Number(doc.sizeBytes));
       if (!objectData || !objectData.data) {
         throw new Error(`Binary object ${storageKey} could not be retrieved from storage`);
       }
 
+      if (BigInt(objectData.data.length) !== doc.sizeBytes) throw new Error('FILE_SIZE_MISMATCH');
+      await this.scanner.inspect(objectData.data, mimeType);
       // Step 3: Extraction
-      const rawText = this.processor.extractText(objectData.data, mimeType || objectData.mimeType);
+      const extractable = ['text/plain', 'text/csv', 'text/markdown', 'application/json'].includes(
+        mimeType,
+      );
+      const rawText = extractable
+        ? this.processor.extractText(objectData.data.subarray(0, 100000), mimeType)
+        : '';
 
       // Step 4: Normalization
       const normalized = this.processor.normalizeText(rawText);
@@ -138,11 +160,32 @@ export class DocumentEventsConsumer implements OnModuleInit, OnModuleDestroy {
       // Step 5: Chunking
       const chunks = this.processor.chunkText(normalized, { chunkSize: 500, overlap: 100 });
 
+      const totalTokens = chunks.reduce((acc, c) => acc + c.tokenCount, 0);
+
+      // Step 9: Publish processed event
+      const processedPayload: DocumentProcessedPayload = {
+        documentId,
+        tenantId,
+        projectId,
+        chunkCount: chunks.length,
+        totalTokens,
+      };
+
       // Step 6 & 7: Embeddings & Indexing Foundation
       await this.prisma.$transaction(async (tx) => {
+        const claim = await tx.processedEvent.createMany({
+          data: [{ eventId: envelope.eventId, consumerGroup: this.consumerGroup, tenantId }],
+          skipDuplicates: true,
+        });
+        if (!claim.count) return;
+        const eligible = await tx.document.updateMany({
+          where: { id: documentId, tenantId, deletedAt: null, tenant: { status: 'ACTIVE' } },
+          data: { status: 'PROCESSING' },
+        });
+        if (!eligible.count) return;
         // Clear any previous chunks for idempotency / re-runs
         await tx.documentChunk.deleteMany({
-          where: { documentId },
+          where: { documentId, tenantId },
         });
 
         if (chunks.length > 0) {
@@ -185,33 +228,24 @@ export class DocumentEventsConsumer implements OnModuleInit, OnModuleDestroy {
           where: { id: documentId },
           data: {
             status: 'PROCESSED',
+            scannedAt: new Date(),
             errorReason: null,
           },
         });
-      });
-
-      const totalTokens = chunks.reduce((acc, c) => acc + c.tokenCount, 0);
-
-      // Step 9: Publish processed event
-      const processedPayload: DocumentProcessedPayload = {
-        documentId,
-        tenantId,
-        projectId,
-        chunkCount: chunks.length,
-        totalTokens,
-      };
-
-      await this.eventBus.publishEnvelope(DOMAIN_TOPICS.DOCUMENT_EVENTS, {
-        eventId: randomUUID(),
-        eventType: DOCUMENT_PROCESSED_EVENT,
-        version: 1,
-        tenantId,
-        aggregateType: 'DOCUMENT',
-        aggregateId: documentId,
-        occurredAt: new Date().toISOString(),
-        correlationId: envelope.correlationId,
-        causationId: envelope.eventId,
-        payload: processedPayload,
+        await tx.outboxEvent.create({
+          data: {
+            eventId: randomUUID(),
+            eventType: DOCUMENT_PROCESSED_EVENT,
+            version: 1,
+            tenantId,
+            aggregateType: 'DOCUMENT',
+            aggregateId: documentId,
+            occurredAt: new Date().toISOString(),
+            correlationId: envelope.correlationId,
+            causationId: envelope.eventId,
+            payload: { ...processedPayload },
+          },
+        });
       });
 
       this.logger.log(
@@ -219,42 +253,40 @@ export class DocumentEventsConsumer implements OnModuleInit, OnModuleDestroy {
         DocumentEventsConsumer.name,
       );
     } catch (error) {
-      const errorReason = error instanceof Error ? error.message : 'Unknown processing error';
+      const reason = error instanceof Error ? error.message : '';
+      const errorReason = /^[A-Z_]{5,50}$/.test(reason) ? reason : 'DOCUMENT_PROCESSING_FAILED';
 
       this.logger.error(
         `Failed to process document ${documentId}: ${errorReason}`,
-        error instanceof Error ? error.stack : undefined,
+        undefined,
         DocumentEventsConsumer.name,
       );
 
-      // Update document to FAILED
-      await this.prisma.document.update({
-        where: { id: documentId },
-        data: {
-          status: 'FAILED',
+      await this.prisma.$transaction(async (tx) => {
+        const failed = await tx.document.updateMany({
+          where: { id: documentId, tenantId, status: { not: 'PROCESSED' } },
+          data: { status: 'FAILED', errorReason },
+        });
+        if (!failed.count) return;
+        const failedPayload: DocumentFailedPayload = {
+          documentId,
+          tenantId,
+          projectId,
           errorReason,
-        },
-      });
-
-      // Publish failed event
-      const failedPayload: DocumentFailedPayload = {
-        documentId,
-        tenantId,
-        projectId,
-        errorReason,
-      };
-
-      await this.eventBus.publishEnvelope(DOMAIN_TOPICS.DOCUMENT_EVENTS, {
-        eventId: randomUUID(),
-        eventType: DOCUMENT_FAILED_EVENT,
-        version: 1,
-        tenantId,
-        aggregateType: 'DOCUMENT',
-        aggregateId: documentId,
-        occurredAt: new Date().toISOString(),
-        correlationId: envelope.correlationId,
-        causationId: envelope.eventId,
-        payload: failedPayload,
+        };
+        await tx.outboxEvent.create({
+          data: {
+            eventId: randomUUID(),
+            eventType: DOCUMENT_FAILED_EVENT,
+            tenantId,
+            occurredAt: new Date(),
+            aggregateType: 'DOCUMENT',
+            aggregateId: documentId,
+            causationId: envelope.eventId,
+            correlationId: envelope.correlationId,
+            payload: { ...failedPayload },
+          },
+        });
       });
 
       // Re-throw so Kafka consumer can execute retry policy / DLQ if applicable

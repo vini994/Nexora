@@ -1,0 +1,5733 @@
+{
+  "operations": {
+    "HealthController_getLive": {
+      "response": { "$ref": "#/components/schemas/Wire1" },
+      "parameters": [],
+      "public": true
+    },
+    "HealthController_getReady": {
+      "response": { "$ref": "#/components/schemas/Wire2" },
+      "parameters": [],
+      "public": true
+    },
+    "ActivityController_list": {
+      "response": { "$ref": "#/components/schemas/Wire5" },
+      "parameters": [
+        { "name": "entityType", "in": "query", "required": false, "schema": { "type": "string" } },
+        {
+          "name": "entityId",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "actorId",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "AgentsController_createRun": {
+      "response": { "$ref": "#/components/schemas/Wire9" },
+      "body": { "$ref": "#/components/schemas/Wire14" },
+      "parameters": [],
+      "public": false
+    },
+    "AgentsController_listRuns": {
+      "response": { "$ref": "#/components/schemas/Wire16" },
+      "parameters": [
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        { "name": "offset", "in": "query", "required": false, "schema": { "type": "integer" } },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "PLANNING",
+              "WAITING_FOR_APPROVAL",
+              "EXECUTING",
+              "COMPLETED",
+              "FAILED",
+              "CANCELLED",
+              "EXPIRED"
+            ]
+          }
+        },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["newest", "oldest"] }
+        },
+        { "name": "q", "in": "query", "required": false, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "AgentsController_getRun": {
+      "response": { "$ref": "#/components/schemas/Wire9" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "AgentsController_approveAction": {
+      "response": { "$ref": "#/components/schemas/Wire9" },
+      "body": { "$ref": "#/components/schemas/Wire17" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "actionId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "AgentsController_cancelRun": {
+      "response": { "$ref": "#/components/schemas/Wire9" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "AgentsController_listApprovals": {
+      "response": { "$ref": "#/components/schemas/Wire18" },
+      "parameters": [
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        { "name": "offset", "in": "query", "required": false, "schema": { "type": "integer" } },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": ["CANCELLED", "EXPIRED", "PENDING", "APPROVED", "REJECTED", "EXECUTED"]
+          }
+        },
+        {
+          "name": "agentRunId",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["newest", "oldest"] }
+        },
+        { "name": "q", "in": "query", "required": false, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "AgentsController_getApproval": {
+      "response": { "$ref": "#/components/schemas/Wire19" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "AgentsController_approve": {
+      "response": { "$ref": "#/components/schemas/Wire19" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "AgentsController_reject": {
+      "response": { "$ref": "#/components/schemas/Wire19" },
+      "body": { "$ref": "#/components/schemas/Wire20" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "AgentsController_executeApproval": {
+      "response": { "$ref": "#/components/schemas/Wire21" },
+      "body": { "$ref": "#/components/schemas/Wire22" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "AgentsController_listTools": {
+      "response": { "$ref": "#/components/schemas/Wire23" },
+      "parameters": [],
+      "public": false
+    },
+    "AiController_queryRag": {
+      "response": { "$ref": "#/components/schemas/Wire25" },
+      "body": { "$ref": "#/components/schemas/Wire28" },
+      "parameters": [],
+      "public": false
+    },
+    "AiController_triggerRiskAnalysis": {
+      "response": { "$ref": "#/components/schemas/Wire29" },
+      "body": { "$ref": "#/components/schemas/Wire32" },
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "AiController_getRiskAnalysis": {
+      "response": { "$ref": "#/components/schemas/Wire29" },
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "AiController_getTenantBudget": {
+      "response": { "$ref": "#/components/schemas/Wire33" },
+      "parameters": [],
+      "public": false
+    },
+    "AiController_updateTenantBudget": {
+      "response": { "$ref": "#/components/schemas/Wire33" },
+      "body": { "$ref": "#/components/schemas/Wire34" },
+      "parameters": [],
+      "public": false
+    },
+    "AiController_listUsage": {
+      "response": { "$ref": "#/components/schemas/Wire35" },
+      "parameters": [
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        { "name": "offset", "in": "query", "required": false, "schema": { "type": "integer" } },
+        { "name": "provider", "in": "query", "required": false, "schema": { "type": "string" } },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["newest", "oldest"] }
+        },
+        { "name": "q", "in": "query", "required": false, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "AuditController_list": {
+      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire37" } },
+      "parameters": [
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } }
+      ],
+      "public": false
+    },
+    "AuthController_register": {
+      "response": { "$ref": "#/components/schemas/Wire38" },
+      "body": { "$ref": "#/components/schemas/Wire41" },
+      "parameters": [],
+      "public": true
+    },
+    "AuthController_login": {
+      "response": { "$ref": "#/components/schemas/Wire42" },
+      "body": { "$ref": "#/components/schemas/Wire45" },
+      "parameters": [],
+      "public": true
+    },
+    "AuthController_refresh": {
+      "response": { "$ref": "#/components/schemas/Wire46" },
+      "parameters": [],
+      "public": true
+    },
+    "AuthController_list": {
+      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire47" } },
+      "parameters": [],
+      "public": false
+    },
+    "AuthController_revoke": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "AuthController_switchTenant": {
+      "response": { "$ref": "#/components/schemas/Wire48" },
+      "body": { "$ref": "#/components/schemas/Wire50" },
+      "parameters": [],
+      "public": false
+    },
+    "IdentityController_requestReset": {
+      "response": { "$ref": "#/components/schemas/Wire51" },
+      "body": { "$ref": "#/components/schemas/Wire52" },
+      "parameters": [],
+      "public": true
+    },
+    "IdentityController_reset": {
+      "body": { "$ref": "#/components/schemas/Wire53" },
+      "parameters": [],
+      "public": true
+    },
+    "IdentityController_sendVerification": { "parameters": [], "public": false },
+    "IdentityController_verify": {
+      "body": { "$ref": "#/components/schemas/Wire54" },
+      "parameters": [],
+      "public": false
+    },
+    "IdentityController_invite": {
+      "body": { "$ref": "#/components/schemas/Wire55" },
+      "parameters": [],
+      "public": false
+    },
+    "IdentityController_accept": {
+      "response": { "$ref": "#/components/schemas/Wire56" },
+      "body": { "$ref": "#/components/schemas/Wire54" },
+      "parameters": [],
+      "public": false
+    },
+    "BillingController_plans": {
+      "response": {
+        "type": "array",
+        "items": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire57" },
+            { "$ref": "#/components/schemas/Wire58" }
+          ]
+        }
+      },
+      "parameters": [],
+      "public": false
+    },
+    "BillingController_subscription": {
+      "response": { "$ref": "#/components/schemas/Wire59" },
+      "parameters": [],
+      "public": false
+    },
+    "BillingController_usage": {
+      "response": { "$ref": "#/components/schemas/Wire60" },
+      "parameters": [],
+      "public": false
+    },
+    "BillingController_invoices": {
+      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire64" } },
+      "parameters": [],
+      "public": false
+    },
+    "BillingController_checkout": {
+      "response": { "$ref": "#/components/schemas/Wire65" },
+      "body": { "$ref": "#/components/schemas/Wire66" },
+      "parameters": [],
+      "public": false
+    },
+    "BillingController_portal": {
+      "response": { "$ref": "#/components/schemas/Wire67" },
+      "parameters": [],
+      "public": false
+    },
+    "BillingController_simulate": {
+      "response": { "$ref": "#/components/schemas/Wire59" },
+      "body": { "$ref": "#/components/schemas/Wire68" },
+      "parameters": [],
+      "public": false
+    },
+    "BillingWebhookController_stripeWebhook": {
+      "response": { "$ref": "#/components/schemas/Wire69" },
+      "parameters": [],
+      "public": true
+    },
+    "CommentsController_create": {
+      "response": { "$ref": "#/components/schemas/Wire70" },
+      "body": { "$ref": "#/components/schemas/Wire72" },
+      "parameters": [],
+      "public": false
+    },
+    "CommentsController_list": {
+      "response": { "$ref": "#/components/schemas/Wire73" },
+      "parameters": [
+        {
+          "name": "entityType",
+          "in": "query",
+          "required": true,
+          "schema": { "type": "string", "enum": ["TASK", "PROJECT", "MEETING", "DOCUMENT"] }
+        },
+        { "name": "entityId", "in": "query", "required": true, "schema": { "type": "string" } },
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["newest", "oldest"] }
+        },
+        { "name": "q", "in": "query", "required": false, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "CommentsController_update": {
+      "response": { "$ref": "#/components/schemas/Wire76" },
+      "body": { "$ref": "#/components/schemas/Wire78" },
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "CommentsController_delete": {
+      "response": { "$ref": "#/components/schemas/Wire79" },
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "DashboardController_tenant": {
+      "response": { "$ref": "#/components/schemas/Wire80" },
+      "parameters": [
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": ["PLANNING", "COMPLETED", "ACTIVE", "ARCHIVED", "ON_HOLD"]
+          }
+        },
+        { "name": "q", "in": "query", "required": false, "schema": { "type": "string" } },
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["newest", "oldest"] }
+        }
+      ],
+      "public": false
+    },
+    "DashboardController_projects": {
+      "response": { "$ref": "#/components/schemas/Wire81" },
+      "parameters": [
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": ["PLANNING", "COMPLETED", "ACTIVE", "ARCHIVED", "ON_HOLD"]
+          }
+        },
+        { "name": "q", "in": "query", "required": false, "schema": { "type": "string" } },
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["newest", "oldest"] }
+        }
+      ],
+      "public": false
+    },
+    "DashboardController_project": {
+      "response": { "$ref": "#/components/schemas/Wire89" },
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "DashboardController_graph": {
+      "response": {
+        "anyOf": [
+          { "$ref": "#/components/schemas/Wire100" },
+          { "$ref": "#/components/schemas/Wire101" }
+        ]
+      },
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "kind",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["nodes", "edges"] }
+        },
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["newest", "oldest"] }
+        }
+      ],
+      "public": false
+    },
+    "DashboardController_work": {
+      "response": { "$ref": "#/components/schemas/Wire102" },
+      "parameters": [
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": ["CANCELLED", "BACKLOG", "TODO", "IN_PROGRESS", "BLOCKED", "IN_REVIEW", "DONE"]
+          }
+        },
+        {
+          "name": "projectId",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        { "name": "q", "in": "query", "required": false, "schema": { "type": "string" } },
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["newest", "oldest"] }
+        }
+      ],
+      "public": false
+    },
+    "DashboardController_tasks": {
+      "response": { "$ref": "#/components/schemas/Wire103" },
+      "parameters": [
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": ["CANCELLED", "BACKLOG", "TODO", "IN_PROGRESS", "BLOCKED", "IN_REVIEW", "DONE"]
+          }
+        },
+        {
+          "name": "projectId",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        { "name": "q", "in": "query", "required": false, "schema": { "type": "string" } },
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["newest", "oldest"] }
+        }
+      ],
+      "public": false
+    },
+    "DashboardController_runs": {
+      "response": { "$ref": "#/components/schemas/Wire105" },
+      "parameters": [
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "PLANNING",
+              "WAITING_FOR_APPROVAL",
+              "EXECUTING",
+              "COMPLETED",
+              "FAILED",
+              "CANCELLED",
+              "EXPIRED"
+            ]
+          }
+        },
+        {
+          "name": "projectId",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        { "name": "q", "in": "query", "required": false, "schema": { "type": "string" } },
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["newest", "oldest"] }
+        }
+      ],
+      "public": false
+    },
+    "DashboardController_approvals": {
+      "response": { "$ref": "#/components/schemas/Wire108" },
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        { "name": "q", "in": "query", "required": false, "schema": { "type": "string" } },
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["newest", "oldest"] }
+        }
+      ],
+      "public": false
+    },
+    "DashboardController_usage": {
+      "response": { "$ref": "#/components/schemas/Wire110" },
+      "parameters": [],
+      "public": false
+    },
+    "DocumentsController_createUploadUrl": {
+      "response": { "$ref": "#/components/schemas/Wire112" },
+      "body": { "$ref": "#/components/schemas/Wire114" },
+      "parameters": [],
+      "public": false
+    },
+    "DocumentsController_confirmUpload": {
+      "response": { "$ref": "#/components/schemas/Wire115" },
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "DocumentsController_list": {
+      "response": { "$ref": "#/components/schemas/Wire116" },
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": ["FAILED", "PROCESSING", "PROCESSED", "UPLOADING", "UPLOADED"]
+          }
+        },
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["newest", "oldest"] }
+        },
+        { "name": "q", "in": "query", "required": false, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "DocumentsController_getById": {
+      "response": { "$ref": "#/components/schemas/Wire117" },
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "DocumentsController_getDownloadUrl": {
+      "response": { "$ref": "#/components/schemas/Wire118" },
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "DocumentsController_delete": {
+      "response": { "$ref": "#/components/schemas/Wire119" },
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "DocumentsController_getChunks": {
+      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire120" } },
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "GovernanceController_retention": {
+      "response": { "$ref": "#/components/schemas/Wire121" },
+      "parameters": [],
+      "public": false
+    },
+    "GovernanceController_update": {
+      "response": { "$ref": "#/components/schemas/Wire122" },
+      "body": { "$ref": "#/components/schemas/Wire123" },
+      "parameters": [],
+      "public": false
+    },
+    "GovernanceController_export": {
+      "response": { "$ref": "#/components/schemas/Wire124" },
+      "parameters": [
+        {
+          "name": "collection",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": ["memberships", "comments", "projects", "tasks", "documents", "meetings"]
+          }
+        },
+        {
+          "name": "after",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "GovernanceController_deleteWorkspace": {
+      "response": { "$ref": "#/components/schemas/Wire132" },
+      "body": { "$ref": "#/components/schemas/Wire133" },
+      "parameters": [],
+      "public": false
+    },
+    "IntegrationsController_list": {
+      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire134" } },
+      "parameters": [],
+      "public": false
+    },
+    "IntegrationsController_getById": {
+      "response": { "$ref": "#/components/schemas/Wire134" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "IntegrationsController_authorize": {
+      "response": { "$ref": "#/components/schemas/Wire135" },
+      "parameters": [
+        {
+          "name": "provider",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "enum": ["GITHUB", "GOOGLE_CALENDAR"] }
+        },
+        { "name": "redirectUri", "in": "query", "required": false, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "IntegrationsController_callback": {
+      "response": { "$ref": "#/components/schemas/Wire134" },
+      "body": { "$ref": "#/components/schemas/Wire136" },
+      "parameters": [
+        {
+          "name": "provider",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "enum": ["GITHUB", "GOOGLE_CALENDAR"] }
+        }
+      ],
+      "public": false
+    },
+    "IntegrationsController_sync": {
+      "response": { "$ref": "#/components/schemas/Wire137" },
+      "body": { "$ref": "#/components/schemas/Wire138" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "IntegrationsController_rotateEncryption": {
+      "response": { "$ref": "#/components/schemas/Wire139" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "IntegrationsController_disconnect": {
+      "response": { "$ref": "#/components/schemas/Wire140" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "IntegrationsController_receiveWebhook": {
+      "response": { "$ref": "#/components/schemas/Wire141" },
+      "body": {},
+      "parameters": [
+        {
+          "name": "provider",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "enum": ["GITHUB", "GOOGLE_CALENDAR"] }
+        }
+      ],
+      "public": true
+    },
+    "JobsController_list": {
+      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire142" } },
+      "parameters": [
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        { "name": "offset", "in": "query", "required": false, "schema": { "type": "integer" } }
+      ],
+      "public": false
+    },
+    "JobsController_get": {
+      "response": { "$ref": "#/components/schemas/Wire142" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "JobsController_retry": {
+      "response": { "$ref": "#/components/schemas/Wire142" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "JobsController_cancel": {
+      "response": { "$ref": "#/components/schemas/Wire142" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "MeetingsController_create": {
+      "response": { "$ref": "#/components/schemas/Wire143" },
+      "body": { "$ref": "#/components/schemas/Wire149" },
+      "parameters": [],
+      "public": false
+    },
+    "MeetingsController_list": {
+      "response": { "$ref": "#/components/schemas/Wire150" },
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "COMPLETED",
+              "FAILED",
+              "CANCELLED",
+              "IN_PROGRESS",
+              "SCHEDULED",
+              "PROCESSING",
+              "PROCESSED"
+            ]
+          }
+        },
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        { "name": "offset", "in": "query", "required": false, "schema": { "type": "integer" } },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["newest", "oldest"] }
+        },
+        { "name": "q", "in": "query", "required": false, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "MeetingsController_findById": {
+      "response": { "$ref": "#/components/schemas/Wire143" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "MeetingsController_update": {
+      "response": { "$ref": "#/components/schemas/Wire143" },
+      "body": { "$ref": "#/components/schemas/Wire151" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "MeetingsController_delete": {
+      "response": { "$ref": "#/components/schemas/Wire152" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "MeetingsController_attachRecording": {
+      "response": { "$ref": "#/components/schemas/Wire143" },
+      "body": { "$ref": "#/components/schemas/Wire153" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "MeetingsController_convertActionItemToTask": {
+      "response": { "$ref": "#/components/schemas/Wire154" },
+      "body": { "$ref": "#/components/schemas/Wire155" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "actionItemId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "MembershipsController_list": {
+      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire156" } },
+      "parameters": [],
+      "public": false
+    },
+    "MembershipsController_addMember": {
+      "response": { "$ref": "#/components/schemas/Wire158" },
+      "body": { "$ref": "#/components/schemas/Wire159" },
+      "parameters": [],
+      "public": false
+    },
+    "MembershipsController_updateRole": {
+      "response": { "$ref": "#/components/schemas/Wire158" },
+      "body": { "$ref": "#/components/schemas/Wire160" },
+      "parameters": [
+        { "name": "membershipId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "MembershipsController_removeMember": {
+      "response": { "$ref": "#/components/schemas/Wire161" },
+      "parameters": [
+        { "name": "membershipId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "NotificationsController_listNotifications": {
+      "response": { "$ref": "#/components/schemas/Wire162" },
+      "parameters": [
+        { "name": "unreadOnly", "in": "query", "required": false, "schema": { "type": "boolean" } },
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        { "name": "offset", "in": "query", "required": false, "schema": { "type": "integer" } },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["newest", "oldest"] }
+        },
+        { "name": "q", "in": "query", "required": false, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "NotificationsController_getUnreadCount": {
+      "response": { "$ref": "#/components/schemas/Wire164" },
+      "parameters": [],
+      "public": false
+    },
+    "NotificationsController_markAsRead": {
+      "response": { "$ref": "#/components/schemas/Wire163" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "NotificationsController_markAllAsRead": {
+      "response": { "$ref": "#/components/schemas/Wire165" },
+      "parameters": [],
+      "public": false
+    },
+    "NotificationsController_getPreferences": {
+      "response": { "$ref": "#/components/schemas/Wire166" },
+      "parameters": [],
+      "public": false
+    },
+    "NotificationsController_updatePreferences": {
+      "response": { "$ref": "#/components/schemas/Wire166" },
+      "body": { "$ref": "#/components/schemas/Wire167" },
+      "parameters": [],
+      "public": false
+    },
+    "NotificationsController_listAutomationRules": {
+      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire168" } },
+      "parameters": [],
+      "public": false
+    },
+    "NotificationsController_createAutomationRule": {
+      "response": { "$ref": "#/components/schemas/Wire168" },
+      "body": { "$ref": "#/components/schemas/Wire169" },
+      "parameters": [],
+      "public": false
+    },
+    "NotificationsController_deleteAutomationRule": {
+      "response": { "$ref": "#/components/schemas/Wire168" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "NotificationsController_getDailyDigest": {
+      "response": { "$ref": "#/components/schemas/Wire170" },
+      "parameters": [],
+      "public": false
+    },
+    "NotificationsController_getWeeklyProjectHealth": {
+      "response": { "$ref": "#/components/schemas/Wire171" },
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "PlanningController_submit": {
+      "response": { "$ref": "#/components/schemas/Wire172" },
+      "body": {},
+      "parameters": [],
+      "public": false
+    },
+    "PlanningController_get": {
+      "response": {
+        "anyOf": [
+          { "$ref": "#/components/schemas/Wire173" },
+          { "$ref": "#/components/schemas/Wire188" }
+        ]
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "PlanningController_getVersion": {
+      "response": {
+        "anyOf": [
+          { "$ref": "#/components/schemas/Wire173" },
+          { "$ref": "#/components/schemas/Wire188" }
+        ]
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        { "name": "version", "in": "path", "required": true, "schema": { "type": "integer" } }
+      ],
+      "public": false
+    },
+    "PlanningController_compare": {
+      "response": { "$ref": "#/components/schemas/Wire192" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        { "name": "from", "in": "query", "required": true, "schema": { "type": "integer" } },
+        { "name": "to", "in": "query", "required": true, "schema": { "type": "integer" } }
+      ],
+      "public": false
+    },
+    "PlanningController_edit": {
+      "response": { "$ref": "#/components/schemas/Wire194" },
+      "body": {},
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "PlanningController_regenerate": {
+      "response": { "$ref": "#/components/schemas/Wire194" },
+      "body": {},
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "PlanningController_approve": {
+      "response": { "$ref": "#/components/schemas/Wire195" },
+      "body": {},
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "PlanningController_apply": {
+      "response": {
+        "anyOf": [
+          {
+            "anyOf": [
+              { "type": "string" },
+              { "type": "number" },
+              { "type": "boolean", "enum": [false] },
+              { "type": "boolean", "enum": [true] },
+              { "$ref": "#/components/schemas/Wire7" },
+              { "$ref": "#/components/schemas/Wire8" },
+              { "$ref": "#/components/schemas/Wire196" }
+            ]
+          },
+          { "type": "object", "enum": [null], "nullable": true }
+        ]
+      },
+      "body": {},
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "ProjectsController_create": {
+      "response": { "$ref": "#/components/schemas/Wire125" },
+      "body": { "$ref": "#/components/schemas/Wire198" },
+      "parameters": [],
+      "public": false
+    },
+    "ProjectsController_list": {
+      "response": { "$ref": "#/components/schemas/Wire199" },
+      "parameters": [
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": ["PLANNING", "COMPLETED", "ACTIVE", "ARCHIVED", "ON_HOLD"]
+          }
+        },
+        {
+          "name": "includeArchived",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "boolean" }
+        },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["newest", "oldest"] }
+        },
+        { "name": "q", "in": "query", "required": false, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "ProjectsController_getById": {
+      "response": { "$ref": "#/components/schemas/Wire125" },
+      "parameters": [
+        { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "ProjectsController_update": {
+      "response": { "$ref": "#/components/schemas/Wire125" },
+      "body": { "$ref": "#/components/schemas/Wire200" },
+      "parameters": [
+        { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "ProjectsController_archive": {
+      "response": { "$ref": "#/components/schemas/Wire125" },
+      "body": { "$ref": "#/components/schemas/Wire201" },
+      "parameters": [
+        { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "ProjectsController_restore": {
+      "response": { "$ref": "#/components/schemas/Wire125" },
+      "body": { "$ref": "#/components/schemas/Wire201" },
+      "parameters": [
+        { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "ProjectsController_listMembers": {
+      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire202" } },
+      "parameters": [
+        { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "ProjectsController_upsertMember": {
+      "response": { "$ref": "#/components/schemas/Wire204" },
+      "body": { "$ref": "#/components/schemas/Wire205" },
+      "parameters": [
+        { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "ProjectsController_removeMember": {
+      "response": { "$ref": "#/components/schemas/Wire206" },
+      "parameters": [
+        { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string" } },
+        { "name": "userId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "SearchController_search": {
+      "response": { "$ref": "#/components/schemas/Wire207" },
+      "parameters": [
+        { "name": "query", "in": "query", "required": false, "schema": { "type": "string" } },
+        {
+          "name": "entityType",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "TASK",
+              "PROJECT",
+              "MEETING",
+              "DOCUMENT",
+              "COMMENT",
+              "DECISION",
+              "ACTION_ITEM",
+              "INTEGRATION_ACTIVITY",
+              "ALL"
+            ]
+          }
+        },
+        {
+          "name": "projectId",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        { "name": "startDate", "in": "query", "required": false, "schema": { "type": "string" } },
+        { "name": "endDate", "in": "query", "required": false, "schema": { "type": "string" } },
+        {
+          "name": "authorId",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        { "name": "status", "in": "query", "required": false, "schema": { "type": "string" } },
+        {
+          "name": "mode",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["hybrid", "keyword", "vector"] }
+        },
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        { "name": "offset", "in": "query", "required": false, "schema": { "type": "integer" } }
+      ],
+      "public": false
+    },
+    "TasksController_create": {
+      "response": { "$ref": "#/components/schemas/Wire126" },
+      "body": { "$ref": "#/components/schemas/Wire209" },
+      "parameters": [],
+      "public": false
+    },
+    "TasksController_list": {
+      "response": { "$ref": "#/components/schemas/Wire210" },
+      "parameters": [
+        { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
+        {
+          "name": "projectId",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": ["CANCELLED", "BACKLOG", "TODO", "IN_PROGRESS", "BLOCKED", "IN_REVIEW", "DONE"]
+          }
+        },
+        {
+          "name": "priority",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] }
+        },
+        {
+          "name": "assigneeId",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "parentTaskId",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "cursor",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "enum": ["newest", "oldest"] }
+        },
+        { "name": "q", "in": "query", "required": false, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "TasksController_getProjectOrder": {
+      "response": { "$ref": "#/components/schemas/Wire211" },
+      "parameters": [
+        { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "TasksController_getById": {
+      "response": { "$ref": "#/components/schemas/Wire212" },
+      "parameters": [
+        { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "TasksController_update": {
+      "response": { "$ref": "#/components/schemas/Wire126" },
+      "body": { "$ref": "#/components/schemas/Wire213" },
+      "parameters": [
+        { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "TasksController_assign": {
+      "response": { "$ref": "#/components/schemas/Wire126" },
+      "body": { "$ref": "#/components/schemas/Wire214" },
+      "parameters": [
+        { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "TasksController_changeStatus": {
+      "response": { "$ref": "#/components/schemas/Wire126" },
+      "body": { "$ref": "#/components/schemas/Wire215" },
+      "parameters": [
+        { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "TasksController_archive": {
+      "response": { "$ref": "#/components/schemas/Wire216" },
+      "body": { "$ref": "#/components/schemas/Wire217" },
+      "parameters": [
+        { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "TasksController_createDependency": {
+      "response": { "$ref": "#/components/schemas/Wire218" },
+      "body": { "$ref": "#/components/schemas/Wire219" },
+      "parameters": [
+        { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "TasksController_removeDependency": {
+      "response": { "$ref": "#/components/schemas/Wire220" },
+      "parameters": [
+        { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } },
+        { "name": "dependencyId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "TasksController_listDependencies": {
+      "response": { "$ref": "#/components/schemas/Wire221" },
+      "parameters": [
+        { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "TasksController_listDependents": {
+      "response": { "$ref": "#/components/schemas/Wire224" },
+      "parameters": [
+        { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "TasksController_getImpact": {
+      "response": { "$ref": "#/components/schemas/Wire226" },
+      "parameters": [
+        { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "TenantsController_create": {
+      "response": { "$ref": "#/components/schemas/Wire227" },
+      "body": { "$ref": "#/components/schemas/Wire229" },
+      "parameters": [],
+      "public": false
+    },
+    "TenantsController_getCurrent": {
+      "response": { "$ref": "#/components/schemas/Wire230" },
+      "parameters": [],
+      "public": false
+    },
+    "TenantsController_getById": {
+      "response": { "$ref": "#/components/schemas/Wire230" },
+      "parameters": [
+        { "name": "tenantId", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "UsersController_getMe": {
+      "response": { "$ref": "#/components/schemas/Wire231" },
+      "parameters": [],
+      "public": false
+    },
+    "UsersController_updateProfile": {
+      "response": { "$ref": "#/components/schemas/Wire234" },
+      "body": { "$ref": "#/components/schemas/Wire235" },
+      "parameters": [],
+      "public": false
+    },
+    "WorkspaceIntelligenceController_get": {
+      "response": {
+        "anyOf": [
+          { "$ref": "#/components/schemas/Wire236" },
+          { "$ref": "#/components/schemas/Wire237" }
+        ]
+      },
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "WorkspaceIntelligenceController_impact": {
+      "response": { "$ref": "#/components/schemas/Wire242" },
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "taskId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "WorkspaceIntelligenceController_duplicates": {
+      "response": { "$ref": "#/components/schemas/Wire244" },
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "WorkspaceIntelligenceController_review": {
+      "response": { "$ref": "#/components/schemas/Wire245" },
+      "body": { "$ref": "#/components/schemas/Wire246" },
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "WorkspaceIntelligenceController_propose": {
+      "response": { "$ref": "#/components/schemas/Wire247" },
+      "body": { "$ref": "#/components/schemas/Wire248" },
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "WorkspaceIntelligenceController_bind": {
+      "response": { "$ref": "#/components/schemas/Wire249" },
+      "parameters": [
+        {
+          "name": "projectId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        },
+        {
+          "name": "integrationId",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    }
+  },
+  "components": {
+    "Wire1": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ok"] },
+        "service": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "uptimeSeconds": { "type": "number" }
+      },
+      "required": ["status", "service", "timestamp", "uptimeSeconds"],
+      "additionalProperties": false
+    },
+    "Wire4": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["up", "down", "skipped"] },
+        "latencyMs": { "type": "number" },
+        "message": { "type": "string" }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "Wire3": { "type": "object", "additionalProperties": { "$ref": "#/components/schemas/Wire4" } },
+    "Wire2": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ready", "not_ready"] },
+        "service": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "checks": { "$ref": "#/components/schemas/Wire3" }
+      },
+      "required": ["status", "service", "timestamp", "checks"],
+      "additionalProperties": false
+    },
+    "Wire8": {
+      "type": "object",
+      "properties": { "length": { "type": "number" } },
+      "required": ["length"],
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "anyOf": [
+              { "type": "string" },
+              { "type": "number" },
+              { "type": "boolean", "enum": [false] },
+              { "type": "boolean", "enum": [true] },
+              { "$ref": "#/components/schemas/Wire7" },
+              { "$ref": "#/components/schemas/Wire8" }
+            ]
+          },
+          { "type": "object", "enum": [null], "nullable": true }
+        ]
+      }
+    },
+    "Wire7": {
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "anyOf": [
+              { "type": "string" },
+              { "type": "number" },
+              { "type": "boolean", "enum": [false] },
+              { "type": "boolean", "enum": [true] },
+              { "$ref": "#/components/schemas/Wire7" },
+              { "$ref": "#/components/schemas/Wire8" }
+            ]
+          },
+          { "type": "object", "enum": [null], "nullable": true }
+        ]
+      }
+    },
+    "Wire6": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "actorType": { "type": "string", "enum": ["USER", "AGENT", "SYSTEM", "INTEGRATION"] },
+        "actorId": { "type": "string" },
+        "action": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "metadata": {
+          "anyOf": [
+            {
+              "anyOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "boolean", "enum": [false] },
+                { "type": "boolean", "enum": [true] },
+                { "$ref": "#/components/schemas/Wire7" },
+                { "$ref": "#/components/schemas/Wire8" }
+              ]
+            },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "actorType",
+        "actorId",
+        "action",
+        "entityType",
+        "entityId",
+        "metadata",
+        "createdAt"
+      ],
+      "additionalProperties": false
+    },
+    "Wire5": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire6" } },
+        "nextCursor": { "type": "string", "nullable": true }
+      },
+      "required": ["items"],
+      "additionalProperties": false
+    },
+    "Wire12": { "type": "object", "additionalProperties": {} },
+    "Wire11": {
+      "type": "object",
+      "properties": {
+        "stepIndex": { "type": "number" },
+        "toolName": { "type": "string" },
+        "description": { "type": "string" },
+        "input": { "$ref": "#/components/schemas/Wire12" },
+        "riskLevel": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "requiresApproval": { "type": "boolean" },
+        "idempotencyKey": { "type": "string" }
+      },
+      "required": [
+        "stepIndex",
+        "toolName",
+        "description",
+        "input",
+        "riskLevel",
+        "requiresApproval",
+        "idempotencyKey"
+      ],
+      "additionalProperties": false
+    },
+    "Wire10": {
+      "type": "object",
+      "properties": {
+        "goal": { "type": "string" },
+        "thought": { "type": "string" },
+        "steps": { "type": "array", "items": { "$ref": "#/components/schemas/Wire11" } }
+      },
+      "required": ["goal", "thought", "steps"],
+      "additionalProperties": false
+    },
+    "Wire13": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "agentRunId": { "type": "string" },
+        "stepIndex": { "type": "number" },
+        "toolName": { "type": "string" },
+        "input": { "$ref": "#/components/schemas/Wire12" },
+        "output": {},
+        "status": {
+          "type": "string",
+          "enum": [
+            "EXECUTING",
+            "COMPLETED",
+            "FAILED",
+            "PENDING",
+            "WAITING_APPROVAL",
+            "APPROVED",
+            "REJECTED",
+            "SKIPPED"
+          ]
+        },
+        "riskLevel": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "requiresApproval": { "type": "boolean" },
+        "idempotencyKey": { "type": "string" },
+        "approvedBy": { "type": "string", "nullable": true },
+        "approvedAt": { "type": "string", "nullable": true },
+        "rejectionReason": { "type": "string", "nullable": true },
+        "error": { "type": "string", "nullable": true },
+        "latencyMs": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": [
+        "id",
+        "agentRunId",
+        "stepIndex",
+        "toolName",
+        "input",
+        "output",
+        "status",
+        "riskLevel",
+        "requiresApproval",
+        "idempotencyKey",
+        "approvedBy",
+        "approvedAt",
+        "rejectionReason",
+        "error",
+        "latencyMs",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "Wire9": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "userId": { "type": "string" },
+        "projectId": { "type": "string", "nullable": true },
+        "title": { "type": "string" },
+        "prompt": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "QUEUED",
+            "PLANNING",
+            "WAITING_FOR_APPROVAL",
+            "EXECUTING",
+            "COMPLETED",
+            "FAILED",
+            "CANCELLED",
+            "EXPIRED"
+          ]
+        },
+        "plan": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire10" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "currentStep": { "type": "number" },
+        "totalSteps": { "type": "number" },
+        "totalTokens": { "type": "number" },
+        "estimatedCost": { "type": "number" },
+        "error": { "type": "string", "nullable": true },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "actions": { "type": "array", "items": { "$ref": "#/components/schemas/Wire13" } }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "userId",
+        "projectId",
+        "title",
+        "prompt",
+        "status",
+        "plan",
+        "currentStep",
+        "totalSteps",
+        "totalTokens",
+        "estimatedCost",
+        "error",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "Wire15": {
+      "type": "object",
+      "properties": {
+        "autoApproveLowRisk": { "type": "boolean" },
+        "maxSteps": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "Wire14": {
+      "type": "object",
+      "properties": {
+        "defer": { "type": "boolean" },
+        "prompt": { "type": "string" },
+        "title": { "type": "string" },
+        "projectId": { "type": "string" },
+        "options": { "$ref": "#/components/schemas/Wire15" }
+      },
+      "required": ["prompt"],
+      "additionalProperties": false
+    },
+    "Wire16": {
+      "type": "object",
+      "properties": {
+        "runs": { "type": "array", "items": { "$ref": "#/components/schemas/Wire9" } },
+        "total": { "type": "number" },
+        "nextCursor": { "type": "string", "nullable": true }
+      },
+      "required": ["runs", "total", "nextCursor"],
+      "additionalProperties": false
+    },
+    "Wire17": {
+      "type": "object",
+      "properties": { "approved": { "type": "boolean" }, "rejectionReason": { "type": "string" } },
+      "required": ["approved"],
+      "additionalProperties": false
+    },
+    "Wire19": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "agentRunId": { "type": "string" },
+        "toolName": { "type": "string" },
+        "input": { "$ref": "#/components/schemas/Wire12" },
+        "inputHash": { "type": "string" },
+        "riskLevel": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "status": {
+          "type": "string",
+          "enum": ["CANCELLED", "EXPIRED", "PENDING", "APPROVED", "REJECTED", "EXECUTED"]
+        },
+        "requestedAt": { "type": "string" },
+        "expiresAt": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "actionId": { "type": "string", "nullable": true },
+        "approvedBy": { "type": "string", "nullable": true },
+        "approvedAt": { "type": "string", "nullable": true },
+        "rejectionReason": { "type": "string", "nullable": true }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "agentRunId",
+        "toolName",
+        "input",
+        "inputHash",
+        "riskLevel",
+        "status",
+        "requestedAt",
+        "expiresAt",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "Wire18": {
+      "type": "object",
+      "properties": {
+        "approvals": { "type": "array", "items": { "$ref": "#/components/schemas/Wire19" } },
+        "total": { "type": "number" },
+        "nextCursor": { "type": "string", "nullable": true }
+      },
+      "required": ["approvals", "total", "nextCursor"],
+      "additionalProperties": false
+    },
+    "Wire20": {
+      "type": "object",
+      "properties": { "reason": { "type": "string" } },
+      "additionalProperties": false
+    },
+    "Wire21": {
+      "type": "object",
+      "properties": {
+        "approvalId": { "type": "string" },
+        "toolName": { "type": "string" },
+        "status": { "type": "string" },
+        "output": {}
+      },
+      "required": ["approvalId", "toolName", "status", "output"],
+      "additionalProperties": false
+    },
+    "Wire22": {
+      "type": "object",
+      "properties": { "input": { "$ref": "#/components/schemas/Wire12" } },
+      "additionalProperties": false
+    },
+    "Wire24": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "requiredPermission": { "type": "string" },
+        "riskLevel": { "type": "string" },
+        "requiresApproval": { "type": "boolean" }
+      },
+      "required": ["name", "description", "requiredPermission", "riskLevel", "requiresApproval"],
+      "additionalProperties": false
+    },
+    "Wire23": {
+      "type": "object",
+      "properties": {
+        "tools": { "type": "array", "items": { "$ref": "#/components/schemas/Wire24" } }
+      },
+      "required": ["tools"],
+      "additionalProperties": false
+    },
+    "Wire26": {
+      "type": "object",
+      "properties": {
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "title": { "type": "string" },
+        "snippet": { "type": "string" },
+        "url": { "type": "string" }
+      },
+      "required": ["entityType", "entityId", "title", "snippet"],
+      "additionalProperties": false
+    },
+    "Wire27": {
+      "type": "object",
+      "properties": {
+        "inputTokens": { "type": "number" },
+        "outputTokens": { "type": "number" },
+        "totalTokens": { "type": "number" },
+        "latencyMs": { "type": "number" }
+      },
+      "required": ["inputTokens", "outputTokens", "totalTokens", "latencyMs"],
+      "additionalProperties": false
+    },
+    "Wire25": {
+      "type": "object",
+      "properties": {
+        "answer": { "type": "string" },
+        "intent": {
+          "type": "string",
+          "enum": [
+            "PROJECT_STATUS",
+            "TASK_LOOKUP",
+            "RISK_ANALYSIS",
+            "MEETING_SUMMARY",
+            "DOCUMENT_QA",
+            "GENERAL"
+          ]
+        },
+        "rewrittenQuery": { "type": "string" },
+        "citations": { "type": "array", "items": { "$ref": "#/components/schemas/Wire26" } },
+        "contextItemsCount": { "type": "number" },
+        "usage": { "$ref": "#/components/schemas/Wire27" }
+      },
+      "required": ["answer", "intent", "rewrittenQuery", "citations", "contextItemsCount", "usage"],
+      "additionalProperties": false
+    },
+    "Wire28": {
+      "type": "object",
+      "properties": {
+        "query": { "type": "string" },
+        "projectId": { "type": "string" },
+        "maxTokens": { "type": "number" },
+        "temperature": { "type": "number" }
+      },
+      "required": ["query"],
+      "additionalProperties": false
+    },
+    "Wire31": {
+      "type": "object",
+      "properties": {
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "name": { "type": "string" }
+      },
+      "required": ["entityType", "entityId", "name"],
+      "additionalProperties": false
+    },
+    "Wire30": {
+      "type": "object",
+      "properties": {
+        "risk": { "type": "string" },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "confidence": { "type": "number" },
+        "evidence": { "type": "array", "items": { "type": "string" } },
+        "affectedEntities": { "type": "array", "items": { "$ref": "#/components/schemas/Wire31" } },
+        "recommendedAction": { "type": "string" }
+      },
+      "required": [
+        "risk",
+        "severity",
+        "confidence",
+        "evidence",
+        "affectedEntities",
+        "recommendedAction"
+      ],
+      "additionalProperties": false
+    },
+    "Wire29": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "overallScore": { "type": "number" },
+        "overallSeverity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "deterministicSignals": { "$ref": "#/components/schemas/Wire12" },
+        "aiSignals": { "$ref": "#/components/schemas/Wire12" },
+        "risks": { "type": "array", "items": { "$ref": "#/components/schemas/Wire30" } },
+        "recommendedAction": { "type": "string" },
+        "analyzedAt": { "type": "string" },
+        "id": { "type": "string" }
+      },
+      "required": [
+        "projectId",
+        "overallScore",
+        "overallSeverity",
+        "deterministicSignals",
+        "aiSignals",
+        "risks",
+        "recommendedAction",
+        "analyzedAt"
+      ],
+      "additionalProperties": false
+    },
+    "Wire32": {
+      "type": "object",
+      "properties": { "includeAiSignals": { "type": "boolean" } },
+      "additionalProperties": false
+    },
+    "Wire33": {
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string" },
+        "monthlyTokenBudget": { "type": "number" },
+        "monthlyCostBudget": { "type": "number" },
+        "currentMonthTokens": { "type": "number" },
+        "currentMonthCost": { "type": "number" },
+        "hardLimitEnabled": { "type": "boolean" },
+        "resetAt": { "type": "string" }
+      },
+      "required": [
+        "tenantId",
+        "monthlyTokenBudget",
+        "monthlyCostBudget",
+        "currentMonthTokens",
+        "currentMonthCost",
+        "hardLimitEnabled",
+        "resetAt"
+      ],
+      "additionalProperties": false
+    },
+    "Wire34": {
+      "type": "object",
+      "properties": {
+        "monthlyTokenBudget": { "type": "number" },
+        "monthlyCostBudget": { "type": "number" },
+        "hardLimitEnabled": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "Wire36": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "userId": { "type": "string", "nullable": true },
+        "requestId": { "type": "string", "nullable": true },
+        "provider": { "type": "string" },
+        "model": { "type": "string" },
+        "operation": { "type": "string" },
+        "inputTokens": { "type": "number" },
+        "outputTokens": { "type": "number" },
+        "totalTokens": { "type": "number" },
+        "latencyMs": { "type": "number" },
+        "estimatedCost": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "userId",
+        "requestId",
+        "provider",
+        "model",
+        "operation",
+        "inputTokens",
+        "outputTokens",
+        "totalTokens",
+        "latencyMs",
+        "estimatedCost",
+        "createdAt"
+      ],
+      "additionalProperties": false
+    },
+    "Wire35": {
+      "type": "object",
+      "properties": {
+        "nextCursor": { "type": "string", "nullable": true },
+        "records": { "type": "array", "items": { "$ref": "#/components/schemas/Wire36" } },
+        "total": { "type": "number" },
+        "limit": { "type": "number" },
+        "offset": { "type": "number" }
+      },
+      "required": ["nextCursor", "records", "total", "limit", "offset"],
+      "additionalProperties": false
+    },
+    "Wire37": {
+      "type": "object",
+      "properties": {
+        "metadata": {},
+        "id": { "type": "string" },
+        "tenantId": { "type": "string", "nullable": true },
+        "action": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "requestId": { "type": "string", "nullable": true },
+        "actorUserId": { "type": "string", "nullable": true },
+        "targetType": { "type": "string", "nullable": true },
+        "targetId": { "type": "string", "nullable": true }
+      },
+      "required": [
+        "metadata",
+        "id",
+        "tenantId",
+        "action",
+        "createdAt",
+        "requestId",
+        "actorUserId",
+        "targetType",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Wire39": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "DISABLED"] },
+        "id": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "avatarUrl": { "type": "string", "nullable": true }
+      },
+      "required": ["status", "id", "createdAt", "name", "email", "avatarUrl"],
+      "additionalProperties": false
+    },
+    "Wire40": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "role": { "type": "string" }
+      },
+      "required": ["id", "name", "slug", "role"],
+      "additionalProperties": false
+    },
+    "Wire38": {
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string", "nullable": true },
+        "user": { "$ref": "#/components/schemas/Wire39" },
+        "activeTenant": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire40" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "sessionId": { "type": "string" },
+        "accessToken": { "type": "string" },
+        "sessionExpiresAt": { "type": "string" }
+      },
+      "required": [
+        "tenantId",
+        "user",
+        "activeTenant",
+        "sessionId",
+        "accessToken",
+        "sessionExpiresAt"
+      ],
+      "additionalProperties": false
+    },
+    "Wire41": {
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "password": { "type": "string" },
+        "name": { "type": "string" },
+        "tenantName": { "type": "string" },
+        "tenantSlug": { "type": "string" }
+      },
+      "required": ["email", "password", "name"],
+      "additionalProperties": false
+    },
+    "Wire43": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "email": { "type": "string" },
+        "name": { "type": "string" },
+        "avatarUrl": { "type": "string", "nullable": true },
+        "status": { "type": "string", "enum": ["ACTIVE"] }
+      },
+      "required": ["id", "email", "name", "avatarUrl", "status"],
+      "additionalProperties": false
+    },
+    "Wire44": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"] }
+      },
+      "required": ["id", "name", "slug", "role"],
+      "additionalProperties": false
+    },
+    "Wire42": {
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string", "nullable": true },
+        "user": { "$ref": "#/components/schemas/Wire43" },
+        "activeTenant": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire44" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "sessionId": { "type": "string" },
+        "accessToken": { "type": "string" },
+        "sessionExpiresAt": { "type": "string" }
+      },
+      "required": [
+        "tenantId",
+        "user",
+        "activeTenant",
+        "sessionId",
+        "accessToken",
+        "sessionExpiresAt"
+      ],
+      "additionalProperties": false
+    },
+    "Wire45": {
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "password": { "type": "string" },
+        "tenantId": { "type": "string" }
+      },
+      "required": ["email", "password"],
+      "additionalProperties": false
+    },
+    "Wire46": {
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string", "nullable": true },
+        "sessionId": { "type": "string" },
+        "accessToken": { "type": "string" },
+        "sessionExpiresAt": { "type": "string" }
+      },
+      "required": ["tenantId", "sessionId", "accessToken", "sessionExpiresAt"],
+      "additionalProperties": false
+    },
+    "Wire47": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string", "nullable": true },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "usedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tenantId", "createdAt", "expiresAt", "usedAt"],
+      "additionalProperties": false
+    },
+    "Wire49": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"] }
+      },
+      "required": ["id", "name", "slug", "role"],
+      "additionalProperties": false
+    },
+    "Wire48": {
+      "type": "object",
+      "properties": {
+        "accessToken": { "type": "string" },
+        "activeTenant": { "$ref": "#/components/schemas/Wire49" }
+      },
+      "required": ["accessToken", "activeTenant"],
+      "additionalProperties": false
+    },
+    "Wire50": {
+      "type": "object",
+      "properties": { "tenantId": { "type": "string" } },
+      "required": ["tenantId"],
+      "additionalProperties": false
+    },
+    "Wire51": {
+      "type": "object",
+      "properties": { "accepted": { "type": "boolean" } },
+      "required": ["accepted"],
+      "additionalProperties": false
+    },
+    "Wire52": {
+      "type": "object",
+      "properties": { "email": { "type": "string" } },
+      "required": ["email"],
+      "additionalProperties": false
+    },
+    "Wire53": {
+      "type": "object",
+      "properties": { "password": { "type": "string" }, "token": { "type": "string" } },
+      "required": ["password", "token"],
+      "additionalProperties": false
+    },
+    "Wire54": {
+      "type": "object",
+      "properties": { "token": { "type": "string" } },
+      "required": ["token"],
+      "additionalProperties": false
+    },
+    "Wire55": {
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["MANAGER", "MEMBER", "VIEWER"] },
+        "email": { "type": "string" }
+      },
+      "required": ["role", "email"],
+      "additionalProperties": false
+    },
+    "Wire56": {
+      "type": "object",
+      "properties": { "tenantId": { "type": "string" } },
+      "required": ["tenantId"],
+      "additionalProperties": false
+    },
+    "Wire57": {
+      "type": "object",
+      "properties": {
+        "members": { "type": "number" },
+        "projects": { "type": "number" },
+        "documentBytes": { "type": "number" },
+        "aiTokens": { "type": "number" },
+        "agentRuns": { "type": "number" },
+        "integrations": { "type": "number" },
+        "features": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["AI", "AGENTS", "INTEGRATIONS", "DOCUMENTS"] }
+        },
+        "plan": { "type": "string", "enum": ["FREE", "PRO", "ENTERPRISE"] }
+      },
+      "required": [
+        "members",
+        "projects",
+        "documentBytes",
+        "aiTokens",
+        "agentRuns",
+        "integrations",
+        "features",
+        "plan"
+      ],
+      "additionalProperties": false
+    },
+    "Wire58": {
+      "type": "object",
+      "properties": {
+        "features": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              { "type": "string", "enum": ["AI"] },
+              { "type": "string", "enum": ["AGENTS"] },
+              { "type": "string", "enum": ["INTEGRATIONS"] },
+              { "type": "string", "enum": ["DOCUMENTS"] }
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "members": { "type": "number" },
+        "projects": { "type": "number" },
+        "documentBytes": { "type": "number" },
+        "aiTokens": { "type": "number" },
+        "agentRuns": { "type": "number" },
+        "integrations": { "type": "number" },
+        "plan": { "type": "string", "enum": ["FREE", "PRO", "ENTERPRISE"] }
+      },
+      "required": [
+        "features",
+        "members",
+        "projects",
+        "documentBytes",
+        "aiTokens",
+        "agentRuns",
+        "integrations",
+        "plan"
+      ],
+      "additionalProperties": false
+    },
+    "Wire59": {
+      "type": "object",
+      "properties": {
+        "provider": { "type": "string", "nullable": true },
+        "plan": { "type": "string", "enum": ["FREE", "PRO", "ENTERPRISE"] },
+        "effectivePlan": { "type": "string", "enum": ["FREE", "PRO", "ENTERPRISE"] },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "INCOMPLETE",
+                "TRIALING",
+                "PAST_DUE",
+                "UNPAID",
+                "PAUSED",
+                "CANCELED"
+              ]
+            },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "periodStart": { "type": "string", "format": "date-time", "nullable": true },
+        "periodEnd": { "type": "string", "format": "date-time", "nullable": true },
+        "cancelAtPeriodEnd": { "type": "boolean" },
+        "graceEndsAt": { "type": "string", "format": "date-time", "nullable": true }
+      },
+      "required": [
+        "provider",
+        "plan",
+        "effectivePlan",
+        "status",
+        "periodStart",
+        "periodEnd",
+        "cancelAtPeriodEnd",
+        "graceEndsAt"
+      ],
+      "additionalProperties": false
+    },
+    "Wire61": {
+      "type": "object",
+      "properties": {
+        "start": { "type": "string", "format": "date-time" },
+        "end": { "type": "string", "format": "date-time" }
+      },
+      "required": ["start", "end"],
+      "additionalProperties": false
+    },
+    "Wire63": {
+      "type": "object",
+      "properties": {
+        "used": { "type": "string" },
+        "limit": { "type": "number" },
+        "overLimit": { "type": "boolean" }
+      },
+      "required": ["used", "limit", "overLimit"],
+      "additionalProperties": false
+    },
+    "Wire62": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/components/schemas/Wire63" }
+    },
+    "Wire60": {
+      "type": "object",
+      "properties": {
+        "plan": { "type": "string", "enum": ["FREE", "PRO", "ENTERPRISE"] },
+        "period": { "$ref": "#/components/schemas/Wire61" },
+        "metrics": { "$ref": "#/components/schemas/Wire62" }
+      },
+      "required": ["plan", "period", "metrics"],
+      "additionalProperties": false
+    },
+    "Wire64": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "number": { "type": "string", "nullable": true },
+        "status": { "type": "string", "nullable": true },
+        "currency": { "type": "string" },
+        "amountDue": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "number", "status", "currency", "amountDue", "amountPaid", "createdAt"],
+      "additionalProperties": false
+    },
+    "Wire65": {
+      "type": "object",
+      "properties": {
+        "provider": { "type": "string", "enum": ["local", "stripe"] },
+        "id": { "type": "string" },
+        "url": { "type": "string", "nullable": true }
+      },
+      "required": ["provider", "id", "url"],
+      "additionalProperties": false
+    },
+    "Wire66": {
+      "type": "object",
+      "properties": { "plan": { "type": "string", "enum": ["PRO", "ENTERPRISE"] } },
+      "required": ["plan"],
+      "additionalProperties": false
+    },
+    "Wire67": {
+      "type": "object",
+      "properties": {
+        "provider": { "type": "string", "enum": ["local", "stripe"] },
+        "id": { "type": "string" },
+        "url": { "type": "string", "nullable": true }
+      },
+      "required": ["provider", "id", "url"],
+      "additionalProperties": false
+    },
+    "Wire68": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "ACTIVATE",
+            "CHANGE_PLAN",
+            "PAYMENT_FAILED",
+            "PAYMENT_RECOVERED",
+            "SCHEDULE_CANCEL",
+            "CANCEL",
+            "RENEW"
+          ]
+        },
+        "plan": { "type": "string", "enum": ["PRO", "ENTERPRISE"] },
+        "checkoutId": { "type": "string" }
+      },
+      "required": ["action"],
+      "additionalProperties": false
+    },
+    "Wire69": {
+      "type": "object",
+      "properties": { "received": { "type": "boolean" } },
+      "required": ["received"],
+      "additionalProperties": false
+    },
+    "Wire71": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "avatarUrl": { "type": "string", "nullable": true }
+      },
+      "required": ["id", "name", "avatarUrl"],
+      "additionalProperties": false
+    },
+    "Wire70": {
+      "type": "object",
+      "properties": {
+        "author": { "$ref": "#/components/schemas/Wire71" },
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "entityType": { "type": "string", "enum": ["TASK", "PROJECT", "MEETING", "DOCUMENT"] },
+        "entityId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "version": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "content": { "type": "string" },
+        "deletedAt": { "type": "string", "format": "date-time", "nullable": true },
+        "authorId": { "type": "string" }
+      },
+      "required": [
+        "author",
+        "id",
+        "tenantId",
+        "entityType",
+        "entityId",
+        "createdAt",
+        "version",
+        "updatedAt",
+        "content",
+        "deletedAt",
+        "authorId"
+      ],
+      "additionalProperties": false
+    },
+    "Wire72": {
+      "type": "object",
+      "properties": {
+        "entityType": { "type": "string", "enum": ["TASK", "PROJECT", "MEETING", "DOCUMENT"] },
+        "entityId": { "type": "string" },
+        "content": { "type": "string" },
+        "mentionedUserIds": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["entityType", "entityId", "content"],
+      "additionalProperties": false
+    },
+    "Wire75": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "avatarUrl": { "type": "string", "nullable": true }
+      },
+      "required": ["id", "name", "avatarUrl"],
+      "additionalProperties": false
+    },
+    "Wire74": {
+      "type": "object",
+      "properties": {
+        "content": { "type": "string" },
+        "author": { "$ref": "#/components/schemas/Wire75" },
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "entityType": { "type": "string", "enum": ["TASK", "PROJECT", "MEETING", "DOCUMENT"] },
+        "entityId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "version": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "deletedAt": { "type": "string", "format": "date-time", "nullable": true },
+        "authorId": { "type": "string" }
+      },
+      "required": [
+        "content",
+        "author",
+        "id",
+        "tenantId",
+        "entityType",
+        "entityId",
+        "createdAt",
+        "version",
+        "updatedAt",
+        "deletedAt",
+        "authorId"
+      ],
+      "additionalProperties": false
+    },
+    "Wire73": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire74" } },
+        "nextCursor": { "type": "string", "nullable": true }
+      },
+      "required": ["items", "nextCursor"],
+      "additionalProperties": false
+    },
+    "Wire77": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "avatarUrl": { "type": "string", "nullable": true }
+      },
+      "required": ["id", "name", "avatarUrl"],
+      "additionalProperties": false
+    },
+    "Wire76": {
+      "type": "object",
+      "properties": {
+        "author": { "$ref": "#/components/schemas/Wire77" },
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "entityType": { "type": "string", "enum": ["TASK", "PROJECT", "MEETING", "DOCUMENT"] },
+        "entityId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "version": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "content": { "type": "string" },
+        "deletedAt": { "type": "string", "format": "date-time", "nullable": true },
+        "authorId": { "type": "string" }
+      },
+      "required": [
+        "author",
+        "id",
+        "tenantId",
+        "entityType",
+        "entityId",
+        "createdAt",
+        "version",
+        "updatedAt",
+        "content",
+        "deletedAt",
+        "authorId"
+      ],
+      "additionalProperties": false
+    },
+    "Wire78": {
+      "type": "object",
+      "properties": { "content": { "type": "string" }, "version": { "type": "number" } },
+      "required": ["content", "version"],
+      "additionalProperties": false
+    },
+    "Wire79": {
+      "type": "object",
+      "properties": { "success": { "type": "boolean" } },
+      "required": ["success"],
+      "additionalProperties": false
+    },
+    "Wire83": {
+      "type": "object",
+      "properties": {
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "score": { "type": "number" },
+        "analyzedAt": { "type": "string" }
+      },
+      "required": ["severity", "score", "analyzedAt"],
+      "additionalProperties": false
+    },
+    "Wire84": {
+      "type": "object",
+      "properties": {
+        "total": { "type": "number" },
+        "done": { "type": "number" },
+        "cancelled": { "type": "number" },
+        "blocked": { "type": "number" },
+        "overdue": { "type": "number" }
+      },
+      "required": ["total", "done", "cancelled", "blocked", "overdue"],
+      "additionalProperties": false
+    },
+    "Wire82": {
+      "type": "object",
+      "properties": {
+        "updatedAt": { "type": "string" },
+        "health": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire83" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "tasks": { "$ref": "#/components/schemas/Wire84" },
+        "status": {
+          "type": "string",
+          "enum": ["PLANNING", "COMPLETED", "ACTIVE", "ARCHIVED", "ON_HOLD"]
+        },
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "version": { "type": "number" },
+        "slug": { "type": "string" }
+      },
+      "required": ["updatedAt", "health", "tasks", "status", "id", "name", "version", "slug"],
+      "additionalProperties": false
+    },
+    "Wire81": {
+      "type": "object",
+      "properties": {
+        "nextCursor": { "type": "string", "nullable": true },
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire82" } }
+      },
+      "required": ["nextCursor", "items"],
+      "additionalProperties": false
+    },
+    "Wire85": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "projectId": { "type": "string" },
+        "title": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["CANCELLED", "BACKLOG", "TODO", "IN_PROGRESS", "BLOCKED", "IN_REVIEW", "DONE"]
+        },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] },
+        "version": { "type": "number" },
+        "dueAt": { "type": "string", "nullable": true },
+        "assigneeId": { "type": "string", "nullable": true },
+        "parentTaskId": { "type": "string", "nullable": true },
+        "isMilestone": { "type": "boolean" }
+      },
+      "required": [
+        "id",
+        "projectId",
+        "title",
+        "status",
+        "priority",
+        "version",
+        "dueAt",
+        "assigneeId",
+        "parentTaskId",
+        "isMilestone"
+      ],
+      "additionalProperties": false
+    },
+    "Wire86": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "health": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire83" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        }
+      },
+      "required": ["id", "name", "health"],
+      "additionalProperties": false
+    },
+    "Wire87": {
+      "type": "object",
+      "properties": {
+        "scheduledAt": { "type": "string", "nullable": true },
+        "status": {
+          "type": "string",
+          "enum": [
+            "COMPLETED",
+            "FAILED",
+            "CANCELLED",
+            "IN_PROGRESS",
+            "SCHEDULED",
+            "PROCESSING",
+            "PROCESSED"
+          ]
+        },
+        "id": { "type": "string" },
+        "projectId": { "type": "string", "nullable": true },
+        "title": { "type": "string" },
+        "durationSeconds": { "type": "number", "nullable": true }
+      },
+      "required": ["scheduledAt", "status", "id", "projectId", "title", "durationSeconds"],
+      "additionalProperties": false
+    },
+    "Wire88": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "actorType": { "type": "string", "enum": ["USER", "AGENT", "SYSTEM", "INTEGRATION"] },
+        "actorId": { "type": "string" },
+        "action": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "actorType", "actorId", "action", "entityType", "entityId", "createdAt"],
+      "additionalProperties": false
+    },
+    "Wire80": {
+      "type": "object",
+      "properties": {
+        "generatedAt": { "type": "string" },
+        "projects": { "$ref": "#/components/schemas/Wire81" },
+        "taskCounts": { "$ref": "#/components/schemas/Wire84" },
+        "overdue": { "type": "array", "items": { "$ref": "#/components/schemas/Wire85" } },
+        "highRisk": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/Wire86" },
+          "nullable": true
+        },
+        "meetings": { "type": "array", "items": { "$ref": "#/components/schemas/Wire87" } },
+        "activity": { "type": "array", "items": { "$ref": "#/components/schemas/Wire88" } },
+        "pendingApprovalCount": { "type": "number", "nullable": true }
+      },
+      "required": [
+        "generatedAt",
+        "projects",
+        "taskCounts",
+        "overdue",
+        "highRisk",
+        "meetings",
+        "activity",
+        "pendingApprovalCount"
+      ],
+      "additionalProperties": false
+    },
+    "Wire90": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PLANNING", "COMPLETED", "ACTIVE", "ARCHIVED", "ON_HOLD"]
+        },
+        "version": { "type": "number" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "name", "slug", "status", "version", "updatedAt"],
+      "additionalProperties": false
+    },
+    "Wire91": {
+      "type": "object",
+      "properties": {
+        "percent": { "type": "number" },
+        "total": { "type": "number" },
+        "done": { "type": "number" },
+        "cancelled": { "type": "number" },
+        "blocked": { "type": "number" },
+        "overdue": { "type": "number" }
+      },
+      "required": ["percent", "total", "done", "cancelled", "blocked", "overdue"],
+      "additionalProperties": false
+    },
+    "Wire92": {
+      "type": "object",
+      "properties": {
+        "assigneeId": { "type": "string", "nullable": true },
+        "openTasks": { "type": "number" },
+        "estimatedHours": { "type": "number", "nullable": true }
+      },
+      "required": ["assigneeId", "openTasks", "estimatedHours"],
+      "additionalProperties": false
+    },
+    "Wire93": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire85" } },
+        "truncated": { "type": "boolean" }
+      },
+      "required": ["items", "truncated"],
+      "additionalProperties": false
+    },
+    "Wire95": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire85" } },
+        "nextCursor": { "type": "string", "nullable": true }
+      },
+      "required": ["items", "nextCursor"],
+      "additionalProperties": false
+    },
+    "Wire97": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "sourceTaskId": { "type": "string" },
+        "targetTaskId": { "type": "string" },
+        "dependencyType": {
+          "type": "string",
+          "enum": ["BLOCKS", "BLOCKED_BY", "RELATED_TO", "DUPLICATES"]
+        }
+      },
+      "required": ["id", "sourceTaskId", "targetTaskId", "dependencyType"],
+      "additionalProperties": false
+    },
+    "Wire96": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire97" } },
+        "nextCursor": { "type": "string", "nullable": true }
+      },
+      "required": ["items", "nextCursor"],
+      "additionalProperties": false
+    },
+    "Wire94": {
+      "type": "object",
+      "properties": {
+        "nodes": { "$ref": "#/components/schemas/Wire95" },
+        "edges": { "$ref": "#/components/schemas/Wire96" }
+      },
+      "required": ["nodes", "edges"],
+      "additionalProperties": false
+    },
+    "Wire99": {
+      "type": "object",
+      "properties": {
+        "updatedAt": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "ACKNOWLEDGED", "DISMISSED", "RESOLVED", "CONFIRMED"]
+        },
+        "id": { "type": "string" },
+        "kind": { "type": "string" },
+        "revision": { "type": "number" }
+      },
+      "required": ["updatedAt", "status", "id", "kind", "revision"],
+      "additionalProperties": false
+    },
+    "Wire98": {
+      "type": "object",
+      "properties": {
+        "revision": { "type": "number" },
+        "appliedRevision": { "type": "number" },
+        "stale": { "type": "boolean" },
+        "updatedAt": { "type": "string" },
+        "insights": { "type": "array", "items": { "$ref": "#/components/schemas/Wire99" } }
+      },
+      "required": ["revision", "appliedRevision", "stale", "updatedAt", "insights"],
+      "additionalProperties": false
+    },
+    "Wire89": {
+      "type": "object",
+      "properties": {
+        "generatedAt": { "type": "string" },
+        "project": { "$ref": "#/components/schemas/Wire90" },
+        "completion": { "$ref": "#/components/schemas/Wire91" },
+        "workload": { "type": "array", "items": { "$ref": "#/components/schemas/Wire92" } },
+        "milestones": { "$ref": "#/components/schemas/Wire93" },
+        "graph": { "$ref": "#/components/schemas/Wire94" },
+        "healthHistory": {
+          "type": "array",
+          "items": { "$ref": "#/components/schemas/Wire83" },
+          "nullable": true
+        },
+        "intelligence": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire98" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        }
+      },
+      "required": [
+        "generatedAt",
+        "project",
+        "completion",
+        "workload",
+        "milestones",
+        "graph",
+        "healthHistory",
+        "intelligence"
+      ],
+      "additionalProperties": false
+    },
+    "Wire100": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire85" } },
+        "nextCursor": { "type": "string", "nullable": true },
+        "kind": { "type": "string", "enum": ["nodes"] }
+      },
+      "required": ["items", "nextCursor", "kind"],
+      "additionalProperties": false
+    },
+    "Wire101": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire97" } },
+        "nextCursor": { "type": "string", "nullable": true },
+        "kind": { "type": "string", "enum": ["edges"] }
+      },
+      "required": ["items", "nextCursor", "kind"],
+      "additionalProperties": false
+    },
+    "Wire103": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire85" } },
+        "nextCursor": { "type": "string", "nullable": true }
+      },
+      "required": ["items", "nextCursor"],
+      "additionalProperties": false
+    },
+    "Wire104": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "nullable": true },
+        "createdAt": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "MENTION",
+            "TASK_ASSIGNED",
+            "TASK_OVERDUE",
+            "TASK_DUE_SOON",
+            "DAILY_DIGEST",
+            "WEEKLY_PROJECT_HEALTH",
+            "TASK_BLOCKED",
+            "MEETING_ACTION_ITEM",
+            "APPROVAL_REQUESTED",
+            "AGENT_COMPLETED",
+            "INTEGRATION_ERROR",
+            "PROJECT_RISK",
+            "BILLING_UPDATE"
+          ]
+        },
+        "id": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" }
+      },
+      "required": [
+        "projectId",
+        "createdAt",
+        "type",
+        "id",
+        "entityType",
+        "entityId",
+        "title",
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    "Wire102": {
+      "type": "object",
+      "properties": {
+        "generatedAt": { "type": "string" },
+        "tasks": { "$ref": "#/components/schemas/Wire103" },
+        "deadlines": { "type": "array", "items": { "$ref": "#/components/schemas/Wire85" } },
+        "meetings": { "type": "array", "items": { "$ref": "#/components/schemas/Wire87" } },
+        "notifications": { "type": "array", "items": { "$ref": "#/components/schemas/Wire104" } },
+        "mentions": { "type": "array", "items": { "$ref": "#/components/schemas/Wire104" } }
+      },
+      "required": ["generatedAt", "tasks", "deadlines", "meetings", "notifications", "mentions"],
+      "additionalProperties": false
+    },
+    "Wire107": {
+      "type": "object",
+      "properties": {
+        "amount": { "type": "string" },
+        "currency": { "type": "string", "enum": ["USD"] }
+      },
+      "required": ["amount", "currency"],
+      "additionalProperties": false
+    },
+    "Wire106": {
+      "type": "object",
+      "properties": {
+        "estimatedCost": { "$ref": "#/components/schemas/Wire107" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "QUEUED",
+            "PLANNING",
+            "WAITING_FOR_APPROVAL",
+            "EXECUTING",
+            "COMPLETED",
+            "FAILED",
+            "CANCELLED",
+            "EXPIRED"
+          ]
+        },
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "projectId": { "type": "string", "nullable": true },
+        "title": { "type": "string" },
+        "currentStep": { "type": "number" },
+        "totalSteps": { "type": "number" },
+        "totalTokens": { "type": "number" }
+      },
+      "required": [
+        "estimatedCost",
+        "createdAt",
+        "updatedAt",
+        "status",
+        "id",
+        "userId",
+        "projectId",
+        "title",
+        "currentStep",
+        "totalSteps",
+        "totalTokens"
+      ],
+      "additionalProperties": false
+    },
+    "Wire105": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire106" } },
+        "nextCursor": { "type": "string", "nullable": true }
+      },
+      "required": ["items", "nextCursor"],
+      "additionalProperties": false
+    },
+    "Wire109": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "nullable": true },
+        "status": { "type": "string", "enum": ["PENDING"] },
+        "requestedAt": { "type": "string" },
+        "expiresAt": { "type": "string" },
+        "id": { "type": "string" },
+        "riskLevel": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "toolName": { "type": "string" },
+        "agentRunId": { "type": "string" }
+      },
+      "required": [
+        "projectId",
+        "status",
+        "requestedAt",
+        "expiresAt",
+        "id",
+        "riskLevel",
+        "toolName",
+        "agentRunId"
+      ],
+      "additionalProperties": false
+    },
+    "Wire108": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire109" } },
+        "nextCursor": { "type": "string", "nullable": true }
+      },
+      "required": ["items", "nextCursor"],
+      "additionalProperties": false
+    },
+    "Wire111": {
+      "type": "object",
+      "properties": {
+        "provider": { "type": "string" },
+        "model": { "type": "string" },
+        "tokens": { "type": "number" },
+        "estimatedCost": { "$ref": "#/components/schemas/Wire107" }
+      },
+      "required": ["provider", "model", "tokens", "estimatedCost"],
+      "additionalProperties": false
+    },
+    "Wire110": {
+      "type": "object",
+      "properties": {
+        "scope": { "type": "string", "enum": ["TENANT", "PERSONAL"] },
+        "from": { "type": "string" },
+        "until": { "type": "string" },
+        "records": { "type": "number" },
+        "tokens": { "type": "number" },
+        "estimatedCost": { "$ref": "#/components/schemas/Wire107" },
+        "byModel": { "type": "array", "items": { "$ref": "#/components/schemas/Wire111" } }
+      },
+      "required": ["scope", "from", "until", "records", "tokens", "estimatedCost", "byModel"],
+      "additionalProperties": false
+    },
+    "Wire113": { "type": "object", "additionalProperties": { "type": "string" } },
+    "Wire112": {
+      "type": "object",
+      "properties": {
+        "documentId": { "type": "string" },
+        "uploadUrl": { "type": "string" },
+        "requiredHeaders": { "$ref": "#/components/schemas/Wire113" },
+        "storageKey": { "type": "string" },
+        "expiresInSeconds": { "type": "number" }
+      },
+      "required": ["documentId", "uploadUrl", "storageKey", "expiresInSeconds"],
+      "additionalProperties": false
+    },
+    "Wire114": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "name": { "type": "string" },
+        "mimeType": {
+          "type": "string",
+          "enum": [
+            "application/pdf",
+            "text/plain",
+            "text/markdown",
+            "application/json",
+            "text/csv",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "image/png",
+            "image/jpeg"
+          ]
+        },
+        "sizeBytes": { "type": "number" }
+      },
+      "required": ["projectId", "name", "mimeType", "sizeBytes"],
+      "additionalProperties": false
+    },
+    "Wire115": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "name": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "sizeBytes": { "type": "number" },
+        "storageKey": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["FAILED", "PROCESSING", "PROCESSED", "UPLOADING", "UPLOADED"]
+        },
+        "createdAt": { "type": "string" }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "projectId",
+        "name",
+        "mimeType",
+        "sizeBytes",
+        "storageKey",
+        "status",
+        "createdAt"
+      ],
+      "additionalProperties": false
+    },
+    "Wire117": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "name": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "sizeBytes": { "type": "number" },
+        "storageKey": { "type": "string" },
+        "uploadedBy": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["FAILED", "PROCESSING", "PROCESSED", "UPLOADING", "UPLOADED"]
+        },
+        "errorReason": { "type": "string", "nullable": true },
+        "chunkCount": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "projectId",
+        "name",
+        "mimeType",
+        "sizeBytes",
+        "storageKey",
+        "uploadedBy",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "Wire116": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire117" } },
+        "nextCursor": { "type": "string", "nullable": true },
+        "hasMore": { "type": "boolean" }
+      },
+      "required": ["items", "nextCursor", "hasMore"],
+      "additionalProperties": false
+    },
+    "Wire118": {
+      "type": "object",
+      "properties": {
+        "documentId": { "type": "string" },
+        "downloadUrl": { "type": "string" },
+        "expiresInSeconds": { "type": "number" },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" }
+      },
+      "required": ["documentId", "downloadUrl", "expiresInSeconds", "fileName", "mimeType"],
+      "additionalProperties": false
+    },
+    "Wire119": {
+      "type": "object",
+      "properties": { "success": { "type": "boolean" } },
+      "required": ["success"],
+      "additionalProperties": false
+    },
+    "Wire120": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "documentId": { "type": "string" },
+        "chunkIndex": { "type": "number" },
+        "content": { "type": "string" },
+        "tokenCount": { "type": "number" },
+        "metadata": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire12" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "documentId", "chunkIndex", "content", "tokenCount", "createdAt"],
+      "additionalProperties": false
+    },
+    "Wire121": {
+      "type": "object",
+      "properties": { "deletedDocumentRetentionDays": { "type": "number", "nullable": true } },
+      "required": ["deletedDocumentRetentionDays"],
+      "additionalProperties": false
+    },
+    "Wire122": {
+      "type": "object",
+      "properties": { "deletedDocumentRetentionDays": { "type": "number", "nullable": true } },
+      "required": ["deletedDocumentRetentionDays"],
+      "additionalProperties": false
+    },
+    "Wire123": {
+      "type": "object",
+      "properties": { "deletedDocumentRetentionDays": { "type": "number", "nullable": true } },
+      "required": ["deletedDocumentRetentionDays"],
+      "additionalProperties": false
+    },
+    "Wire125": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["PLANNING", "COMPLETED", "ACTIVE", "ARCHIVED", "ON_HOLD"]
+        },
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "name": { "type": "string" },
+        "version": { "type": "number" },
+        "description": { "type": "string", "nullable": true },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "slug": { "type": "string" },
+        "deletedAt": { "type": "string", "format": "date-time", "nullable": true },
+        "ownerId": { "type": "string" },
+        "createdBy": { "type": "string" }
+      },
+      "required": [
+        "status",
+        "id",
+        "tenantId",
+        "createdAt",
+        "name",
+        "version",
+        "description",
+        "updatedAt",
+        "slug",
+        "deletedAt",
+        "ownerId",
+        "createdBy"
+      ],
+      "additionalProperties": false
+    },
+    "Wire126": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["CANCELLED", "BACKLOG", "TODO", "IN_PROGRESS", "BLOCKED", "IN_REVIEW", "DONE"]
+        },
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "version": { "type": "number" },
+        "projectId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string", "nullable": true },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "deletedAt": { "type": "string", "format": "date-time", "nullable": true },
+        "createdBy": { "type": "string" },
+        "isMilestone": { "type": "boolean" },
+        "parentTaskId": { "type": "string", "nullable": true },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] },
+        "assigneeId": { "type": "string", "nullable": true },
+        "startDate": { "type": "string", "format": "date-time", "nullable": true },
+        "dueDate": { "type": "string", "format": "date-time", "nullable": true },
+        "estimatedHours": { "type": "number", "nullable": true },
+        "actualHours": { "type": "number", "nullable": true }
+      },
+      "required": [
+        "status",
+        "id",
+        "tenantId",
+        "createdAt",
+        "version",
+        "projectId",
+        "title",
+        "description",
+        "updatedAt",
+        "deletedAt",
+        "createdBy",
+        "isMilestone",
+        "parentTaskId",
+        "priority",
+        "assigneeId",
+        "startDate",
+        "dueDate",
+        "estimatedHours",
+        "actualHours"
+      ],
+      "additionalProperties": false
+    },
+    "Wire127": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "entityType": { "type": "string", "enum": ["TASK", "PROJECT", "MEETING", "DOCUMENT"] },
+        "entityId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "version": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "content": { "type": "string" },
+        "deletedAt": { "type": "string", "format": "date-time", "nullable": true },
+        "authorId": { "type": "string" }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "entityType",
+        "entityId",
+        "createdAt",
+        "version",
+        "updatedAt",
+        "content",
+        "deletedAt",
+        "authorId"
+      ],
+      "additionalProperties": false
+    },
+    "Wire128": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "COMPLETED",
+            "FAILED",
+            "CANCELLED",
+            "IN_PROGRESS",
+            "SCHEDULED",
+            "PROCESSING",
+            "PROCESSED"
+          ]
+        },
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "projectId": { "type": "string", "nullable": true },
+        "title": { "type": "string" },
+        "description": { "type": "string", "nullable": true },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "deletedAt": { "type": "string", "format": "date-time", "nullable": true },
+        "createdBy": { "type": "string" },
+        "scheduledAt": { "type": "string", "format": "date-time", "nullable": true },
+        "durationSeconds": { "type": "number", "nullable": true },
+        "transcriptId": { "type": "string", "nullable": true },
+        "errorReason": { "type": "string", "nullable": true }
+      },
+      "required": [
+        "status",
+        "id",
+        "tenantId",
+        "createdAt",
+        "projectId",
+        "title",
+        "description",
+        "updatedAt",
+        "deletedAt",
+        "createdBy",
+        "scheduledAt",
+        "durationSeconds",
+        "transcriptId",
+        "errorReason"
+      ],
+      "additionalProperties": false
+    },
+    "Wire130": {
+      "type": "object",
+      "properties": { "name": { "type": "string" }, "email": { "type": "string" } },
+      "required": ["name", "email"],
+      "additionalProperties": false
+    },
+    "Wire129": {
+      "type": "object",
+      "properties": {
+        "user": { "$ref": "#/components/schemas/Wire130" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "SUSPENDED", "REMOVED"] },
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "role": { "type": "string", "enum": ["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"] }
+      },
+      "required": ["user", "status", "id", "tenantId", "createdAt", "userId", "updatedAt", "role"],
+      "additionalProperties": false
+    },
+    "Wire131": {
+      "type": "object",
+      "properties": {
+        "sizeBytes": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["FAILED", "PROCESSING", "PROCESSED", "UPLOADING", "UPLOADED"]
+        },
+        "id": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "name": { "type": "string" },
+        "projectId": { "type": "string" },
+        "deletedAt": { "type": "string", "format": "date-time", "nullable": true },
+        "mimeType": { "type": "string" },
+        "uploadedBy": { "type": "string" }
+      },
+      "required": [
+        "sizeBytes",
+        "status",
+        "id",
+        "createdAt",
+        "name",
+        "projectId",
+        "deletedAt",
+        "mimeType",
+        "uploadedBy"
+      ],
+      "additionalProperties": false
+    },
+    "Wire124": {
+      "type": "object",
+      "properties": {
+        "collection": {
+          "type": "string",
+          "enum": ["memberships", "comments", "projects", "tasks", "documents", "meetings"]
+        },
+        "records": {
+          "anyOf": [
+            { "type": "array", "items": { "$ref": "#/components/schemas/Wire125" } },
+            { "type": "array", "items": { "$ref": "#/components/schemas/Wire126" } },
+            { "type": "array", "items": { "$ref": "#/components/schemas/Wire127" } },
+            { "type": "array", "items": { "$ref": "#/components/schemas/Wire128" } },
+            { "type": "array", "items": { "$ref": "#/components/schemas/Wire129" } },
+            { "type": "array", "items": { "$ref": "#/components/schemas/Wire131" } }
+          ]
+        },
+        "next": { "type": "string", "nullable": true }
+      },
+      "required": ["collection", "records", "next"],
+      "additionalProperties": false
+    },
+    "Wire132": {
+      "type": "object",
+      "properties": { "scheduledAt": { "type": "string", "format": "date-time" } },
+      "required": ["scheduledAt"],
+      "additionalProperties": false
+    },
+    "Wire133": {
+      "type": "object",
+      "properties": { "slug": { "type": "string" }, "password": { "type": "string" } },
+      "required": ["slug", "password"],
+      "additionalProperties": false
+    },
+    "Wire134": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "provider": { "type": "string", "enum": ["GITHUB", "GOOGLE_CALENDAR"] },
+        "status": { "type": "string", "enum": ["CONNECTED", "DISCONNECTED", "ERROR", "SYNCING"] },
+        "externalAccountId": { "type": "string", "nullable": true },
+        "metadata": { "$ref": "#/components/schemas/Wire12" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "tenantId", "provider", "status", "metadata", "createdAt", "updatedAt"],
+      "additionalProperties": false
+    },
+    "Wire135": {
+      "type": "object",
+      "properties": { "authorizationUrl": { "type": "string" }, "state": { "type": "string" } },
+      "required": ["authorizationUrl", "state"],
+      "additionalProperties": false
+    },
+    "Wire136": {
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "state": { "type": "string" },
+        "redirectUri": { "type": "string" }
+      },
+      "required": ["code", "state"],
+      "additionalProperties": false
+    },
+    "Wire137": {
+      "type": "object",
+      "properties": {
+        "syncedCount": { "type": "number" },
+        "nextCursor": { "type": "string" },
+        "hasMore": { "type": "boolean" }
+      },
+      "required": ["syncedCount", "hasMore"],
+      "additionalProperties": false
+    },
+    "Wire138": {
+      "type": "object",
+      "properties": { "fullResync": { "type": "boolean" } },
+      "additionalProperties": false
+    },
+    "Wire139": {
+      "type": "object",
+      "properties": { "success": { "type": "boolean" } },
+      "required": ["success"],
+      "additionalProperties": false
+    },
+    "Wire140": {
+      "type": "object",
+      "properties": { "success": { "type": "boolean" } },
+      "required": ["success"],
+      "additionalProperties": false
+    },
+    "Wire141": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string" },
+        "deliveryId": { "type": "string" },
+        "eventsProcessed": { "type": "number" }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "Wire142": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["FAILED", "CANCELLED", "PENDING", "RUNNING", "SUCCEEDED"]
+        },
+        "result": {
+          "anyOf": [
+            {
+              "anyOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "boolean", "enum": [false] },
+                { "type": "boolean", "enum": [true] },
+                { "$ref": "#/components/schemas/Wire7" },
+                { "$ref": "#/components/schemas/Wire8" }
+              ]
+            },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "id": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "kind": { "type": "string" },
+        "scheduledAt": { "type": "string", "format": "date-time" },
+        "attempts": { "type": "number" },
+        "maxAttempts": { "type": "number" },
+        "timeoutMs": { "type": "number" },
+        "leaseExpiresAt": { "type": "string", "format": "date-time", "nullable": true },
+        "lastStartedAt": { "type": "string", "format": "date-time", "nullable": true },
+        "finishedAt": { "type": "string", "format": "date-time", "nullable": true },
+        "failureCode": { "type": "string", "nullable": true },
+        "failureMessage": { "type": "string", "nullable": true },
+        "manualRetries": { "type": "number" }
+      },
+      "required": [
+        "status",
+        "result",
+        "id",
+        "createdAt",
+        "kind",
+        "scheduledAt",
+        "attempts",
+        "maxAttempts",
+        "timeoutMs",
+        "leaseExpiresAt",
+        "lastStartedAt",
+        "finishedAt",
+        "failureCode",
+        "failureMessage",
+        "manualRetries"
+      ],
+      "additionalProperties": false
+    },
+    "Wire145": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "segmentIndex": { "type": "number" },
+        "speaker": { "type": "string", "nullable": true },
+        "startTime": { "type": "number" },
+        "endTime": { "type": "number" },
+        "text": { "type": "string" },
+        "confidence": { "type": "number", "nullable": true },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "segmentIndex", "startTime", "endTime", "text", "createdAt"],
+      "additionalProperties": false
+    },
+    "Wire144": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "rawText": { "type": "string", "nullable": true },
+        "language": { "type": "string", "nullable": true },
+        "durationSeconds": { "type": "number", "nullable": true },
+        "wordCount": { "type": "number", "nullable": true },
+        "status": { "type": "string", "enum": ["COMPLETED", "FAILED", "PENDING", "PROCESSING"] },
+        "segments": { "type": "array", "items": { "$ref": "#/components/schemas/Wire145" } },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "status", "createdAt", "updatedAt"],
+      "additionalProperties": false
+    },
+    "Wire146": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string", "nullable": true },
+        "context": { "type": "string", "nullable": true },
+        "confidence": { "type": "number", "nullable": true },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "title", "createdAt"],
+      "additionalProperties": false
+    },
+    "Wire147": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string", "nullable": true },
+        "ownerName": { "type": "string", "nullable": true },
+        "ownerId": { "type": "string", "nullable": true },
+        "deadline": { "type": "string", "nullable": true },
+        "status": { "type": "string", "enum": ["PENDING", "DISMISSED", "CONVERTED"] },
+        "taskId": { "type": "string", "nullable": true },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "title", "status", "createdAt"],
+      "additionalProperties": false
+    },
+    "Wire148": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string", "nullable": true },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "mitigation": { "type": "string", "nullable": true },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "title", "severity", "createdAt"],
+      "additionalProperties": false
+    },
+    "Wire143": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "projectId": { "type": "string", "nullable": true },
+        "title": { "type": "string" },
+        "description": { "type": "string", "nullable": true },
+        "scheduledAt": { "type": "string", "nullable": true },
+        "durationSeconds": { "type": "number", "nullable": true },
+        "status": {
+          "type": "string",
+          "enum": [
+            "COMPLETED",
+            "FAILED",
+            "CANCELLED",
+            "IN_PROGRESS",
+            "SCHEDULED",
+            "PROCESSING",
+            "PROCESSED"
+          ]
+        },
+        "recordingUrl": { "type": "string", "nullable": true },
+        "transcriptId": { "type": "string", "nullable": true },
+        "errorReason": { "type": "string", "nullable": true },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "transcript": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire144" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "decisions": { "type": "array", "items": { "$ref": "#/components/schemas/Wire146" } },
+        "actionItems": { "type": "array", "items": { "$ref": "#/components/schemas/Wire147" } },
+        "risks": { "type": "array", "items": { "$ref": "#/components/schemas/Wire148" } }
+      },
+      "required": ["id", "tenantId", "title", "status", "createdBy", "createdAt", "updatedAt"],
+      "additionalProperties": false
+    },
+    "Wire149": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "projectId": { "type": "string" },
+        "scheduledAt": { "type": "string" },
+        "durationSeconds": { "type": "number" }
+      },
+      "required": ["title"],
+      "additionalProperties": false
+    },
+    "Wire150": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire143" } },
+        "total": { "type": "number" },
+        "nextCursor": { "type": "string", "nullable": true }
+      },
+      "required": ["items", "total", "nextCursor"],
+      "additionalProperties": false
+    },
+    "Wire151": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "scheduledAt": { "type": "string" },
+        "durationSeconds": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": [
+            "COMPLETED",
+            "FAILED",
+            "CANCELLED",
+            "IN_PROGRESS",
+            "SCHEDULED",
+            "PROCESSING",
+            "PROCESSED"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "Wire152": {
+      "type": "object",
+      "properties": { "deleted": { "type": "boolean" } },
+      "required": ["deleted"],
+      "additionalProperties": false
+    },
+    "Wire153": {
+      "type": "object",
+      "properties": { "recordingUrl": { "type": "string" } },
+      "required": ["recordingUrl"],
+      "additionalProperties": false
+    },
+    "Wire154": {
+      "type": "object",
+      "properties": { "actionItem": {}, "task": {} },
+      "required": ["actionItem", "task"],
+      "additionalProperties": false
+    },
+    "Wire155": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] }
+      },
+      "additionalProperties": false
+    },
+    "Wire157": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "DISABLED"] },
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "avatarUrl": { "type": "string", "nullable": true }
+      },
+      "required": ["status", "id", "name", "email", "avatarUrl"],
+      "additionalProperties": false
+    },
+    "Wire156": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "SUSPENDED", "REMOVED"] },
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "user": { "$ref": "#/components/schemas/Wire157" },
+        "role": { "type": "string", "enum": ["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"] }
+      },
+      "required": ["status", "id", "tenantId", "createdAt", "userId", "updatedAt", "user", "role"],
+      "additionalProperties": false
+    },
+    "Wire158": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "SUSPENDED", "REMOVED"] },
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "role": { "type": "string", "enum": ["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"] }
+      },
+      "required": ["status", "id", "tenantId", "createdAt", "userId", "updatedAt", "role"],
+      "additionalProperties": false
+    },
+    "Wire159": {
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"] }
+      },
+      "required": ["email", "role"],
+      "additionalProperties": false
+    },
+    "Wire160": {
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"] }
+      },
+      "required": ["role"],
+      "additionalProperties": false
+    },
+    "Wire161": {
+      "type": "object",
+      "properties": { "removed": { "type": "boolean" }, "id": { "type": "string" } },
+      "required": ["removed", "id"],
+      "additionalProperties": false
+    },
+    "Wire163": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "MENTION",
+            "TASK_ASSIGNED",
+            "TASK_OVERDUE",
+            "TASK_DUE_SOON",
+            "DAILY_DIGEST",
+            "WEEKLY_PROJECT_HEALTH",
+            "TASK_BLOCKED",
+            "MEETING_ACTION_ITEM",
+            "APPROVAL_REQUESTED",
+            "AGENT_COMPLETED",
+            "INTEGRATION_ERROR",
+            "PROJECT_RISK",
+            "BILLING_UPDATE"
+          ]
+        },
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" },
+        "projectId": { "type": "string", "nullable": true },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "inApp": { "type": "boolean" },
+        "readAt": { "type": "string", "format": "date-time", "nullable": true }
+      },
+      "required": [
+        "type",
+        "id",
+        "tenantId",
+        "entityType",
+        "entityId",
+        "createdAt",
+        "userId",
+        "projectId",
+        "title",
+        "body",
+        "inApp",
+        "readAt"
+      ],
+      "additionalProperties": false
+    },
+    "Wire162": {
+      "type": "object",
+      "properties": {
+        "total": { "type": "number" },
+        "limit": { "type": "number" },
+        "offset": { "type": "number" },
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire163" } },
+        "nextCursor": { "type": "string", "nullable": true }
+      },
+      "required": ["total", "limit", "offset", "items", "nextCursor"],
+      "additionalProperties": false
+    },
+    "Wire164": {
+      "type": "object",
+      "properties": { "count": { "type": "number" } },
+      "required": ["count"],
+      "additionalProperties": false
+    },
+    "Wire165": {
+      "type": "object",
+      "properties": { "updatedCount": { "type": "number" } },
+      "required": ["updatedCount"],
+      "additionalProperties": false
+    },
+    "Wire166": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "emailEnabled": { "type": "boolean" },
+        "inAppEnabled": { "type": "boolean" },
+        "timeZone": { "type": "string" },
+        "digestFrequency": { "type": "string", "enum": ["DAILY", "WEEKLY", "NEVER"] },
+        "mutedTypes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "MENTION",
+              "TASK_ASSIGNED",
+              "TASK_OVERDUE",
+              "TASK_DUE_SOON",
+              "DAILY_DIGEST",
+              "WEEKLY_PROJECT_HEALTH",
+              "TASK_BLOCKED",
+              "MEETING_ACTION_ITEM",
+              "APPROVAL_REQUESTED",
+              "AGENT_COMPLETED",
+              "INTEGRATION_ERROR",
+              "PROJECT_RISK",
+              "BILLING_UPDATE"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "createdAt",
+        "userId",
+        "updatedAt",
+        "emailEnabled",
+        "inAppEnabled",
+        "timeZone",
+        "digestFrequency",
+        "mutedTypes"
+      ],
+      "additionalProperties": false
+    },
+    "Wire167": {
+      "type": "object",
+      "properties": {
+        "emailEnabled": { "type": "boolean" },
+        "inAppEnabled": { "type": "boolean" },
+        "digestFrequency": { "type": "string", "enum": ["DAILY", "WEEKLY", "NEVER"] },
+        "timeZone": { "type": "string" },
+        "mutedTypes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "MENTION",
+              "TASK_ASSIGNED",
+              "TASK_OVERDUE",
+              "TASK_DUE_SOON",
+              "DAILY_DIGEST",
+              "WEEKLY_PROJECT_HEALTH",
+              "TASK_BLOCKED",
+              "MEETING_ACTION_ITEM",
+              "APPROVAL_REQUESTED",
+              "AGENT_COMPLETED",
+              "INTEGRATION_ERROR",
+              "PROJECT_RISK",
+              "BILLING_UPDATE"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Wire168": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "action": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "name": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string" },
+        "trigger": { "type": "string" },
+        "conditions": {
+          "anyOf": [
+            {
+              "anyOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "boolean", "enum": [false] },
+                { "type": "boolean", "enum": [true] },
+                { "$ref": "#/components/schemas/Wire7" },
+                { "$ref": "#/components/schemas/Wire8" }
+              ]
+            },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "actionConfig": {
+          "anyOf": [
+            {
+              "anyOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "boolean", "enum": [false] },
+                { "type": "boolean", "enum": [true] },
+                { "$ref": "#/components/schemas/Wire7" },
+                { "$ref": "#/components/schemas/Wire8" }
+              ]
+            },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "enabled": { "type": "boolean" }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "action",
+        "createdAt",
+        "name",
+        "updatedAt",
+        "createdBy",
+        "trigger",
+        "conditions",
+        "actionConfig",
+        "enabled"
+      ],
+      "additionalProperties": false
+    },
+    "Wire169": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "trigger": { "type": "string" },
+        "conditions": { "$ref": "#/components/schemas/Wire12" },
+        "action": { "type": "string" },
+        "actionConfig": { "$ref": "#/components/schemas/Wire12" },
+        "enabled": { "type": "boolean" }
+      },
+      "required": ["name", "trigger", "action"],
+      "additionalProperties": false
+    },
+    "Wire170": {
+      "type": "object",
+      "properties": {
+        "hasContent": { "type": "boolean" },
+        "subject": { "type": "string" },
+        "html": { "type": "string" },
+        "text": { "type": "string" },
+        "unreadNotificationsCount": { "type": "number" },
+        "overdueTasksCount": { "type": "number" },
+        "pendingApprovalsCount": { "type": "number" }
+      },
+      "required": [
+        "hasContent",
+        "subject",
+        "html",
+        "text",
+        "unreadNotificationsCount",
+        "overdueTasksCount",
+        "pendingApprovalsCount"
+      ],
+      "additionalProperties": false
+    },
+    "Wire171": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "projectName": { "type": "string" },
+        "subject": { "type": "string" },
+        "html": { "type": "string" },
+        "text": { "type": "string" },
+        "healthScore": { "type": "number" },
+        "totalTasks": { "type": "number" },
+        "completedTasks": { "type": "number" },
+        "overdueTasks": { "type": "number" },
+        "activeRisksCount": { "type": "number" }
+      },
+      "required": [
+        "projectId",
+        "projectName",
+        "subject",
+        "html",
+        "text",
+        "healthScore",
+        "totalTasks",
+        "completedTasks",
+        "overdueTasks",
+        "activeRisksCount"
+      ],
+      "additionalProperties": false
+    },
+    "Wire172": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "version": { "type": "number" },
+        "status": { "type": "string", "enum": ["QUEUED", "FAILED", "READY"] }
+      },
+      "required": ["id", "version", "status"],
+      "additionalProperties": false
+    },
+    "Wire174": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["QUEUED", "FAILED", "READY"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "version": { "type": "number" },
+        "approvedAt": { "type": "string", "format": "date-time", "nullable": true },
+        "createdBy": { "type": "string" }
+      },
+      "required": ["status", "createdAt", "version", "approvedAt", "createdBy"],
+      "additionalProperties": false
+    },
+    "Wire175": {
+      "type": "object",
+      "properties": {
+        "by": { "type": "string", "nullable": true },
+        "at": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time", "nullable": true },
+        "stale": { "type": "boolean" }
+      },
+      "required": ["by", "at", "expiresAt", "stale"],
+      "additionalProperties": false
+    },
+    "Wire177": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "description": { "type": "string" },
+        "sources": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["id", "description", "sources"],
+      "additionalProperties": false
+    },
+    "Wire178": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "criteria": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["id", "title", "criteria"],
+      "additionalProperties": false
+    },
+    "Wire179": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "milestoneId": { "type": "string" },
+        "parentId": { "type": "string", "nullable": true },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] },
+        "effortHours": { "type": "number" },
+        "skill": { "type": "string", "nullable": true },
+        "requirements": { "type": "array", "items": { "type": "string" } },
+        "rationale": { "type": "string" },
+        "sources": { "type": "array", "items": { "type": "string" } },
+        "acceptanceCriteria": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": [
+        "id",
+        "milestoneId",
+        "parentId",
+        "title",
+        "description",
+        "priority",
+        "effortHours",
+        "skill",
+        "requirements",
+        "rationale",
+        "sources",
+        "acceptanceCriteria"
+      ],
+      "additionalProperties": false
+    },
+    "Wire180": {
+      "type": "object",
+      "properties": {
+        "before": { "type": "string" },
+        "after": { "type": "string" },
+        "rationale": { "type": "string" },
+        "sources": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["before", "after", "rationale", "sources"],
+      "additionalProperties": false
+    },
+    "Wire176": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "summary": { "type": "string" },
+        "requirements": { "type": "array", "items": { "$ref": "#/components/schemas/Wire177" } },
+        "ambiguities": { "type": "array", "items": { "type": "string" } },
+        "assumptions": { "type": "array", "items": { "type": "string" } },
+        "constraints": { "type": "array", "items": { "type": "string" } },
+        "deliverables": { "type": "array", "items": { "type": "string" } },
+        "acceptanceCriteria": { "type": "array", "items": { "type": "string" } },
+        "milestones": { "type": "array", "items": { "$ref": "#/components/schemas/Wire178" } },
+        "tasks": { "type": "array", "items": { "$ref": "#/components/schemas/Wire179" } },
+        "dependencies": { "type": "array", "items": { "$ref": "#/components/schemas/Wire180" } }
+      },
+      "required": [
+        "name",
+        "summary",
+        "requirements",
+        "ambiguities",
+        "assumptions",
+        "constraints",
+        "deliverables",
+        "acceptanceCriteria",
+        "milestones",
+        "tasks",
+        "dependencies"
+      ],
+      "additionalProperties": false
+    },
+    "Wire181": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "kind": { "type": "string", "enum": ["DOCUMENT", "BRIEF", "CONTEXT"] },
+        "entityId": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "kind"],
+      "additionalProperties": false
+    },
+    "Wire183": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["PLANNING"] }
+      },
+      "required": ["name", "slug", "description", "status"],
+      "additionalProperties": false
+    },
+    "Wire184": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string" },
+        "priority": { "type": "string", "enum": ["MEDIUM"] },
+        "assigneeId": { "type": "object", "enum": [null], "nullable": true },
+        "estimatedHours": { "type": "number" }
+      },
+      "required": [
+        "key",
+        "title",
+        "description",
+        "status",
+        "priority",
+        "assigneeId",
+        "estimatedHours"
+      ],
+      "additionalProperties": false
+    },
+    "Wire185": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string" },
+        "parentKey": { "type": "string", "nullable": true },
+        "milestoneKey": { "type": "string" },
+        "title": { "type": "string" },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] },
+        "status": { "type": "string" },
+        "assigneeId": { "type": "object", "enum": [null], "nullable": true },
+        "estimatedHours": { "type": "number" },
+        "description": { "type": "string" }
+      },
+      "required": [
+        "key",
+        "parentKey",
+        "milestoneKey",
+        "title",
+        "priority",
+        "status",
+        "assigneeId",
+        "estimatedHours",
+        "description"
+      ],
+      "additionalProperties": false
+    },
+    "Wire186": {
+      "type": "object",
+      "properties": {
+        "before": { "type": "string" },
+        "after": { "type": "string" },
+        "type": { "type": "string" }
+      },
+      "required": ["before", "after", "type"],
+      "additionalProperties": false
+    },
+    "Wire182": {
+      "type": "object",
+      "properties": {
+        "project": { "$ref": "#/components/schemas/Wire183" },
+        "ownerId": { "type": "string" },
+        "milestones": { "type": "array", "items": { "$ref": "#/components/schemas/Wire184" } },
+        "tasks": { "type": "array", "items": { "$ref": "#/components/schemas/Wire185" } },
+        "dependencies": { "type": "array", "items": { "$ref": "#/components/schemas/Wire186" } }
+      },
+      "required": ["project", "ownerId", "milestones", "tasks", "dependencies"],
+      "additionalProperties": false
+    },
+    "Wire187": {
+      "type": "object",
+      "properties": {
+        "creationOrder": { "type": "array", "items": { "type": "string" } },
+        "order": { "type": "array", "items": { "type": "string" } },
+        "criticalPath": { "type": "array", "items": { "type": "string" } },
+        "criticalHours": { "type": "number" },
+        "totalEffortHours": { "type": "number" },
+        "impossibleDeadline": { "type": "boolean" }
+      },
+      "required": [
+        "creationOrder",
+        "order",
+        "criticalPath",
+        "criticalHours",
+        "totalEffortHours",
+        "impossibleDeadline"
+      ],
+      "additionalProperties": false
+    },
+    "Wire173": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "currentVersion": { "type": "number" },
+        "version": { "type": "number" },
+        "history": { "type": "array", "items": { "$ref": "#/components/schemas/Wire174" } },
+        "status": { "type": "string", "enum": ["QUEUED", "FAILED", "READY"] },
+        "failureCode": { "type": "string", "nullable": true },
+        "approval": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire175" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "appliedVersion": { "type": "number", "nullable": true },
+        "result": {
+          "anyOf": [
+            {
+              "anyOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "boolean", "enum": [false] },
+                { "type": "boolean", "enum": [true] },
+                { "$ref": "#/components/schemas/Wire7" },
+                { "$ref": "#/components/schemas/Wire8" }
+              ]
+            },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "content": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire176" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "evidence": { "type": "array", "items": { "$ref": "#/components/schemas/Wire181" } },
+        "preview": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire182" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "analysis": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire187" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "currentVersion",
+        "version",
+        "history",
+        "status",
+        "failureCode",
+        "approval",
+        "appliedVersion",
+        "result",
+        "content",
+        "evidence",
+        "preview",
+        "analysis"
+      ],
+      "additionalProperties": false
+    },
+    "Wire190": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "projectId": { "type": "string", "nullable": true },
+        "score": { "type": "number" }
+      },
+      "required": ["id", "title", "score"],
+      "additionalProperties": false
+    },
+    "Wire189": {
+      "type": "object",
+      "properties": {
+        "task": { "type": "string" },
+        "matches": { "type": "array", "items": { "$ref": "#/components/schemas/Wire190" } }
+      },
+      "required": ["task", "matches"],
+      "additionalProperties": false
+    },
+    "Wire191": {
+      "type": "object",
+      "properties": {
+        "task": { "type": "string" },
+        "userId": { "type": "string" },
+        "skill": { "type": "string", "nullable": true },
+        "assignedHours": { "type": "number" },
+        "declaredCapacityHours": { "type": "number" },
+        "remainingHours": { "type": "number" }
+      },
+      "required": [
+        "task",
+        "userId",
+        "skill",
+        "assignedHours",
+        "declaredCapacityHours",
+        "remainingHours"
+      ],
+      "additionalProperties": false
+    },
+    "Wire188": {
+      "type": "object",
+      "properties": {
+        "similar": { "type": "array", "items": { "$ref": "#/components/schemas/Wire189" } },
+        "suggestedOwners": { "type": "array", "items": { "$ref": "#/components/schemas/Wire191" } },
+        "id": { "type": "string" },
+        "currentVersion": { "type": "number" },
+        "version": { "type": "number" },
+        "history": { "type": "array", "items": { "$ref": "#/components/schemas/Wire174" } },
+        "status": { "type": "string", "enum": ["QUEUED", "FAILED", "READY"] },
+        "failureCode": { "type": "string", "nullable": true },
+        "approval": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire175" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "appliedVersion": { "type": "number", "nullable": true },
+        "result": {
+          "anyOf": [
+            {
+              "anyOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "boolean", "enum": [false] },
+                { "type": "boolean", "enum": [true] },
+                { "$ref": "#/components/schemas/Wire7" },
+                { "$ref": "#/components/schemas/Wire8" }
+              ]
+            },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "content": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire176" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "evidence": { "type": "array", "items": { "$ref": "#/components/schemas/Wire181" } },
+        "preview": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire182" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "analysis": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire187" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        }
+      },
+      "required": [
+        "similar",
+        "suggestedOwners",
+        "id",
+        "currentVersion",
+        "version",
+        "history",
+        "status",
+        "failureCode",
+        "approval",
+        "appliedVersion",
+        "result",
+        "content",
+        "evidence",
+        "preview",
+        "analysis"
+      ],
+      "additionalProperties": false
+    },
+    "Wire193": {
+      "type": "object",
+      "properties": {
+        "before": { "$ref": "#/components/schemas/Wire179" },
+        "after": { "$ref": "#/components/schemas/Wire179" }
+      },
+      "required": ["before", "after"],
+      "additionalProperties": false
+    },
+    "Wire192": {
+      "type": "object",
+      "properties": {
+        "from": { "type": "number" },
+        "to": { "type": "number" },
+        "added": { "type": "array", "items": { "$ref": "#/components/schemas/Wire179" } },
+        "removed": { "type": "array", "items": { "$ref": "#/components/schemas/Wire179" } },
+        "changed": { "type": "array", "items": { "$ref": "#/components/schemas/Wire193" } },
+        "sections": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["from", "to", "added", "removed", "changed", "sections"],
+      "additionalProperties": false
+    },
+    "Wire194": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "version": { "type": "number" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "version", "status"],
+      "additionalProperties": false
+    },
+    "Wire195": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "version": { "type": "number" },
+        "approvedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "version", "approvedAt", "expiresAt"],
+      "additionalProperties": false
+    },
+    "Wire197": { "type": "object", "additionalProperties": { "type": "string" } },
+    "Wire196": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "taskIds": { "$ref": "#/components/schemas/Wire197" },
+        "milestoneTaskIds": { "$ref": "#/components/schemas/Wire197" }
+      },
+      "required": ["projectId", "taskIds", "milestoneTaskIds"],
+      "additionalProperties": false
+    },
+    "Wire198": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "slug": { "type": "string" },
+        "description": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PLANNING", "COMPLETED", "ACTIVE", "ARCHIVED", "ON_HOLD"]
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "Wire199": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire125" } },
+        "nextCursor": { "type": "string", "nullable": true },
+        "hasMore": { "type": "boolean" }
+      },
+      "required": ["items", "nextCursor", "hasMore"],
+      "additionalProperties": false
+    },
+    "Wire200": {
+      "type": "object",
+      "properties": {
+        "version": { "type": "number" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PLANNING", "COMPLETED", "ACTIVE", "ARCHIVED", "ON_HOLD"]
+        }
+      },
+      "required": ["version"],
+      "additionalProperties": false
+    },
+    "Wire201": {
+      "type": "object",
+      "properties": { "version": { "type": "number" } },
+      "required": ["version"],
+      "additionalProperties": false
+    },
+    "Wire203": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "avatarUrl": { "type": "string", "nullable": true }
+      },
+      "required": ["id", "name", "email", "avatarUrl"],
+      "additionalProperties": false
+    },
+    "Wire202": {
+      "type": "object",
+      "properties": {
+        "user": { "$ref": "#/components/schemas/Wire203" },
+        "id": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "role": { "type": "string", "enum": ["OWNER", "VIEWER", "EDITOR", "COMMENTER"] }
+      },
+      "required": ["user", "id", "createdAt", "userId", "projectId", "updatedAt", "role"],
+      "additionalProperties": false
+    },
+    "Wire204": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "role": { "type": "string", "enum": ["OWNER", "VIEWER", "EDITOR", "COMMENTER"] }
+      },
+      "required": ["id", "createdAt", "userId", "projectId", "updatedAt", "role"],
+      "additionalProperties": false
+    },
+    "Wire205": {
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER", "VIEWER", "EDITOR", "COMMENTER"] }
+      },
+      "required": ["userId", "role"],
+      "additionalProperties": false
+    },
+    "Wire206": {
+      "type": "object",
+      "properties": {
+        "removed": { "type": "boolean" },
+        "projectId": { "type": "string" },
+        "userId": { "type": "string" }
+      },
+      "required": ["removed", "projectId", "userId"],
+      "additionalProperties": false
+    },
+    "Wire208": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "entityType": {
+          "type": "string",
+          "enum": [
+            "TASK",
+            "PROJECT",
+            "MEETING",
+            "DOCUMENT",
+            "COMMENT",
+            "DECISION",
+            "ACTION_ITEM",
+            "INTEGRATION_ACTIVITY"
+          ]
+        },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "snippet": { "type": "string" },
+        "projectId": { "type": "string", "nullable": true },
+        "projectName": { "type": "string", "nullable": true },
+        "authorId": { "type": "string", "nullable": true },
+        "authorName": { "type": "string", "nullable": true },
+        "status": { "type": "string", "nullable": true },
+        "score": { "type": "number" },
+        "keywordScore": { "type": "number" },
+        "vectorScore": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "metadata": { "$ref": "#/components/schemas/Wire12" }
+      },
+      "required": ["id", "entityType", "title", "content", "score", "createdAt"],
+      "additionalProperties": false
+    },
+    "Wire207": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire208" } },
+        "total": { "type": "number" },
+        "mode": { "type": "string", "enum": ["hybrid", "keyword", "vector"] },
+        "nextCursor": { "type": "string", "nullable": true },
+        "hasMore": { "type": "boolean" },
+        "tookMs": { "type": "number" }
+      },
+      "required": ["items", "total", "mode", "hasMore", "tookMs"],
+      "additionalProperties": false
+    },
+    "Wire209": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "parentTaskId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["CANCELLED", "BACKLOG", "TODO", "IN_PROGRESS", "BLOCKED", "IN_REVIEW", "DONE"]
+        },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] },
+        "assigneeId": { "type": "string" },
+        "startDate": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "estimatedHours": { "type": "number" },
+        "actualHours": { "type": "number" }
+      },
+      "required": ["projectId", "title"],
+      "additionalProperties": false
+    },
+    "Wire210": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire126" } },
+        "nextCursor": { "type": "string", "nullable": true },
+        "hasMore": { "type": "boolean" }
+      },
+      "required": ["items", "nextCursor", "hasMore"],
+      "additionalProperties": false
+    },
+    "Wire211": {
+      "type": "object",
+      "properties": {
+        "hasCycle": { "type": "boolean" },
+        "order": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["hasCycle", "order"],
+      "additionalProperties": false
+    },
+    "Wire212": {
+      "type": "object",
+      "properties": {
+        "subtasks": { "type": "array", "items": { "$ref": "#/components/schemas/Wire126" } },
+        "status": {
+          "type": "string",
+          "enum": ["CANCELLED", "BACKLOG", "TODO", "IN_PROGRESS", "BLOCKED", "IN_REVIEW", "DONE"]
+        },
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "version": { "type": "number" },
+        "projectId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string", "nullable": true },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "deletedAt": { "type": "string", "format": "date-time", "nullable": true },
+        "createdBy": { "type": "string" },
+        "isMilestone": { "type": "boolean" },
+        "parentTaskId": { "type": "string", "nullable": true },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] },
+        "assigneeId": { "type": "string", "nullable": true },
+        "startDate": { "type": "string", "format": "date-time", "nullable": true },
+        "dueDate": { "type": "string", "format": "date-time", "nullable": true },
+        "estimatedHours": { "type": "number", "nullable": true },
+        "actualHours": { "type": "number", "nullable": true }
+      },
+      "required": [
+        "subtasks",
+        "status",
+        "id",
+        "tenantId",
+        "createdAt",
+        "version",
+        "projectId",
+        "title",
+        "description",
+        "updatedAt",
+        "deletedAt",
+        "createdBy",
+        "isMilestone",
+        "parentTaskId",
+        "priority",
+        "assigneeId",
+        "startDate",
+        "dueDate",
+        "estimatedHours",
+        "actualHours"
+      ],
+      "additionalProperties": false
+    },
+    "Wire213": {
+      "type": "object",
+      "properties": {
+        "version": { "type": "number" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["CANCELLED", "BACKLOG", "TODO", "IN_PROGRESS", "BLOCKED", "IN_REVIEW", "DONE"]
+        },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] },
+        "assigneeId": { "type": "string", "nullable": true },
+        "startDate": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "estimatedHours": { "type": "number" },
+        "actualHours": { "type": "number" }
+      },
+      "required": ["version"],
+      "additionalProperties": false
+    },
+    "Wire214": {
+      "type": "object",
+      "properties": {
+        "version": { "type": "number" },
+        "assigneeId": { "type": "string", "nullable": true }
+      },
+      "required": ["version"],
+      "additionalProperties": false
+    },
+    "Wire215": {
+      "type": "object",
+      "properties": {
+        "version": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["CANCELLED", "BACKLOG", "TODO", "IN_PROGRESS", "BLOCKED", "IN_REVIEW", "DONE"]
+        }
+      },
+      "required": ["version", "status"],
+      "additionalProperties": false
+    },
+    "Wire216": {
+      "type": "object",
+      "properties": { "archived": { "type": "boolean" }, "id": { "type": "string" } },
+      "required": ["archived", "id"],
+      "additionalProperties": false
+    },
+    "Wire217": {
+      "type": "object",
+      "properties": { "version": { "type": "number" } },
+      "required": ["version"],
+      "additionalProperties": false
+    },
+    "Wire218": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string" },
+        "sourceTaskId": { "type": "string" },
+        "targetTaskId": { "type": "string" },
+        "dependencyType": {
+          "type": "string",
+          "enum": ["BLOCKS", "BLOCKED_BY", "RELATED_TO", "DUPLICATES"]
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "createdAt",
+        "createdBy",
+        "sourceTaskId",
+        "targetTaskId",
+        "dependencyType"
+      ],
+      "additionalProperties": false
+    },
+    "Wire219": {
+      "type": "object",
+      "properties": {
+        "targetTaskId": { "type": "string" },
+        "dependencyType": {
+          "type": "string",
+          "enum": ["BLOCKS", "BLOCKED_BY", "RELATED_TO", "DUPLICATES"]
+        }
+      },
+      "required": ["targetTaskId", "dependencyType"],
+      "additionalProperties": false
+    },
+    "Wire220": {
+      "type": "object",
+      "properties": { "removed": { "type": "boolean" }, "id": { "type": "string" } },
+      "required": ["removed", "id"],
+      "additionalProperties": false
+    },
+    "Wire223": { "type": "object", "additionalProperties": { "type": "number" } },
+    "Wire222": {
+      "type": "object",
+      "properties": {
+        "taskIds": { "type": "array", "items": { "type": "string" } },
+        "depths": { "$ref": "#/components/schemas/Wire223" }
+      },
+      "required": ["taskIds", "depths"],
+      "additionalProperties": false
+    },
+    "Wire221": {
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string" },
+        "direct": { "type": "array", "items": { "$ref": "#/components/schemas/Wire218" } },
+        "upstream": { "$ref": "#/components/schemas/Wire222" }
+      },
+      "required": ["taskId", "direct", "upstream"],
+      "additionalProperties": false
+    },
+    "Wire225": {
+      "type": "object",
+      "properties": {
+        "taskIds": { "type": "array", "items": { "type": "string" } },
+        "depths": { "$ref": "#/components/schemas/Wire223" }
+      },
+      "required": ["taskIds", "depths"],
+      "additionalProperties": false
+    },
+    "Wire224": {
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string" },
+        "direct": { "type": "array", "items": { "$ref": "#/components/schemas/Wire218" } },
+        "downstream": { "$ref": "#/components/schemas/Wire225" }
+      },
+      "required": ["taskId", "direct", "downstream"],
+      "additionalProperties": false
+    },
+    "Wire226": {
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string" },
+        "directBlockedCount": { "type": "number" },
+        "totalImpactedCount": { "type": "number" },
+        "maxDepth": { "type": "number" },
+        "impactedTaskIds": { "type": "array", "items": { "type": "string" } },
+        "depths": { "$ref": "#/components/schemas/Wire223" },
+        "topologicalOrder": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": [
+        "taskId",
+        "directBlockedCount",
+        "totalImpactedCount",
+        "maxDepth",
+        "impactedTaskIds",
+        "depths",
+        "topologicalOrder"
+      ],
+      "additionalProperties": false
+    },
+    "Wire228": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED", "ARCHIVED"] },
+        "id": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "name": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "slug": { "type": "string" },
+        "deletionScheduledAt": { "type": "string", "format": "date-time", "nullable": true },
+        "deletedDocumentRetentionDays": { "type": "number", "nullable": true }
+      },
+      "required": [
+        "status",
+        "id",
+        "createdAt",
+        "name",
+        "updatedAt",
+        "slug",
+        "deletionScheduledAt",
+        "deletedDocumentRetentionDays"
+      ],
+      "additionalProperties": false
+    },
+    "Wire227": {
+      "type": "object",
+      "properties": {
+        "tenant": { "$ref": "#/components/schemas/Wire228" },
+        "membership": { "$ref": "#/components/schemas/Wire158" },
+        "accessToken": { "type": "string" }
+      },
+      "required": ["tenant", "membership", "accessToken"],
+      "additionalProperties": false
+    },
+    "Wire229": {
+      "type": "object",
+      "properties": { "name": { "type": "string" }, "slug": { "type": "string" } },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "Wire230": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED", "ARCHIVED"] },
+        "id": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "name": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "slug": { "type": "string" }
+      },
+      "required": ["status", "id", "createdAt", "name", "updatedAt", "slug"],
+      "additionalProperties": false
+    },
+    "Wire233": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED", "ARCHIVED"] },
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "slug": { "type": "string" }
+      },
+      "required": ["status", "id", "name", "slug"],
+      "additionalProperties": false
+    },
+    "Wire232": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "SUSPENDED", "REMOVED"] },
+        "id": { "type": "string" },
+        "tenant": { "$ref": "#/components/schemas/Wire233" },
+        "role": { "type": "string", "enum": ["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"] }
+      },
+      "required": ["status", "id", "tenant", "role"],
+      "additionalProperties": false
+    },
+    "Wire231": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "DISABLED"] },
+        "id": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "name": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "emailVerifiedAt": { "type": "string", "format": "date-time", "nullable": true },
+        "email": { "type": "string" },
+        "avatarUrl": { "type": "string", "nullable": true },
+        "memberships": { "type": "array", "items": { "$ref": "#/components/schemas/Wire232" } }
+      },
+      "required": [
+        "status",
+        "id",
+        "createdAt",
+        "name",
+        "updatedAt",
+        "emailVerifiedAt",
+        "email",
+        "avatarUrl",
+        "memberships"
+      ],
+      "additionalProperties": false
+    },
+    "Wire234": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "DISABLED"] },
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "email": { "type": "string" },
+        "avatarUrl": { "type": "string", "nullable": true }
+      },
+      "required": ["status", "id", "name", "updatedAt", "email", "avatarUrl"],
+      "additionalProperties": false
+    },
+    "Wire235": {
+      "type": "object",
+      "properties": { "name": { "type": "string" }, "avatarUrl": { "type": "string" } },
+      "additionalProperties": false
+    },
+    "Wire236": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "stale": { "type": "boolean" },
+        "snapshot": { "type": "object", "enum": [null], "nullable": true },
+        "insights": { "type": "array", "items": {} },
+        "revision": {}
+      },
+      "required": ["projectId", "stale", "snapshot", "insights"],
+      "additionalProperties": false
+    },
+    "Wire239": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string" },
+        "taskId": { "type": "string" },
+        "reason": { "type": "string" }
+      },
+      "required": ["type", "reason"],
+      "additionalProperties": false
+    },
+    "Wire240": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string" },
+        "taskId": { "type": "string" },
+        "suggestedPriority": { "type": "string" },
+        "steps": {}
+      },
+      "required": ["type", "suggestedPriority"],
+      "additionalProperties": false
+    },
+    "Wire241": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string" },
+        "taskId": { "type": "string" },
+        "steps": { "type": "array", "items": { "type": "string" } },
+        "suggestedPriority": {}
+      },
+      "required": ["type", "steps"],
+      "additionalProperties": false
+    },
+    "Wire238": {
+      "type": "object",
+      "properties": {
+        "recommendations": {
+          "anyOf": [
+            { "type": "array", "items": { "$ref": "#/components/schemas/Wire239" } },
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  { "$ref": "#/components/schemas/Wire240" },
+                  { "$ref": "#/components/schemas/Wire241" }
+                ]
+              }
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "ACKNOWLEDGED", "DISMISSED", "RESOLVED", "CONFIRMED"]
+        },
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "kind": { "type": "string" },
+        "revision": { "type": "number" },
+        "key": { "type": "string" },
+        "present": { "type": "boolean" },
+        "details": {
+          "anyOf": [
+            {
+              "anyOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "boolean", "enum": [false] },
+                { "type": "boolean", "enum": [true] },
+                { "$ref": "#/components/schemas/Wire7" },
+                { "$ref": "#/components/schemas/Wire8" }
+              ]
+            },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "lastNotifiedAt": { "type": "string", "format": "date-time", "nullable": true }
+      },
+      "required": [
+        "recommendations",
+        "status",
+        "id",
+        "tenantId",
+        "projectId",
+        "updatedAt",
+        "kind",
+        "revision",
+        "key",
+        "present",
+        "details",
+        "lastNotifiedAt"
+      ],
+      "additionalProperties": false
+    },
+    "Wire237": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string" },
+        "revision": { "type": "number" },
+        "stale": { "type": "boolean" },
+        "snapshot": {
+          "anyOf": [
+            {
+              "anyOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "boolean", "enum": [false] },
+                { "type": "boolean", "enum": [true] },
+                { "$ref": "#/components/schemas/Wire7" },
+                { "$ref": "#/components/schemas/Wire8" }
+              ]
+            },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "insights": { "type": "array", "items": { "$ref": "#/components/schemas/Wire238" } }
+      },
+      "required": ["projectId", "revision", "stale", "snapshot", "insights"],
+      "additionalProperties": false
+    },
+    "Wire243": {
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string" },
+        "affected": { "type": "array", "items": { "type": "string" } },
+        "criticalPath": { "type": "array", "items": { "type": "string" } },
+        "criticalHours": { "type": "number", "nullable": true },
+        "delayHours": { "type": "number", "nullable": true },
+        "milestones": { "type": "array", "items": { "type": "string" } },
+        "confidence": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "assumptions": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": [
+        "taskId",
+        "affected",
+        "criticalPath",
+        "criticalHours",
+        "delayHours",
+        "milestones",
+        "confidence",
+        "assumptions"
+      ],
+      "additionalProperties": false
+    },
+    "Wire242": {
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string" },
+        "stale": { "type": "boolean" },
+        "impact": {
+          "anyOf": [
+            { "$ref": "#/components/schemas/Wire243" },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        }
+      },
+      "required": ["taskId", "stale", "impact"],
+      "additionalProperties": false
+    },
+    "Wire244": {
+      "type": "object",
+      "properties": {
+        "stale": { "type": "boolean" },
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire238" } }
+      },
+      "required": ["stale", "items"],
+      "additionalProperties": false
+    },
+    "Wire245": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "ACKNOWLEDGED", "DISMISSED", "RESOLVED", "CONFIRMED"]
+        },
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "kind": { "type": "string" },
+        "revision": { "type": "number" },
+        "key": { "type": "string" },
+        "present": { "type": "boolean" },
+        "details": {
+          "anyOf": [
+            {
+              "anyOf": [
+                { "type": "string" },
+                { "type": "number" },
+                { "type": "boolean", "enum": [false] },
+                { "type": "boolean", "enum": [true] },
+                { "$ref": "#/components/schemas/Wire7" },
+                { "$ref": "#/components/schemas/Wire8" }
+              ]
+            },
+            { "type": "object", "enum": [null], "nullable": true }
+          ]
+        },
+        "lastNotifiedAt": { "type": "string", "format": "date-time", "nullable": true }
+      },
+      "required": [
+        "status",
+        "id",
+        "tenantId",
+        "projectId",
+        "updatedAt",
+        "kind",
+        "revision",
+        "key",
+        "present",
+        "details",
+        "lastNotifiedAt"
+      ],
+      "additionalProperties": false
+    },
+    "Wire246": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "ACKNOWLEDGED", "DISMISSED", "RESOLVED", "CONFIRMED"]
+        },
+        "feedback": { "type": "string" }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "Wire247": {
+      "type": "object",
+      "properties": {
+        "runId": { "type": "string" },
+        "approvalId": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["CANCELLED", "EXPIRED", "PENDING", "APPROVED", "REJECTED", "EXECUTED"]
+        }
+      },
+      "required": ["runId", "approvalId", "status"],
+      "additionalProperties": false
+    },
+    "Wire248": {
+      "type": "object",
+      "properties": {
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] },
+        "dueDate": { "type": "string" },
+        "assigneeId": { "type": "string", "nullable": true }
+      },
+      "additionalProperties": false
+    },
+    "Wire249": {
+      "type": "object",
+      "properties": { "projectId": { "type": "string" }, "integrationId": { "type": "string" } },
+      "required": ["projectId", "integrationId"],
+      "additionalProperties": false
+    }
+  }
+}

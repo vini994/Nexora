@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEmail,
+  IsIn,
   IsOptional,
   IsString,
   IsUUID,
@@ -66,4 +67,30 @@ export class SwitchTenantDto {
   @ApiProperty({ description: 'Target tenant UUID where the user holds an active membership' })
   @IsUUID()
   tenantId!: string;
+}
+export class AccountEmailDto {
+  @ApiProperty()
+  @IsEmail()
+  @MaxLength(255)
+  email!: string;
+}
+
+export class IdentityTokenDto {
+  @ApiProperty()
+  @Matches(/^[A-Za-z0-9_-]{43}$/)
+  token!: string;
+}
+
+export class CompletePasswordResetDto extends IdentityTokenDto {
+  @ApiProperty({ minLength: 12 })
+  @IsString()
+  @MinLength(12)
+  @MaxLength(128)
+  password!: string;
+}
+
+export class InviteMemberDto extends AccountEmailDto {
+  @ApiProperty({ enum: ['MANAGER', 'MEMBER', 'VIEWER'] })
+  @IsIn(['MANAGER', 'MEMBER', 'VIEWER'])
+  role!: 'MANAGER' | 'MEMBER' | 'VIEWER';
 }

@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { DOMAIN_TOPICS, NotificationType } from '@nexora/contracts';
+import { NotificationType } from '@nexora/contracts';
 import type { OutboxService, PrismaService } from '@nexora/database';
-import type { KafkaEventBus } from '@nexora/events';
 import {
   AutomationRuleEngine,
   ConsoleEmailProvider,
@@ -268,7 +267,7 @@ describe('Phase 13 Unit: Notifications, Email Providers, Automation & Digests', 
     let notifFindFirstMock: jest.Mock;
     let prefFindUniqueMock: jest.Mock;
     let outboxCreateMock: jest.Mock;
-    let eventBusPublishMock: jest.Mock;
+
     let notificationsService: NotificationsService;
 
     beforeEach(() => {
@@ -276,9 +275,10 @@ describe('Phase 13 Unit: Notifications, Email Providers, Automation & Digests', 
       notifFindFirstMock = jest.fn();
       prefFindUniqueMock = jest.fn();
       outboxCreateMock = jest.fn().mockResolvedValue({ id: 'outbox-1' });
-      eventBusPublishMock = jest.fn().mockResolvedValue(undefined);
 
       const mockPrisma = {
+        $transaction: (handler: (tx: unknown) => unknown) => handler(mockPrisma),
+        $queryRaw: jest.fn().mockResolvedValue([{ id: userAId }]),
         notification: {
           create: notifCreateMock,
           findFirst: notifFindFirstMock,
@@ -314,16 +314,11 @@ describe('Phase 13 Unit: Notifications, Email Providers, Automation & Digests', 
         create: outboxCreateMock,
       } as unknown as OutboxService;
 
-      const mockEventBus = {
-        publishEnvelope: eventBusPublishMock,
-      } as unknown as KafkaEventBus;
-
       notificationsService = new NotificationsService(
         mockPrisma,
         mockRuleEngine,
         mockDigestService,
         mockOutbox,
-        mockEventBus,
       );
     });
 
@@ -399,6 +394,7 @@ describe('Phase 13 Unit: Notifications, Email Providers, Automation & Digests', 
         id: randomUUID(),
         tenantId: tenantAId,
         userId: userAId,
+        inApp: true,
         type: NotificationType.APPROVAL_REQUESTED,
         title: 'Action Approval Required',
         body: 'Please approve send_email',
@@ -423,9 +419,9 @@ describe('Phase 13 Unit: Notifications, Email Providers, Automation & Digests', 
       expect(notifCreateMock).toHaveBeenCalledTimes(1);
 
       // Verify asynchronous event dispatch (NO synchronous email sending)
-      expect(outboxCreateMock).toHaveBeenCalledTimes(1);
-      expect(eventBusPublishMock).toHaveBeenCalledWith(
-        DOMAIN_TOPICS.NOTIFICATION_EVENTS,
+      expect(outboxCreateMock).toHaveBeenCalledTimes(2);
+      expect(outboxCreateMock).toHaveBeenCalledWith(
+        expect.anything(),
         expect.objectContaining({
           eventType: 'notification.delivery.requested',
           aggregateType: 'NOTIFICATION',
@@ -462,6 +458,9 @@ describe('Phase 13 Unit: Notifications, Email Providers, Automation & Digests', 
       meetingRiskFindManyMock = jest.fn();
 
       const mockPrisma = {
+        membership: { findUnique: jest.fn().mockResolvedValue({ role: 'OWNER' }) },
+        $transaction: (handler: (tx: unknown) => unknown) => handler(mockPrisma),
+        $queryRaw: jest.fn().mockResolvedValue([{ id: userAId }]),
         notification: {
           findMany: notifFindManyMock,
         },

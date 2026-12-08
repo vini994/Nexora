@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { redactSensitiveText } from '@nexora/common';
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import type { RoleCode } from '@prisma/client';
 import type { ActorContext, SearchResponse, TenantContext } from '@nexora/contracts';
 import { PrismaService } from '@nexora/database';
@@ -32,8 +33,11 @@ export class SearchService {
           userId: actor.userId,
         },
       },
+      select: { status: true, role: true },
     });
 
+    if (membership?.status !== 'ACTIVE')
+      throw new ForbiddenException('Active tenant membership required');
     const isSuperAdminOrOwner = membership?.role === 'OWNER' || membership?.role === 'ADMIN';
 
     // 2. Fetch user's allowed project IDs within this tenant
@@ -54,11 +58,13 @@ export class SearchService {
     }
 
     // 3. Resolve user permissions (from role)
-    const userRole: RoleCode = membership?.role ?? 'VIEWER';
-    const rolePermissions = await this.prisma.rolePermission.findMany({
-      where: { roleCode: userRole },
-      select: { permissionCode: true },
-    });
+    const userRole: RoleCode = membership.role;
+    const rolePermissions = isSuperAdminOrOwner
+      ? []
+      : await this.prisma.rolePermission.findMany({
+          where: { roleCode: userRole },
+          select: { permissionCode: true },
+        });
     const permissions = rolePermissions.map((rp) => rp.permissionCode);
 
     // 4. Construct search security context
@@ -87,6 +93,9 @@ export class SearchService {
     }
 
     // 5. Delegate to pluggable SearchProvider
-    return this.searchProvider.search(dto, securityContext);
+    return this.searchProvider.search(
+      dto.mode === 'keyword' ? dto : { ...dto, query: redactSensitiveText(dto.query ?? '') },
+      securityContext,
+    );
   }
 }

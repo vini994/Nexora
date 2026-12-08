@@ -1,3 +1,4 @@
+import { ListCursorQuery } from '../../list-cursor.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -186,12 +187,8 @@ export class TaskVersionDto {
   version!: number;
 }
 
-export class ListTasksQueryDto {
+export class ListTasksQueryDto extends ListCursorQuery {
   @ApiPropertyOptional()
-  @IsOptional()
-  @IsUUID()
-  cursor?: string;
-
   @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 100 })
   @IsOptional()
   @Type(() => Number)

@@ -1,3 +1,4 @@
+import { ListCursorQuery } from '../../list-cursor.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -94,7 +95,7 @@ export class UpdateTenantAiBudgetRequestDto {
   hardLimitEnabled?: boolean;
 }
 
-export class ListAiUsageQueryDto {
+export class ListAiUsageQueryDto extends ListCursorQuery {
   @ApiPropertyOptional({
     description: 'Max records to return',
     default: 50,

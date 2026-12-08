@@ -26,13 +26,18 @@ export interface StorageService {
     key: string,
     mimeType: string,
     expiresInSeconds?: number,
+    sizeBytes?: number,
   ): Promise<PresignedUrlResult>;
 
-  generateDownloadUrl(key: string, expiresInSeconds?: number): Promise<PresignedUrlResult>;
+  generateDownloadUrl(
+    key: string,
+    expiresInSeconds?: number,
+    attachment?: boolean,
+  ): Promise<PresignedUrlResult>;
 
   putObject(key: string, body: Buffer | Uint8Array | string, mimeType: string): Promise<void>;
 
-  getObject(key: string): Promise<ObjectData>;
+  getObject(key: string, maxBytes?: number): Promise<ObjectData>;
 
   headObject(key: string): Promise<ObjectMetadata>;
 

@@ -124,7 +124,7 @@ describe('Phase 9: Generic Integration Framework, GitHub & Calendar (E2E)', () =
         .post('/v1/integrations/GITHUB/callback')
         .set('Authorization', `Bearer ${ownerAToken}`)
         .send({
-          code: 'mock_gh_code_123',
+          code: `mock_${runId}_gh`,
           state: tamperedState,
         })
         .expect(400);
@@ -138,7 +138,7 @@ describe('Phase 9: Generic Integration Framework, GitHub & Calendar (E2E)', () =
         .post('/v1/integrations/GITHUB/callback')
         .set('Authorization', `Bearer ${ownerBToken}`)
         .send({
-          code: 'mock_gh_code_123',
+          code: `mock_${runId}_gh`,
           state: validState,
         })
         .expect(400);
@@ -151,7 +151,7 @@ describe('Phase 9: Generic Integration Framework, GitHub & Calendar (E2E)', () =
         .post('/v1/integrations/GITHUB/callback')
         .set('Authorization', `Bearer ${ownerAToken}`)
         .send({
-          code: 'mock_gh_code_123',
+          code: `mock_${runId}_gh`,
           state: validState,
         })
         .expect(200);
@@ -213,6 +213,7 @@ describe('Phase 9: Generic Integration Framework, GitHub & Calendar (E2E)', () =
       },
       repository: {
         id: 8888,
+        owner: { id: `gh_user_${`mock_${runId}_gh`.slice(0, 12)}` },
         full_name: 'octo/repo',
       },
     };
@@ -264,6 +265,21 @@ describe('Phase 9: Generic Integration Framework, GitHub & Calendar (E2E)', () =
       });
       expect(delivery).toBeDefined();
       expect(delivery?.status).toBe('PROCESSED');
+      expect(delivery?.tenantId).toBe(tenantAId);
+    });
+
+    it('acknowledges an unknown signed repository without assigning it to another tenant', async () => {
+      const raw = JSON.stringify({ repository: { owner: { id: randomUUID() } } });
+      const signature = `sha256=${createHmac('sha256', webhookSecret).update(raw).digest('hex')}`;
+      const response = await request(apiApp.getHttpServer())
+        .post('/v1/integrations/GITHUB/webhooks')
+        .set('content-type', 'application/json')
+        .set('x-hub-signature-256', signature)
+        .set('x-github-delivery', randomUUID())
+        .send(raw)
+        .expect(200);
+      expect(response.body.status).toBe('unmapped_integration');
+      expect(response.body.eventsProcessed).toBe(0);
     });
 
     it('POST /v1/integrations/GITHUB/webhooks should handle replayed / duplicate webhooks idempotently', async () => {
@@ -304,6 +320,10 @@ describe('Phase 9: Generic Integration Framework, GitHub & Calendar (E2E)', () =
 
       expect(callbackRes.body.provider).toBe('GOOGLE_CALENDAR');
       calendarIntegrationId = callbackRes.body.id;
+      await prisma.integration.update({
+        where: { id: calendarIntegrationId },
+        data: { metadata: { channelId: runId } },
+      });
     });
 
     it('POST /v1/integrations/GOOGLE_CALENDAR/webhooks should verify Google push notification token', async () => {
@@ -314,6 +334,7 @@ describe('Phase 9: Generic Integration Framework, GitHub & Calendar (E2E)', () =
         .post('/v1/integrations/GOOGLE_CALENDAR/webhooks')
         .set('x-goog-channel-token', channelToken)
         .set('x-goog-message-number', msgNumber)
+        .set('x-goog-channel-id', runId)
         .set('x-goog-resource-state', 'exists')
         .send({ channelId: 'ch_1', resourceId: 'res_1' })
         .expect(200);

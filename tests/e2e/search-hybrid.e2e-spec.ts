@@ -762,6 +762,30 @@ describe('Phase 7: Unified Search, pgvector, SearchProvider, EmbeddingProvider &
     });
   });
 
+  it('applies project, author and status restrictions to vector and hybrid document matches', async () => {
+    const search = (mode: string, filters: Record<string, string>) =>
+      request(apiApp.getHttpServer())
+        .get('/v1/search')
+        .set('Authorization', `Bearer ${ownerAToken}`)
+        .query({ query: runId, mode, entityType: 'DOCUMENT', ...filters })
+        .expect(200);
+
+    const baseline = await search('vector', { projectId: projectAlphaId, authorId: ownerAId });
+    expect(baseline.body.items.map((item: { id: string }) => item.id)).toContain(documentArchId);
+
+    const deniedFilters: Record<string, string>[] = [
+      { projectId: projectSecretBetaId },
+      { projectId: _projectGammaId },
+      { projectId: projectAlphaId, authorId: memberAId },
+      { projectId: projectAlphaId, status: 'UPLOADING' },
+      { projectId: projectAlphaId, startDate: '2099-01-01T00:00:00.000Z' },
+    ];
+    for (const mode of ['vector', 'hybrid']) {
+      for (const filters of deniedFilters)
+        expect((await search(mode, filters)).body.items).toEqual([]);
+    }
+  });
+
   describe('6. Breaking the System & Resiliency', () => {
     it('should handle empty/wildcard query without crashing', async () => {
       const res = await request(apiApp.getHttpServer())

@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '@nexora/database';
 import { ObservabilityModule } from '@nexora/observability';
+import { ProjectsModule } from '../projects/projects.module';
+import { TasksModule } from '../tasks/tasks.module';
 import { AiModule } from '../ai/ai.module';
 import { AgentExecutorService } from './agent-executor.service';
 import { AgentsController } from './agents.controller';
@@ -23,7 +25,7 @@ import {
 import { WorkspaceSearchTool } from './tools/workspace-search.tool';
 
 @Module({
-  imports: [DatabaseModule, ObservabilityModule, AiModule],
+  imports: [DatabaseModule, ObservabilityModule, AiModule, TasksModule, ProjectsModule],
   controllers: [AgentsController],
   providers: [
     // Tools

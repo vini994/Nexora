@@ -45,6 +45,8 @@ export class DeterministicEmbeddingProvider implements EmbeddingProvider {
   }
 
   async generateEmbeddings(texts: string[], options?: EmbeddingOptions): Promise<number[][]> {
+    if (process.env.NODE_ENV !== 'development' && process.env.NODE_ENV !== 'test')
+      throw new Error('Local embeddings require development or test mode');
     if (!texts || texts.length === 0) {
       return [];
     }

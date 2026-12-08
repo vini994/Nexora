@@ -85,6 +85,10 @@ export class GitHubIntegrationProvider implements IntegrationProvider {
     level: 'info',
   });
 
+  private get localFixtures(): boolean {
+    return this.env.NODE_ENV === 'development' || this.env.NODE_ENV === 'test';
+  }
+
   constructor(
     @Inject(APP_ENV_TOKEN) private readonly env: AppEnv,
     private readonly oauthStateService: OAuthStateService,
@@ -118,7 +122,10 @@ export class GitHubIntegrationProvider implements IntegrationProvider {
     const clientSecret = this.env.OAUTH_GITHUB_CLIENT_SECRET;
 
     // Deterministic fallback for test / offline development
-    if (!clientId || !clientSecret || code.startsWith('mock_') || code.startsWith('test_')) {
+    if (
+      this.localFixtures &&
+      (!clientId || !clientSecret || code.startsWith('mock_') || code.startsWith('test_'))
+    ) {
       return {
         externalAccountId: `gh_user_${code.slice(0, 12)}`,
         credentials: {
@@ -135,11 +142,14 @@ export class GitHubIntegrationProvider implements IntegrationProvider {
       };
     }
 
+    if (!clientId || !clientSecret) throw new Error('OAuth credentials are not configured');
+
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
 
       const response = await fetch('https://github.com/login/oauth/access_token', {
+        redirect: 'error',
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -179,6 +189,8 @@ export class GitHubIntegrationProvider implements IntegrationProvider {
 
       // Fetch user profile to identify external account
       const userResponse = await fetch('https://api.github.com/user', {
+        redirect: 'error',
+        signal: AbortSignal.timeout(10000),
         headers: {
           Authorization: `Bearer ${data.access_token}`,
           Accept: 'application/vnd.github.v3+json',
@@ -237,10 +249,8 @@ export class GitHubIntegrationProvider implements IntegrationProvider {
       return false;
     }
 
-    const secret =
-      secretOverride ||
-      this.env.OAUTH_GITHUB_WEBHOOK_SECRET ||
-      'nexora-dev-default-github-webhook-secret';
+    const secret = secretOverride || this.env.OAUTH_GITHUB_WEBHOOK_SECRET;
+    if (!secret) return false;
 
     const hmac = createHmac('sha256', secret);
     const bodyBuffer = typeof rawBody === 'string' ? Buffer.from(rawBody, 'utf8') : rawBody;
@@ -438,7 +448,7 @@ export class GitHubIntegrationProvider implements IntegrationProvider {
     const now = new Date().toISOString();
 
     // If offline / test token
-    if (token.includes('mock') || token.includes('test')) {
+    if (this.localFixtures && (token.includes('mock') || token.includes('test'))) {
       const mockEvents: NormalizedIntegrationEvent[] = [
         {
           eventType: INTEGRATION_EVENT_TYPES.GITHUB_REPOSITORY,
@@ -465,6 +475,8 @@ export class GitHubIntegrationProvider implements IntegrationProvider {
 
     try {
       const response = await fetch(`https://api.github.com/user/repos?per_page=30&page=${page}`, {
+        redirect: 'error',
+        signal: AbortSignal.timeout(10000),
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/vnd.github.v3+json',

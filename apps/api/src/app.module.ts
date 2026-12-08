@@ -7,7 +7,9 @@ import { APP_ENV_TOKEN, type AppEnv, NexoraConfigModule } from '@nexora/config';
 import { DatabaseModule } from '@nexora/database';
 import { EventsModule } from '@nexora/events';
 import { ObservabilityModule } from '@nexora/observability';
-import { RedisModule } from '@nexora/redis';
+import { RedisModule, RedisService } from '@nexora/redis';
+import { DistributedThrottleStorage } from './security/distributed-throttle';
+import { DashboardModule } from './modules/dashboards/dashboard.module';
 import { HealthModule } from './health/health.module';
 import { ActivityModule } from './modules/activity/activity.module';
 import { AuditModule } from './modules/audit/audit.module';
@@ -19,6 +21,7 @@ import { IntegrationsModule } from './modules/integrations/integrations.module';
 import { MembershipsModule } from './modules/memberships/memberships.module';
 import { ProjectsModule } from './modules/projects/projects.module';
 import { SearchApiModule } from './modules/search/search-api.module';
+import { JobsModule } from './modules/jobs/jobs.module';
 import { AiModule } from './modules/ai/ai.module';
 import { AgentsModule } from './modules/agents/agents.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
@@ -35,8 +38,9 @@ import { UsersModule } from './modules/users/users.module';
     EventsModule,
     AuthModule,
     ThrottlerModule.forRootAsync({
-      inject: [APP_ENV_TOKEN],
-      useFactory: (env: AppEnv) => ({
+      inject: [APP_ENV_TOKEN, RedisService],
+      useFactory: (env: AppEnv, redis: RedisService) => ({
+        storage: new DistributedThrottleStorage(redis, env),
         throttlers: [
           {
             ttl: env.RATE_LIMIT_TTL_MS,
@@ -46,6 +50,7 @@ import { UsersModule } from './modules/users/users.module';
       }),
     }),
     HealthModule,
+    DashboardModule,
     AuditModule,
     ActivityModule,
     AuthApiModule,
@@ -62,6 +67,7 @@ import { UsersModule } from './modules/users/users.module';
     AiModule,
     AgentsModule,
     NotificationsModule,
+    JobsModule,
   ],
   providers: [
     {

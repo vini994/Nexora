@@ -457,4 +457,61 @@ describe('Phase 3: Projects, Tasks, Optimistic Concurrency & Dependency Graph (E
       .expect(400);
     expect(removeOwner.body.error.code).toBe('LAST_PROJECT_OWNER_PROTECTED');
   });
+  it('allows only one concurrent mutation against the same task version', async () => {
+    const task = await request(app.getHttpServer())
+      .post('/v1/tasks')
+      .set('Authorization', `Bearer ${ownerAToken}`)
+      .send({ projectId: projectAId, title: 'Concurrent launch task' })
+      .expect(201);
+    const taskId = task.body.id as string;
+    const version = task.body.version as number;
+    const update = (description: string) =>
+      request(app.getHttpServer())
+        .patch(`/v1/tasks/${taskId}`)
+        .set('Authorization', `Bearer ${ownerAToken}`)
+        .send({ version, description });
+    const results = await Promise.all([
+      update('First proposed revision'),
+      update('Second proposed revision'),
+    ]);
+    expect(results.map((result) => result.status).sort()).toEqual([200, 409]);
+    const winner = results.find((result) => result.status === 200)!;
+    expect(await prisma.task.findUniqueOrThrow({ where: { id: taskId } })).toMatchObject({
+      tenantId: tenantAId,
+      version: version + 1,
+      description: winner.body.description,
+    });
+    expect(
+      await prisma.outboxEvent.count({
+        where: {
+          tenantId: tenantAId,
+          aggregateId: taskId,
+          eventType: 'task.updated',
+        },
+      }),
+    ).toBe(1);
+  });
+
+  it('serializes opposite dependency inserts for one project', async () => {
+    const create = (title: string) =>
+      request(app.getHttpServer())
+        .post('/v1/tasks')
+        .set('Authorization', `Bearer ${ownerAToken}`)
+        .send({ projectId: projectAId, title })
+        .expect(201);
+    const [left, right] = await Promise.all([create('Left'), create('Right')]);
+    const link = (source: string, target: string) =>
+      request(app.getHttpServer())
+        .post(`/v1/tasks/${source}/dependencies`)
+        .set('Authorization', `Bearer ${ownerAToken}`)
+        .send({ targetTaskId: target, dependencyType: 'BLOCKS' });
+    const results = await Promise.all([
+      link(left.body.id, right.body.id),
+      link(right.body.id, left.body.id),
+    ]);
+    expect(results.map((result) => result.status).sort()).toEqual([201, 409]);
+    expect(results.find((result) => result.status === 409)?.body.error.code).toBe(
+      'DEPENDENCY_CYCLE_DETECTED',
+    );
+  });
 });

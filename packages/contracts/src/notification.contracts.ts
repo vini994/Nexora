@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 export const NotificationType = {
   TASK_ASSIGNED: 'TASK_ASSIGNED',
+  TASK_DUE_SOON: 'TASK_DUE_SOON',
+  DAILY_DIGEST: 'DAILY_DIGEST',
+  WEEKLY_PROJECT_HEALTH: 'WEEKLY_PROJECT_HEALTH',
   TASK_OVERDUE: 'TASK_OVERDUE',
   TASK_BLOCKED: 'TASK_BLOCKED',
   MENTION: 'MENTION',
@@ -10,10 +13,14 @@ export const NotificationType = {
   AGENT_COMPLETED: 'AGENT_COMPLETED',
   INTEGRATION_ERROR: 'INTEGRATION_ERROR',
   PROJECT_RISK: 'PROJECT_RISK',
+  BILLING_UPDATE: 'BILLING_UPDATE',
 } as const;
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];
 export const NotificationTypeEnum = z.enum([
   'TASK_ASSIGNED',
+  'TASK_DUE_SOON',
+  'DAILY_DIGEST',
+  'WEEKLY_PROJECT_HEALTH',
   'TASK_OVERDUE',
   'TASK_BLOCKED',
   'MENTION',
@@ -22,6 +29,7 @@ export const NotificationTypeEnum = z.enum([
   'AGENT_COMPLETED',
   'INTEGRATION_ERROR',
   'PROJECT_RISK',
+  'BILLING_UPDATE',
 ]);
 
 export const NotificationChannel = {
@@ -59,6 +67,7 @@ export const NotificationPreferenceDtoSchema = z.object({
   userId: z.string().uuid(),
   emailEnabled: z.boolean(),
   inAppEnabled: z.boolean(),
+  timeZone: z.string().optional(),
   digestFrequency: DigestFrequencyEnum,
   mutedTypes: z.array(NotificationTypeEnum),
   createdAt: z.string(),
@@ -69,6 +78,7 @@ export type NotificationPreferenceDto = z.infer<typeof NotificationPreferenceDto
 export const UpdateNotificationPreferenceSchema = z.object({
   emailEnabled: z.boolean().optional(),
   inAppEnabled: z.boolean().optional(),
+  timeZone: z.string().max(128).optional(),
   digestFrequency: DigestFrequencyEnum.optional(),
   mutedTypes: z.array(NotificationTypeEnum).optional(),
 });
@@ -111,7 +121,7 @@ export interface EmailMessage {
   html: string;
   text?: string;
   from?: string;
-  tenantId: string;
+  tenantId?: string;
   idempotencyKey?: string;
 }
 

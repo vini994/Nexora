@@ -1,3 +1,4 @@
+import { ListCursorQuery } from '../../list-cursor.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -54,7 +55,7 @@ export class CreateUploadUrlDto {
   sizeBytes!: number;
 }
 
-export class ListDocumentsQueryDto {
+export class ListDocumentsQueryDto extends ListCursorQuery {
   @ApiPropertyOptional({ description: 'Filter by project ID' })
   @IsOptional()
   @IsUUID('4')
@@ -64,11 +65,6 @@ export class ListDocumentsQueryDto {
   @IsOptional()
   @IsEnum(DocumentStatusEnum)
   status?: DocumentStatus;
-
-  @ApiPropertyOptional({ description: 'Cursor for pagination' })
-  @IsOptional()
-  @IsUUID('4')
-  cursor?: string;
 
   @ApiPropertyOptional({ description: 'Number of items to return', default: 20 })
   @IsOptional()

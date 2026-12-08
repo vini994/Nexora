@@ -51,7 +51,7 @@ export class MeetingsController {
     @CurrentUser() actor: ActorContext,
     @CurrentTenant() tenant: TenantContext,
     @Query() query: ListMeetingsQueryDto,
-  ): Promise<{ items: MeetingResponse[]; total: number }> {
+  ) {
     return this.meetingsService.list(actor, tenant, query);
   }
 

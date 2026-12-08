@@ -210,6 +210,19 @@ describe('Phase 5: Asynchronous Event Processing, Outbox, Idempotency & Worker (
     });
   });
 
+  it('rolls back a failed consumer claim and commits one effect across concurrent redelivery', async () => {
+    const id = randomUUID();
+    const apply = (abort: boolean) =>
+      idempotency.executeDatabaseEffect(id, 'audit-effect', testTenantId, async (tx) => {
+        await tx.systemMetadata.create({ data: { key: id, value: 'applied' } });
+        if (abort) throw new Error('abort before commit');
+      });
+    await expect(apply(true)).rejects.toThrow('abort before commit');
+    expect(await prisma.systemMetadata.findUnique({ where: { key: id } })).toBeNull();
+    const results = await Promise.all([apply(false), apply(false)]);
+    expect(results.filter((r) => r.executed)).toHaveLength(1);
+  });
+
   describe('2. Outbox Relay & Event Publication', () => {
     it('polls pending outbox events, dispatches to event bus, and marks publishedAt', async () => {
       const eventId = randomUUID();
@@ -229,6 +242,7 @@ describe('Phase 5: Asynchronous Event Processing, Outbox, Idempotency & Worker (
 
       // Spy on publishEnvelope
       const publishSpy = jest.spyOn(eventBus, 'publishEnvelope');
+      if (process.env.RUN_LIVE_INFRA_TESTS !== 'true') publishSpy.mockResolvedValue(undefined);
 
       // Publish the event
       const published = await outboxRelay.publishEventById(outbox.id);

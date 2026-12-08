@@ -1,7 +1,13 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { PermissionCode, ToolRiskLevel } from '@nexora/contracts';
 import { PrismaService } from '@nexora/database';
 import { z } from 'zod';
+import { TasksService } from '../../tasks/tasks.service';
 import type { AgentTool, ToolContext } from './tool.interface';
 
 export const CreateTaskInputSchema = z.object({
@@ -79,6 +85,8 @@ export class CreateTaskTool implements AgentTool<CreateTaskInput, CreateTaskOutp
 
 export const UpdateTaskInputSchema = z.object({
   taskId: z.string().uuid(),
+  expectedVersion: z.number().int().positive().optional(),
+  dueDate: z.iso.datetime({ offset: true }).optional(),
   status: z.enum(['BACKLOG', 'TODO', 'IN_PROGRESS', 'IN_REVIEW', 'BLOCKED', 'DONE']).optional(),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']).optional(),
   title: z.string().trim().min(1).max(255).optional(),
@@ -105,7 +113,10 @@ export class UpdateTaskTool implements AgentTool<UpdateTaskInput, UpdateTaskOutp
   readonly riskLevel: ToolRiskLevel = 'LOW';
   readonly requiresApproval = false;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tasks: TasksService,
+  ) {}
 
   async execute(input: UpdateTaskInput, ctx: ToolContext): Promise<UpdateTaskOutput> {
     const existing = await this.prisma.task.findFirst({
@@ -122,22 +133,37 @@ export class UpdateTaskTool implements AgentTool<UpdateTaskInput, UpdateTaskOutp
       );
     }
 
-    const updated = await this.prisma.task.update({
-      where: { id: input.taskId },
-      data: {
-        ...(input.status ? { status: input.status } : {}),
-        ...(input.priority ? { priority: input.priority } : {}),
-        ...(input.title ? { title: input.title } : {}),
-        ...(input.assigneeId !== undefined ? { assigneeId: input.assigneeId } : {}),
-      },
+    if (input.expectedVersion !== undefined && input.expectedVersion !== existing.version)
+      throw new ConflictException('The proposed task revision is stale');
+    if (input.assigneeId) {
+      const target = await this.prisma.membership.findFirst({
+        where: {
+          tenantId: ctx.tenant.tenantId,
+          userId: input.assigneeId,
+          status: 'ACTIVE',
+          user: { status: 'ACTIVE' },
+          OR: [
+            { role: { in: ['OWNER', 'ADMIN'] } },
+            { user: { projectMembers: { some: { projectId: existing.projectId } } } },
+          ],
+        },
+      });
+      if (!target) throw new ForbiddenException('Assignee does not have project access');
+    }
+    const task = await this.tasks.update(ctx.actor, ctx.tenant, existing.id, {
+      version: input.expectedVersion ?? existing.version,
+      status: input.status,
+      priority: input.priority,
+      title: input.title,
+      assigneeId: input.assigneeId,
+      dueDate: input.dueDate,
     });
-
     return {
-      taskId: updated.id,
-      title: updated.title,
-      status: updated.status,
-      priority: updated.priority,
-      updatedAt: updated.updatedAt.toISOString(),
+      taskId: task.id,
+      title: task.title,
+      status: task.status,
+      priority: task.priority,
+      updatedAt: task.updatedAt.toISOString(),
     };
   }
 }

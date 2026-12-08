@@ -1,3 +1,4 @@
+import { DistributedThrottleStorage } from '../../apps/api/src/security/distributed-throttle';
 import { randomUUID } from 'node:crypto';
 import { validateEnv } from '@nexora/config';
 import {
@@ -61,7 +62,7 @@ describe('Infrastructure Health & Failure Resilience (Integration)', () => {
     async () => {
       const env = validateEnv({
         NODE_ENV: 'test',
-        DATABASE_URL: 'postgresql://nexora:nexora_dev_password@localhost:5432/nexora?schema=public',
+        DATABASE_URL: process.env.TEST_DATABASE_URL,
         REDIS_URL: 'redis://localhost:6379',
         KAFKA_BROKERS: 'localhost:9092',
       });
@@ -85,6 +86,12 @@ describe('Infrastructure Health & Failure Resilience (Integration)', () => {
       expect(await redis.get(testKey)).toBe('ok');
       expect(await redis.expire(testKey, 60)).toBe(true);
       expect(await redis.del(testKey)).toBe(1);
+      const throttleEnv = validateEnv({ ...env, NODE_ENV: 'development' });
+      const first = new DistributedThrottleStorage(redis, throttleEnv);
+      const second = new DistributedThrottleStorage(redis, throttleEnv);
+      const windowKey = randomUUID();
+      expect((await first.increment(windowKey, 10000, 1, 10000, 'default')).isBlocked).toBe(false);
+      expect((await second.increment(windowKey, 10000, 1, 10000, 'default')).isBlocked).toBe(true);
       await redis.onModuleDestroy();
 
       // 3. Kafka produce + consume internal ping event

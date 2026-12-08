@@ -1,3 +1,12 @@
+import { createHash } from 'node:crypto';
+import {
+  WorkspaceEventSchema,
+  WORKSPACE_PROTOCOL_VERSION,
+  WORKSPACE_EVENT_NAME,
+  type WorkspaceSocketIdentity,
+  type WorkspaceSocketResync,
+} from '@nexora/contracts';
+import type { IncomingMessage } from 'node:http';
 import {
   ConnectedSocket,
   MessageBody,
@@ -21,10 +30,28 @@ interface SocketWithAuth extends Socket {
   };
 }
 
+function allowedOrigin(origin: string) {
+  return (process.env.CORS_ORIGIN ?? 'http://localhost:3000')
+    .split(',')
+    .map((entry) => entry.trim())
+    .includes(origin);
+}
+
 @WebSocketGateway({
+  maxHttpBufferSize: 32768,
+  allowRequest: (
+    request: IncomingMessage,
+    callback: (error: string | null, allowed: boolean) => void,
+  ) => {
+    const origin = request.headers.origin;
+    callback(null, !origin || allowedOrigin(origin));
+  },
   cors: {
-    origin: '*',
-    credentials: true,
+    origin: (
+      origin: string | undefined,
+      callback: (error: Error | null, allowed: boolean) => void,
+    ) => callback(null, Boolean(origin && allowedOrigin(origin))),
+    credentials: false,
   },
 })
 export class RealtimeGateway
@@ -49,16 +76,23 @@ export class RealtimeGateway
       this.subClient = this.redisService.createDuplicateConnection();
       await this.subClient.connect();
 
+      let reconnecting = false;
+      this.subClient.on('reconnecting', () => {
+        reconnecting = true;
+      });
+      this.subClient.on('ready', () => {
+        if (!reconnecting) return;
+        reconnecting = false;
+        // Redis can miss events while disconnected. Clients re-subscribe and fetch REST snapshots.
+        this.server.emit('resync.required', {
+          protocolVersion: WORKSPACE_PROTOCOL_VERSION,
+          reason: 'BROKER_RECONNECTED',
+        } satisfies WorkspaceSocketResync);
+      });
       this.subClient.on('message', (channel: string, message: string) => {
-        try {
-          const parsed = JSON.parse(message) as { event: string; data: unknown };
-          // Broadcast to matching room
-          this.server.to(channel).emit(parsed.event, parsed.data);
-        } catch (err) {
-          this.logger.warn(
-            `Failed to process redis message on ${channel}: ${err instanceof Error ? err.message : String(err)}`,
-          );
-        }
+        void this.deliverAuthorized(channel, message).catch(() =>
+          this.logger.warn('Redis room delivery failed', RealtimeGateway.name),
+        );
       });
 
       this.logger.log('Realtime Gateway initialized with Redis Pub/Sub', RealtimeGateway.name);
@@ -83,7 +117,7 @@ export class RealtimeGateway
     }
   }
 
-  async handleConnection(client: SocketWithAuth): Promise<void> {
+  private async authenticate(client: SocketWithAuth) {
     const authHeader = client.handshake.headers.authorization;
     const authPayload = client.handshake.auth as Record<string, unknown> | undefined;
     const token =
@@ -95,7 +129,99 @@ export class RealtimeGateway
       (typeof authPayload?.tenantId === 'string' ? authPayload.tenantId : undefined) ??
       (typeof tenantHeader === 'string' ? tenantHeader : undefined);
 
-    const user = await this.authService.authenticate(token, tenantId);
+    return this.authService.authenticate(token, tenantId);
+  }
+
+  private async currentUser(client: SocketWithAuth) {
+    if (!client.data.auth) return null;
+    const user = await this.authenticate(client);
+    if (!user) client.disconnect(true);
+    return user;
+  }
+
+  private async deliverAuthorized(channel: string, message: string) {
+    const parsed = JSON.parse(message) as {
+      event: string;
+      data?: {
+        tenantId?: string;
+        projectId?: string;
+        id?: string;
+        activityId?: string;
+        commentId?: string;
+        userId?: string;
+        version?: number;
+        entityId?: string;
+        entityType?: string;
+      };
+    };
+    const [scope, id, resource, recipient] = channel.split(':');
+    const data = parsed.data;
+    if (!data) return;
+    const hasTask = parsed.event.startsWith('task.');
+    const projectId =
+      scope === 'project'
+        ? id
+        : (data.projectId ?? (data.entityType === 'PROJECT' ? data.entityId : undefined));
+    const taskId =
+      scope === 'task'
+        ? id
+        : scope === 'entity' && id === 'TASK'
+          ? resource
+          : hasTask
+            ? data.id
+            : data.entityType === 'TASK'
+              ? data.entityId
+              : undefined;
+    const idempotencyId = createHash('sha256').update(message).digest('hex');
+    // Each gateway consumes the Redis publication. Emit only to its local sockets.
+    const recipients = this.server.sockets.adapter.rooms.get(channel);
+    for (const socketId of [...(recipients ?? [])]) {
+      const socket = this.server.sockets.sockets.get(socketId);
+      if (!socket) continue;
+      const user = await this.currentUser(socket);
+      if (
+        !user ||
+        (scope === 'tenant' && id !== user.tenant.tenantId) ||
+        (data.tenantId && data.tenantId !== user.tenant.tenantId) ||
+        (scope === 'tenant' && resource === 'user' && recipient !== user.actor.userId)
+      )
+        continue;
+      if (
+        scope === 'tenant' &&
+        resource === 'activities' &&
+        !projectId &&
+        !taskId &&
+        user.tenant.role !== 'OWNER' &&
+        user.tenant.role !== 'ADMIN'
+      )
+        continue;
+      if (
+        projectId &&
+        !(await this.authService.canAccessProject(user.actor, user.tenant.tenantId, projectId))
+      )
+        continue;
+      if (
+        taskId &&
+        !(await this.authService.canAccessTask(user.actor, user.tenant.tenantId, taskId))
+      )
+        continue;
+      if (!socket.rooms.has(channel)) continue;
+      const workspace = WorkspaceEventSchema.safeParse({
+        version: WORKSPACE_PROTOCOL_VERSION,
+        id: idempotencyId,
+        type: parsed.event,
+        tenantId: user.tenant.tenantId,
+        projectId: projectId ?? null,
+        resourceId: data.activityId ?? data.commentId ?? data.id ?? data.userId ?? null,
+        resourceVersion: data.version ?? null,
+      });
+      if (workspace.success) socket.emit(WORKSPACE_EVENT_NAME, workspace.data);
+      socket.emit(parsed.event, parsed.data);
+    }
+  }
+
+  async handleConnection(client: SocketWithAuth): Promise<void> {
+    const user = await this.authenticate(client);
     if (!user) {
       this.logger.warn(
         `Unauthorized WebSocket connection rejected: ${client.id}`,
@@ -135,7 +261,9 @@ export class RealtimeGateway
     client.emit('authenticated', {
       userId: user.actor.userId,
       tenantId: user.tenant.tenantId,
-    });
+      protocolVersion: WORKSPACE_PROTOCOL_VERSION,
+      resyncRequired: true,
+    } satisfies WorkspaceSocketIdentity);
   }
 
   async handleDisconnect(client: SocketWithAuth): Promise<void> {
@@ -163,7 +291,7 @@ export class RealtimeGateway
     @MessageBody()
     data?: { status?: 'ONLINE' | 'AWAY'; activeResource?: { type: string; id: string } },
   ) {
-    const user = client.data.auth;
+    const user = await this.currentUser(client);
     if (!user) return { status: 'unauthorized' };
 
     const presence = await this.presenceService.heartbeat({
@@ -182,9 +310,14 @@ export class RealtimeGateway
     @ConnectedSocket() client: SocketWithAuth,
     @MessageBody() data: { projectId: string },
   ) {
-    const user = client.data.auth;
+    const user = await this.currentUser(client);
     if (!user) return { error: 'UNAUTHORIZED' };
 
+    if (
+      typeof data?.projectId !== 'string' ||
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.projectId)
+    )
+      return { error: 'INVALID_RESOURCE_ID' };
     const hasAccess = await this.authService.canAccessProject(
       user.actor,
       user.tenant.tenantId,
@@ -212,9 +345,14 @@ export class RealtimeGateway
     @ConnectedSocket() client: SocketWithAuth,
     @MessageBody() data: { taskId: string },
   ) {
-    const user = client.data.auth;
+    const user = await this.currentUser(client);
     if (!user) return { error: 'UNAUTHORIZED' };
 
+    if (
+      typeof data?.taskId !== 'string' ||
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.taskId)
+    )
+      return { error: 'INVALID_RESOURCE_ID' };
     const hasAccess = await this.authService.canAccessTask(
       user.actor,
       user.tenant.tenantId,

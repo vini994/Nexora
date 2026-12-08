@@ -35,7 +35,7 @@ export class AgentsController {
     @CurrentTenant() tenant: TenantContext,
     @Body() body: CreateAgentRunRequestDto,
   ): Promise<AgentRunDto> {
-    return this.agentExecutor.startRun(actor, tenant, body);
+    return this.agentExecutor.startRun(actor, tenant, { ...body, defer: body.defer ?? true });
   }
 
   @Get('runs')
@@ -44,10 +44,11 @@ export class AgentsController {
     summary: 'List agent execution runs for the tenant',
   })
   async listRuns(
+    @CurrentUser() actor: ActorContext,
     @CurrentTenant() tenant: TenantContext,
     @Query() query: ListAgentRunsQueryDto,
-  ): Promise<{ runs: AgentRunDto[]; total: number }> {
-    return this.agentExecutor.listRuns(tenant.tenantId, query);
+  ): Promise<{ runs: AgentRunDto[]; total: number; nextCursor: string | null }> {
+    return this.agentExecutor.listRuns(tenant.tenantId, query, actor);
   }
 
   @Get('runs/:id')
@@ -56,10 +57,11 @@ export class AgentsController {
     summary: 'Retrieve detailed state and action history of an agent run',
   })
   async getRun(
+    @CurrentUser() actor: ActorContext,
     @CurrentTenant() tenant: TenantContext,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<AgentRunDto> {
-    return this.agentExecutor.getRun(id, tenant.tenantId);
+    return this.agentExecutor.getRun(id, tenant.tenantId, actor);
   }
 
   @Post('runs/:id/actions/:actionId/approve')
@@ -103,10 +105,11 @@ export class AgentsController {
     summary: 'List approval requests requiring human authorization',
   })
   async listApprovals(
+    @CurrentUser() actor: ActorContext,
     @CurrentTenant() tenant: TenantContext,
     @Query() query: ListAgentApprovalsQueryDto,
-  ): Promise<{ approvals: AgentApprovalDto[]; total: number }> {
-    return this.approvalService.listApprovals(tenant.tenantId, query);
+  ): Promise<{ approvals: AgentApprovalDto[]; total: number; nextCursor: string | null }> {
+    return this.approvalService.listApprovals(tenant.tenantId, query, actor);
   }
 
   @Get('approvals/:id')
@@ -115,10 +118,11 @@ export class AgentsController {
     summary: 'Retrieve approval request details by ID',
   })
   async getApproval(
+    @CurrentUser() actor: ActorContext,
     @CurrentTenant() tenant: TenantContext,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<AgentApprovalDto> {
-    return this.approvalService.getApproval(id, tenant.tenantId);
+    return this.approvalService.getApproval(id, tenant.tenantId, actor);
   }
 
   @Post('approvals/:id/approve')

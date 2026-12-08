@@ -156,6 +156,7 @@ export interface TenantContext {
 }
 
 export interface ActorContext {
+  sessionId?: string;
   userId: string;
   email: string;
   name: string;

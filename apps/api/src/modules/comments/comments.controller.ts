@@ -10,7 +10,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   CurrentActor,
   CurrentTenant,
@@ -25,7 +25,6 @@ import { CommentsService } from './comments.service';
 
 @ApiTags('Comments')
 @ApiBearerAuth()
-@ApiHeader({ name: 'x-tenant-id', required: true, description: 'Active Tenant UUID' })
 @Controller({ path: 'comments', version: '1' })
 @UseGuards(JwtAuthGuard, RbacGuard)
 @TenantScoped()

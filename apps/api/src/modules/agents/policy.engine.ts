@@ -7,7 +7,7 @@ import {
   type TenantContext,
   type ToolRiskLevel,
 } from '@nexora/contracts';
-import { PrismaService } from '@nexora/database';
+import { PrismaService, type Prisma } from '@nexora/database';
 import { StructuredLoggerService } from '@nexora/observability';
 import { ToolRegistry } from './tool.registry';
 import type { AgentTool } from './tools/tool.interface';
@@ -58,6 +58,7 @@ export class PolicyEngine {
     rawInput: Record<string, unknown>,
     actor: ActorContext,
     tenant: TenantContext,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<PolicyValidationResult> {
     // 1. Tenant Context Verification
     if (!tenant || !tenant.tenantId || typeof tenant.tenantId !== 'string') {
@@ -76,7 +77,17 @@ export class PolicyEngine {
     const tool = this.toolRegistry.getTool(toolName);
 
     // 4. Role & RBAC Permission Check
-    const actorRole = actor.role ?? tenant.role;
+    const membership = await db.membership.findFirst({
+      where: {
+        tenantId: tenant.tenantId,
+        userId: actor.userId,
+        status: 'ACTIVE',
+        user: { status: 'ACTIVE' },
+        tenant: { status: 'ACTIVE' },
+      },
+      select: { role: true },
+    });
+    const actorRole = membership?.role;
     if (!actorRole) {
       throw new ForbiddenException(`User ${actor.userId} has no assigned role in tenant`);
     }
@@ -110,6 +121,9 @@ export class PolicyEngine {
       toolName,
       validatedInput,
       tenant.tenantId,
+      actor.userId,
+      actorRole,
+      db,
     );
 
     // 8. Risk Level & Approval Requirement Evaluation
@@ -142,12 +156,39 @@ export class PolicyEngine {
     toolName: string,
     input: Record<string, unknown>,
     tenantId: string,
+    userId: string,
+    role: RoleCode,
+    db: Prisma.TransactionClient,
   ): Promise<{ projectId?: string; taskId?: string; entityId?: string }> {
     const details: { projectId?: string; taskId?: string; entityId?: string } = {};
 
+    const roles =
+      toolName === 'delete_project'
+        ? (['OWNER'] as const)
+        : toolName === 'search_workspace'
+          ? (['OWNER', 'EDITOR', 'COMMENTER', 'VIEWER'] as const)
+          : toolName === 'create_comment'
+            ? (['OWNER', 'EDITOR', 'COMMENTER'] as const)
+            : (['OWNER', 'EDITOR'] as const);
+    const projectScope = {
+      tenantId,
+      deletedAt: null,
+      ...(role === 'ADMIN' || role === 'OWNER'
+        ? {}
+        : {
+            members: { some: { userId, role: { in: [...roles] } } },
+          }),
+    };
+    if (typeof input.assigneeId === 'string') {
+      const assignee = await db.membership.findFirst({
+        where: { tenantId, userId: input.assigneeId, status: 'ACTIVE', user: { status: 'ACTIVE' } },
+      });
+      if (!assignee) throw new ForbiddenException('Assignee is not an active tenant member');
+    }
+
     if (typeof input.projectId === 'string' && input.projectId) {
-      const project = await this.prisma.project.findFirst({
-        where: { id: input.projectId, tenantId, deletedAt: null },
+      const project = await db.project.findFirst({
+        where: { id: input.projectId, ...projectScope },
       });
       if (!project) {
         throw new ForbiddenException(
@@ -158,8 +199,8 @@ export class PolicyEngine {
     }
 
     if (typeof input.taskId === 'string' && input.taskId) {
-      const task = await this.prisma.task.findFirst({
-        where: { id: input.taskId, tenantId, deletedAt: null },
+      const task = await db.task.findFirst({
+        where: { id: input.taskId, tenantId, deletedAt: null, project: projectScope },
       });
       if (!task) {
         throw new ForbiddenException(
@@ -174,14 +215,32 @@ export class PolicyEngine {
       typeof input.entityId === 'string' &&
       input.entityType === 'TASK'
     ) {
-      const task = await this.prisma.task.findFirst({
-        where: { id: input.entityId, tenantId, deletedAt: null },
+      const task = await db.task.findFirst({
+        where: { id: input.entityId, tenantId, deletedAt: null, project: projectScope },
       });
       if (!task) {
         throw new ForbiddenException(
           `Cross-tenant access violation: Task ${input.entityId} does not exist in tenant ${tenantId}`,
         );
       }
+      details.entityId = input.entityId;
+    }
+
+    if (
+      toolName === 'create_comment' &&
+      typeof input.entityId === 'string' &&
+      input.entityType !== 'TASK'
+    ) {
+      const where = { id: input.entityId, tenantId, deletedAt: null };
+      const target =
+        input.entityType === 'DOCUMENT'
+          ? await db.document.findFirst({ where: { ...where, project: projectScope } })
+          : input.entityType === 'MEETING'
+            ? await db.meeting.findFirst({
+                where: { ...where, OR: [{ projectId: null }, { project: projectScope }] },
+              })
+            : await db.project.findFirst({ where: { ...where, ...projectScope } });
+      if (!target) throw new ForbiddenException('Comment target is inaccessible');
       details.entityId = input.entityId;
     }
 

@@ -1,3 +1,4 @@
+import { ProjectsService } from '../../projects/projects.service';
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { PermissionCode, ToolRiskLevel } from '@nexora/contracts';
 import { PrismaService } from '@nexora/database';
@@ -101,7 +102,7 @@ export class CreateProjectTool implements AgentTool<CreateProjectInput, CreatePr
   readonly riskLevel: ToolRiskLevel = 'MEDIUM';
   readonly requiresApproval = false;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly projects: ProjectsService) {}
 
   async execute(input: CreateProjectInput, ctx: ToolContext): Promise<CreateProjectOutput> {
     const slugBase = input.name
@@ -111,22 +112,11 @@ export class CreateProjectTool implements AgentTool<CreateProjectInput, CreatePr
       .slice(0, 50);
     const slug = `${slugBase}-${ctx.runId.slice(0, 6)}`;
 
-    const project = await this.prisma.project.create({
-      data: {
-        tenantId: ctx.tenant.tenantId,
-        name: input.name,
-        slug,
-        description: input.description,
-        status: 'ACTIVE',
-        ownerId: ctx.actor.userId,
-        createdBy: ctx.actor.userId,
-        members: {
-          create: {
-            userId: ctx.actor.userId,
-            role: 'OWNER',
-          },
-        },
-      },
+    const project = await this.projects.create(ctx.actor, ctx.tenant, {
+      name: input.name,
+      slug,
+      description: input.description,
+      status: 'ACTIVE',
     });
 
     return {

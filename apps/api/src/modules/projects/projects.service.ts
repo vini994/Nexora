@@ -1,7 +1,8 @@
+import { sortDirection } from '../../read-pagination';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AppException } from '@nexora/common';
 import type { ActorContext, TenantContext } from '@nexora/contracts';
-import { OutboxService, PrismaService } from '@nexora/database';
+import { EntitlementService, OutboxService, PrismaService, type Prisma } from '@nexora/database';
 import { RedisService } from '@nexora/redis';
 import { ActivityService } from '../activity/activity.service';
 import { AuditService } from '../audit/audit.service';
@@ -31,15 +32,21 @@ export class ProjectsService {
     private readonly activityService: ActivityService,
     private readonly projectAuth: ProjectAuthorizationService,
     private readonly redis: RedisService,
+    private readonly entitlements: EntitlementService,
   ) {}
 
-  async create(actor: ActorContext, tenant: TenantContext, dto: CreateProjectDto) {
+  async create(
+    actor: ActorContext,
+    tenant: TenantContext,
+    dto: CreateProjectDto,
+    tx?: Prisma.TransactionClient,
+  ) {
     const slug = dto.slug ?? slugify(dto.name);
     if (!slug) {
       throw new AppException('Invalid project slug', 'VALIDATION_ERROR', HttpStatus.BAD_REQUEST);
     }
 
-    const existing = await this.prisma.project.findUnique({
+    const existing = await (tx ?? this.prisma).project.findUnique({
       where: {
         tenantId_slug: {
           tenantId: tenant.tenantId,
@@ -56,7 +63,8 @@ export class ProjectsService {
       );
     }
 
-    const project = await this.prisma.$transaction(async (tx) => {
+    const write = async (tx: Prisma.TransactionClient) => {
+      await this.entitlements.reserveResource(tx, tenant.tenantId, 'projects');
       const created = await tx.project.create({
         data: {
           tenantId: tenant.tenantId,
@@ -95,16 +103,20 @@ export class ProjectsService {
       });
 
       return created;
-    });
+    };
+    const project = tx ? await write(tx) : await this.prisma.$transaction(write);
 
-    await this.auditService.record({
-      action: 'project.created',
-      tenantId: tenant.tenantId,
-      actorUserId: actor.userId,
-      targetType: 'project',
-      targetId: project.id,
-      metadata: { slug: project.slug },
-    });
+    await this.auditService.record(
+      {
+        action: 'project.created',
+        tenantId: tenant.tenantId,
+        actorUserId: actor.userId,
+        targetType: 'project',
+        targetId: project.id,
+        metadata: { slug: project.slug },
+      },
+      tx,
+    );
 
     return project;
   }
@@ -123,22 +135,35 @@ export class ProjectsService {
     const limit = query.limit ?? 20;
     const isTenantAdmin = tenant.role === 'OWNER' || tenant.role === 'ADMIN';
 
+    const direction = sortDirection(query);
+    const where = {
+      tenantId: tenant.tenantId,
+      ...(query.q?.trim()
+        ? { name: { contains: query.q.trim(), mode: 'insensitive' as const } }
+        : {}),
+      ...(query.status ? { status: query.status } : {}),
+      ...(!query.includeArchived ? { deletedAt: null } : {}),
+      ...(!isTenantAdmin
+        ? {
+            members: {
+              some: { userId: actor.userId },
+            },
+          }
+        : {}),
+    };
+    if (
+      query.cursor &&
+      !(await this.prisma.project.findFirst({
+        where: { ...where, id: query.cursor },
+        select: { id: true },
+      }))
+    )
+      throw new AppException('Cursor unavailable', 'INVALID_CURSOR', HttpStatus.BAD_REQUEST);
     const items = await this.prisma.project.findMany({
-      where: {
-        tenantId: tenant.tenantId,
-        ...(query.status ? { status: query.status } : {}),
-        ...(!query.includeArchived ? { deletedAt: null } : {}),
-        ...(!isTenantAdmin
-          ? {
-              members: {
-                some: { userId: actor.userId },
-              },
-            }
-          : {}),
-      },
+      where,
       take: limit + 1,
       ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      orderBy: [{ createdAt: direction }, { id: direction }],
     });
 
     const hasMore = items.length > limit;
@@ -280,18 +305,21 @@ export class ProjectsService {
       allowArchived: true,
     });
 
-    const updated = await this.prisma.project.updateMany({
-      where: {
-        id: projectId,
-        tenantId: tenant.tenantId,
-        version,
-        deletedAt: { not: null },
-      },
-      data: {
-        status: 'ACTIVE',
-        deletedAt: null,
-        version: { increment: 1 },
-      },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await this.entitlements.reserveResource(tx, tenant.tenantId, 'projects');
+      return tx.project.updateMany({
+        where: {
+          id: projectId,
+          tenantId: tenant.tenantId,
+          version,
+          deletedAt: { not: null },
+        },
+        data: {
+          status: 'ACTIVE',
+          deletedAt: null,
+          version: { increment: 1 },
+        },
+      });
     });
 
     if (updated.count === 0) {
@@ -342,58 +370,63 @@ export class ProjectsService {
   ) {
     await this.projectAuth.assertProjectAccess(actor, tenant, projectId, ['OWNER']);
 
-    const tenantMembership = await this.prisma.membership.findUnique({
-      where: {
-        tenantId_userId: {
-          tenantId: tenant.tenantId,
-          userId: dto.userId,
+    const member = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId}::uuid AND tenant_id = ${tenant.tenantId}::uuid FOR UPDATE`;
+      const tenantMembership = await tx.membership.findUnique({
+        where: {
+          tenantId_userId: {
+            tenantId: tenant.tenantId,
+            userId: dto.userId,
+          },
         },
-      },
-    });
-
-    if (!tenantMembership || tenantMembership.status !== 'ACTIVE') {
-      throw new AppException(
-        'Target user must have an active membership in this tenant',
-        'INVALID_TENANT_MEMBERSHIP',
-        HttpStatus.BAD_REQUEST,
-      );
-    }
-
-    const existing = await this.prisma.projectMember.findUnique({
-      where: {
-        projectId_userId: {
-          projectId,
-          userId: dto.userId,
-        },
-      },
-    });
-
-    if (existing?.role === 'OWNER' && dto.role !== 'OWNER') {
-      const ownerCount = await this.prisma.projectMember.count({
-        where: { projectId, role: 'OWNER' },
       });
-      if (ownerCount <= 1) {
+
+      if (!tenantMembership || tenantMembership.status !== 'ACTIVE') {
         throw new AppException(
-          'Cannot demote the last project OWNER',
-          'LAST_PROJECT_OWNER_PROTECTED',
+          'Target user must have an active membership in this tenant',
+          'INVALID_TENANT_MEMBERSHIP',
           HttpStatus.BAD_REQUEST,
         );
       }
-    }
 
-    const member = await this.prisma.projectMember.upsert({
-      where: {
-        projectId_userId: {
+      const existing = await tx.projectMember.findUnique({
+        where: {
+          projectId_userId: {
+            projectId,
+            userId: dto.userId,
+          },
+        },
+      });
+
+      if (existing?.role === 'OWNER' && dto.role !== 'OWNER') {
+        const ownerCount = await tx.projectMember.count({
+          where: { projectId, role: 'OWNER' },
+        });
+        if (ownerCount <= 1) {
+          throw new AppException(
+            'Cannot demote the last project OWNER',
+            'LAST_PROJECT_OWNER_PROTECTED',
+            HttpStatus.BAD_REQUEST,
+          );
+        }
+      }
+
+      const member = await tx.projectMember.upsert({
+        where: {
+          projectId_userId: {
+            projectId,
+            userId: dto.userId,
+          },
+        },
+        update: { role: dto.role },
+        create: {
           projectId,
           userId: dto.userId,
+          role: dto.role,
         },
-      },
-      update: { role: dto.role },
-      create: {
-        projectId,
-        userId: dto.userId,
-        role: dto.role,
-      },
+      });
+
+      return member;
     });
 
     await this.auditService.record({
@@ -416,33 +449,36 @@ export class ProjectsService {
   ) {
     await this.projectAuth.assertProjectAccess(actor, tenant, projectId, ['OWNER']);
 
-    const existing = await this.prisma.projectMember.findUnique({
-      where: { projectId_userId: { projectId, userId } },
-    });
-
-    if (!existing) {
-      throw new AppException(
-        'Project member not found',
-        'PROJECT_MEMBER_NOT_FOUND',
-        HttpStatus.NOT_FOUND,
-      );
-    }
-
-    if (existing.role === 'OWNER') {
-      const ownerCount = await this.prisma.projectMember.count({
-        where: { projectId, role: 'OWNER' },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId}::uuid AND tenant_id = ${tenant.tenantId}::uuid FOR UPDATE`;
+      const existing = await tx.projectMember.findUnique({
+        where: { projectId_userId: { projectId, userId } },
       });
-      if (ownerCount <= 1) {
+
+      if (!existing) {
         throw new AppException(
-          'Cannot remove the last project OWNER',
-          'LAST_PROJECT_OWNER_PROTECTED',
-          HttpStatus.BAD_REQUEST,
+          'Project member not found',
+          'PROJECT_MEMBER_NOT_FOUND',
+          HttpStatus.NOT_FOUND,
         );
       }
-    }
 
-    await this.prisma.projectMember.delete({
-      where: { projectId_userId: { projectId, userId } },
+      if (existing.role === 'OWNER') {
+        const ownerCount = await tx.projectMember.count({
+          where: { projectId, role: 'OWNER' },
+        });
+        if (ownerCount <= 1) {
+          throw new AppException(
+            'Cannot remove the last project OWNER',
+            'LAST_PROJECT_OWNER_PROTECTED',
+            HttpStatus.BAD_REQUEST,
+          );
+        }
+      }
+
+      await tx.projectMember.delete({
+        where: { projectId_userId: { projectId, userId } },
+      });
     });
 
     return { removed: true, projectId, userId };

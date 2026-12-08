@@ -89,11 +89,7 @@ export class KafkaEventBus implements EventBus, OnModuleDestroy {
 
   async publishEnvelope<TPayload>(topic: string, envelope: EventEnvelope<TPayload>): Promise<void> {
     if (!this.kafka) {
-      this.logger.debug(
-        `KAFKA_BROKERS not configured; skipping publishEnvelope to ${topic} (${envelope.eventType})`,
-        KafkaEventBus.name,
-      );
-      return;
+      throw new Error('Kafka is not configured');
     }
 
     const traceCarrier: Record<string, string> = {};
