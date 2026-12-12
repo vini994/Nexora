@@ -172,6 +172,7 @@ export const EnvSchema = z
     INTEGRATION_KEYRING: optionalNonEmptyString,
     INTEGRATION_KEY_VERSION: z.coerce.number().int().positive().max(65535).default(1),
     OAUTH_REDIRECT_URIS: optionalNonEmptyString,
+    MEETING_AI_PROVIDER: z.enum(['disabled', 'openai']).optional(),
     RECORDING_ORIGINS: optionalNonEmptyString,
     MALWARE_SCANNER_HOST: optionalNonEmptyString,
     MALWARE_SCANNER_PORT: z.coerce.number().int().min(1).max(65535).default(3310),

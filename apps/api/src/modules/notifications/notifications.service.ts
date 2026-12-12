@@ -1,6 +1,6 @@
 import { readPage, sortDirection } from '../../read-pagination';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { DigestFrequency } from '@nexora/contracts';
 import { OutboxService, PrismaService } from '@nexora/database';
 import { createEventEnvelope } from '@nexora/events';
@@ -370,20 +370,26 @@ export class NotificationsService {
   }
 
   /**
-   * Deletes an automation rule by id within tenant scope.
+   * Changes the status of a tenant-owned automation rule.
    */
+  async setAutomationEnabled(tenantId: string, id: string, enabled: boolean) {
+    const [updated] = await this.prisma.automationRule.updateManyAndReturn({
+      where: { tenantId, id },
+      data: { enabled },
+    });
+    if (!updated) throw new NotFoundException('Automation rule not found or access denied');
+    return updated;
+  }
+
   async deleteAutomationRule(tenantId: string, ruleId: string) {
-    const rule = await this.prisma.automationRule.findFirst({
-      where: { id: ruleId, tenantId },
-    });
-
-    if (!rule) {
-      throw new NotFoundException('Automation rule not found or access denied');
+    try {
+      return await this.prisma.automationRule.delete({ where: { id: ruleId, tenantId } });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        throw new NotFoundException('Automation rule not found or access denied');
+      }
+      throw error;
     }
-
-    return this.prisma.automationRule.delete({
-      where: { id: ruleId },
-    });
   }
 
   /**

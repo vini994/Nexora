@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -30,6 +31,30 @@ import { CommentsService } from './comments.service';
 @TenantScoped()
 export class CommentsController {
   constructor(private readonly commentsService: CommentsService) {}
+
+  @Put(':id/reactions/:emoji')
+  @RequirePermissions('comment.create')
+  @ApiOperation({ summary: 'Add the caller’s reaction to a visible comment' })
+  addReaction(
+    @CurrentActor() actor: ActorContext,
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('emoji') emoji: string,
+  ) {
+    return this.commentsService.react(actor, tenant, id, emoji, true);
+  }
+
+  @Delete(':id/reactions/:emoji')
+  @RequirePermissions('comment.create')
+  @ApiOperation({ summary: 'Remove the caller’s reaction from a visible comment' })
+  removeReaction(
+    @CurrentActor() actor: ActorContext,
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('emoji') emoji: string,
+  ) {
+    return this.commentsService.react(actor, tenant, id, emoji, false);
+  }
 
   @Post()
   @RequirePermissions('comment.create')

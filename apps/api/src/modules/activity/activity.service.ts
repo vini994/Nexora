@@ -109,6 +109,7 @@ export class ActivityService {
     actor: ActorContext,
     tenant: TenantContext,
     options: {
+      projectId?: string;
       entityType?: string;
       entityId?: string;
       actorId?: string;
@@ -135,12 +136,22 @@ export class ActivityService {
         OR (a.entity_type='MEETING' AND EXISTS (SELECT FROM meetings m WHERE m.id=a.entity_id
           AND m.tenant_id=a.tenant_id AND m.project_id IS NULL AND m.deleted_at IS NULL))
       )`;
+    const project = options.projectId
+      ? Prisma.sql`AND EXISTS (SELECT FROM projects p WHERE p.id=${options.projectId}::uuid
+        AND p.tenant_id=a.tenant_id AND (
+          (a.entity_type='PROJECT' AND a.entity_id=p.id)
+          OR a.metadata->>'projectId'=p.id::text
+          OR (a.entity_type='TASK' AND EXISTS (SELECT FROM tasks t WHERE t.id=a.entity_id AND t.tenant_id=a.tenant_id AND t.project_id=p.id))
+          OR (a.entity_type='DOCUMENT' AND EXISTS (SELECT FROM documents d WHERE d.id=a.entity_id AND d.tenant_id=a.tenant_id AND d.project_id=p.id))
+          OR (a.entity_type='MEETING' AND EXISTS (SELECT FROM meetings m WHERE m.id=a.entity_id AND m.tenant_id=a.tenant_id AND m.project_id=p.id))
+        ))`
+      : Prisma.empty;
     const page = await this.prisma.$queryRaw<{ id: string }[]>`SELECT a.id FROM activities a
-      WHERE a.tenant_id=${tenantId}::uuid ${scope}
+      WHERE a.tenant_id=${tenantId}::uuid ${scope} ${project}
       ${options.entityType ? Prisma.sql`AND a.entity_type=${options.entityType}` : Prisma.empty}
       ${options.entityId ? Prisma.sql`AND a.entity_id=${options.entityId}::uuid` : Prisma.empty}
       ${options.actorId ? Prisma.sql`AND a.actor_id=${options.actorId}::uuid` : Prisma.empty}
-      ${options.cursor ? Prisma.sql`AND (a.created_at,a.id) < (SELECT a.created_at,a.id FROM activities a WHERE a.id=${options.cursor}::uuid AND a.tenant_id=${tenantId}::uuid ${scope})` : Prisma.empty}
+      ${options.cursor ? Prisma.sql`AND (a.created_at,a.id) < (SELECT a.created_at,a.id FROM activities a WHERE a.id=${options.cursor}::uuid AND a.tenant_id=${tenantId}::uuid ${scope} ${project})` : Prisma.empty}
       ORDER BY a.created_at DESC,a.id DESC LIMIT ${limit + 1}`;
     const items = await this.prisma.activity.findMany({
       where: { tenantId, id: { in: page.map((row) => row.id) } },

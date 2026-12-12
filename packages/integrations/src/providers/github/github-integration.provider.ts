@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { APP_ENV_TOKEN, type AppEnv } from '@nexora/config';
 import {
@@ -86,7 +86,7 @@ export class GitHubIntegrationProvider implements IntegrationProvider {
   });
 
   private get localFixtures(): boolean {
-    return this.env.NODE_ENV === 'development' || this.env.NODE_ENV === 'test';
+    return this.env.NODE_ENV === 'test';
   }
 
   constructor(
@@ -98,6 +98,12 @@ export class GitHubIntegrationProvider implements IntegrationProvider {
     tenantId: string,
     redirectUri?: string,
   ): Promise<{ url: string; state: string }> {
+    if (
+      !this.localFixtures &&
+      (!this.env.OAUTH_GITHUB_CLIENT_ID || !this.env.OAUTH_GITHUB_CLIENT_SECRET)
+    ) {
+      throw new ServiceUnavailableException('OAuth provider credentials are not configured');
+    }
     const { state } = this.oauthStateService.generateState(tenantId, this.provider, redirectUri);
     const clientId = this.env.OAUTH_GITHUB_CLIENT_ID || 'nexora-github-client-id';
     const scopes = ['repo', 'read:user', 'admin:repo_hook'].join(' ');
@@ -142,7 +148,8 @@ export class GitHubIntegrationProvider implements IntegrationProvider {
       };
     }
 
-    if (!clientId || !clientSecret) throw new Error('OAuth credentials are not configured');
+    if (!clientId || !clientSecret)
+      throw new ServiceUnavailableException('OAuth provider credentials are not configured');
 
     try {
       const controller = new AbortController();

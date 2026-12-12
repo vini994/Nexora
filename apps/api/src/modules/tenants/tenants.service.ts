@@ -81,6 +81,36 @@ export class TenantsService {
     };
   }
 
+  async rename(actor: ActorContext, tenant: TenantContext, input: string) {
+    const name = input.trim();
+    if (name.length < 2)
+      throw new AppException(
+        'Enter a workspace name of at least two characters',
+        'VALIDATION_ERROR',
+        HttpStatus.BAD_REQUEST,
+      );
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.tenant.updateMany({
+        where: { id: tenant.tenantId, status: 'ACTIVE' },
+        data: { name },
+      });
+      if (!updated.count)
+        throw new AppException('Workspace unavailable', 'TENANT_NOT_FOUND', HttpStatus.NOT_FOUND);
+      await this.auditService.record(
+        {
+          action: 'tenant.renamed',
+          actorUserId: actor.userId,
+          tenantId: tenant.tenantId,
+          targetType: 'tenant',
+          targetId: tenant.tenantId,
+          metadata: { name },
+        },
+        tx,
+      );
+      return { name };
+    });
+  }
+
   async getTenant(activeTenant: TenantContext, requestedTenantId?: string) {
     if (requestedTenantId && requestedTenantId !== activeTenant.tenantId) {
       throw new AppException(

@@ -514,4 +514,37 @@ describe('Phase 3: Projects, Tasks, Optimistic Concurrency & Dependency Graph (E
       'DEPENDENCY_CYCLE_DETECTED',
     );
   });
+  it('creates project milestones, clears dates and scopes the project activity feed', async () => {
+    const milestone = await request(app.getHttpServer())
+      .post('/v1/tasks')
+      .set('Authorization', `Bearer ${ownerAToken}`)
+      .send({
+        projectId: projectAId,
+        title: 'Release milestone',
+        isMilestone: true,
+        dueDate: '2099-01-01T00:00:00.000Z',
+      })
+      .expect(201);
+    expect(milestone.body.isMilestone).toBe(true);
+    await request(app.getHttpServer())
+      .patch(`/v1/tasks/${milestone.body.id}`)
+      .set('Authorization', `Bearer ${ownerAToken}`)
+      .send({ version: milestone.body.version, dueDate: null, assigneeId: null })
+      .expect(200)
+      .expect(({ body }) => expect(body.dueDate).toBeNull());
+    const own = await request(app.getHttpServer())
+      .get('/v1/activities')
+      .query({ projectId: projectAId })
+      .set('Authorization', `Bearer ${ownerAToken}`)
+      .expect(200);
+    expect(own.body.items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ entityId: milestone.body.id })]),
+    );
+    const other = await request(app.getHttpServer())
+      .get('/v1/activities')
+      .query({ projectId: projectAId })
+      .set('Authorization', `Bearer ${ownerBToken}`)
+      .expect(200);
+    expect(other.body.items).toEqual([]);
+  });
 });

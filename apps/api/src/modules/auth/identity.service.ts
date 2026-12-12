@@ -257,26 +257,13 @@ export class IdentityService {
           return;
         }
       }
-      if (!this.env.IDENTITY_EMAIL_API_KEY || !this.env.IDENTITY_EMAIL_FROM)
-        throw new Error('Identity mail transport unavailable');
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        redirect: 'error',
-        signal: AbortSignal.timeout(5000),
-        headers: {
-          Authorization: `Bearer ${this.env.IDENTITY_EMAIL_API_KEY}`,
-          'Content-Type': 'application/json',
-          'Idempotency-Key': digest,
-        },
-        body: JSON.stringify({
-          from: this.env.IDENTITY_EMAIL_FROM,
-          to: [email],
-          subject,
-          text: body,
-        }),
+      await this.mail.getProvider('resend').sendEmail({
+        to: email,
+        subject,
+        text: body,
+        html: '',
+        idempotencyKey: digest,
       });
-      if (!response.ok) throw new Error('Identity mail delivery rejected');
-      await response.body?.cancel();
     } catch {
       // A timeout may follow acceptance by the provider. The code remains valid until expiry.
       throw new ServiceUnavailableException('Identity email delivery unavailable');

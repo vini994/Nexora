@@ -31,6 +31,7 @@ export class ActivityController {
     @Query() query: ListActivitiesQueryDto,
   ) {
     return this.activityService.list(actor, tenant, {
+      projectId: query.projectId,
       entityType: query.entityType,
       entityId: query.entityId,
       actorId: query.actorId,

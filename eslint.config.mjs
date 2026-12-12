@@ -10,6 +10,10 @@ export default tseslint.config(
       '**/coverage/**',
       'prisma/migrations/**',
       'eslint.config.mjs',
+      'design-reference/**',
+      '**/.pnpm-store/**',
+      '**/playwright-report/**',
+      '**/test-results/**',
     ],
   },
   js.configs.recommended,
@@ -48,7 +52,7 @@ export default tseslint.config(
   },
   {
     ...tseslint.configs.disableTypeChecked,
-    files: ['scripts/*.mjs'],
+    files: ['scripts/*.mjs', 'apps/web/tests/*.mjs'],
     languageOptions: {
       ...tseslint.configs.disableTypeChecked.languageOptions,
       globals: {

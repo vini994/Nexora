@@ -8,6 +8,8 @@ export const JOB_KINDS = [
   'WORKSPACE_DELETE',
   'WORKSPACE_RETENTION',
   'DOCUMENT_UPLOAD_EXPIRE',
+  'MEETING_RECORDING_EXPIRE',
+  'MEETING_RECORDING_PROCESS',
   'BILLING_RECONCILE',
   'BILLING_GRACE_EXPIRE',
   'DEADLINES',
@@ -162,6 +164,16 @@ export class BackgroundJobsService {
       },
     });
     if (willRetry) return;
+    if (job.kind === 'MEETING_RECORDING_PROCESS')
+      await tx.meeting.updateMany({
+        where: {
+          tenantId: job.tenantId,
+          recordingEventId: job.key,
+          status: 'PROCESSING',
+          deletedAt: null,
+        },
+        data: { status: 'FAILED', errorReason: code },
+      });
     const payload = { jobId: job.id, kind: job.kind, code };
     await tx.deadLetterEvent.create({
       data: {
@@ -196,6 +208,8 @@ export class BackgroundJobsService {
               'BILLING_RECONCILE',
               'BILLING_GRACE_EXPIRE',
               'DOCUMENT_UPLOAD_EXPIRE',
+              'MEETING_RECORDING_EXPIRE',
+              'MEETING_RECORDING_PROCESS',
               'WORKSPACE_DELETE',
               'WORKSPACE_RETENTION',
             ],

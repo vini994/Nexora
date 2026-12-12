@@ -17,3 +17,12 @@ export class CreateTenantDto {
   @MaxLength(80)
   slug?: string;
 }
+
+export class UpdateTenantDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  @Matches(/\S/)
+  name!: string;
+}

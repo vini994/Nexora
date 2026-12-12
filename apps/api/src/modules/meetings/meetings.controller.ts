@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -16,6 +17,8 @@ import { CurrentTenant, CurrentUser, RequirePermissions, TenantScoped } from '@n
 import type { ActorContext, MeetingResponse, TenantContext } from '@nexora/contracts';
 import {
   AttachRecordingDto,
+  ConfirmRecordingDto,
+  ReserveRecordingDto,
   ConvertActionItemDto,
   CreateMeetingDto,
   ListMeetingsQueryDto,
@@ -115,6 +118,47 @@ export class MeetingsController {
     @Body() dto: AttachRecordingDto,
   ): Promise<MeetingResponse> {
     return this.meetingsService.attachRecording(actor, tenant, id, dto);
+  }
+
+  @Post(':id/recording/upload-url')
+  @Header('Cache-Control', 'private, no-store')
+  @TenantScoped()
+  @RequirePermissions('meeting.process')
+  @ApiOperation({ summary: 'Reserve a scoped direct upload for an audio recording' })
+  reserveRecording(
+    @CurrentUser() actor: ActorContext,
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ReserveRecordingDto,
+  ) {
+    return this.meetingsService.reserveRecording(actor, tenant, id, body);
+  }
+
+  @Post(':id/recording/confirm')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @TenantScoped()
+  @RequirePermissions('meeting.process')
+  @ApiOperation({ summary: 'Verify an uploaded recording and enqueue processing' })
+  confirmRecording(
+    @CurrentUser() actor: ActorContext,
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ConfirmRecordingDto,
+  ) {
+    return this.meetingsService.confirmRecording(actor, tenant, id, body.uploadId);
+  }
+
+  @Get(':id/recording/playback-url')
+  @Header('Cache-Control', 'private, no-store')
+  @TenantScoped()
+  @RequirePermissions('meeting.read')
+  @ApiOperation({ summary: 'Get an authorized, expiring recording playback URL' })
+  getPlaybackUrl(
+    @CurrentUser() actor: ActorContext,
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.meetingsService.getPlaybackUrl(actor, tenant, id);
   }
 
   @Post(':id/action-items/:actionItemId/convert-to-task')

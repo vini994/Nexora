@@ -465,6 +465,35 @@ describe('Phase 13: Notifications Pipeline, Async Email, Automations & Tenant Is
       expect(res.body.some((r: { id: string }) => r.id === createdRuleId)).toBe(true);
     });
 
+    it('restricts pause and resume to the owning workspace administrators', async () => {
+      const path = '/v1/notifications/automation-rules/' + createdRuleId;
+      await request(apiApp.getHttpServer())
+        .patch(path)
+        .set('Authorization', `Bearer ${memberAToken}`)
+        .set('X-Tenant-Id', tenantAId)
+        .send({ enabled: false })
+        .expect(403);
+      await request(apiApp.getHttpServer())
+        .patch(path)
+        .set('Authorization', `Bearer ${ownerBToken}`)
+        .set('X-Tenant-Id', tenantBId)
+        .send({ enabled: false })
+        .expect(404);
+      const admin = () =>
+        request(apiApp.getHttpServer())
+          .patch(path)
+          .set('Authorization', `Bearer ${ownerAToken}`)
+          .set('X-Tenant-Id', tenantAId);
+      await admin().send({ enabled: 'false' }).expect(400);
+      const paused = await admin().send({ enabled: false }).expect(200);
+      expect(paused.body.enabled).toBe(false);
+      expect(
+        await prisma.automationRule.findUnique({ where: { id: createdRuleId } }),
+      ).toMatchObject({ enabled: false });
+      const resumed = await admin().send({ enabled: true }).expect(200);
+      expect(resumed.body.enabled).toBe(true);
+    });
+
     it('DELETE /v1/notifications/automation-rules/:id should delete rule', async () => {
       await request(apiApp.getHttpServer())
         .delete(`/v1/notifications/automation-rules/${createdRuleId}`)

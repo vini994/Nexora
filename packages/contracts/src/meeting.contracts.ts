@@ -183,6 +183,9 @@ export interface MeetingRiskDto {
 }
 
 export interface MeetingResponse {
+  summary?: string | null;
+  hasManagedRecording?: boolean;
+  recordingUploadId?: string | null;
   id: string;
   tenantId: string;
   projectId?: string | null;

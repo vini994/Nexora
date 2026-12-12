@@ -42,31 +42,17 @@ export class PresenceService {
       `tenant:${input.tenantId}:presence`,
       JSON.stringify({
         event: 'presence.update',
-        data: presence,
+        data: {
+          tenantId: presence.tenantId,
+          userId: presence.userId,
+          userName: presence.userName,
+          status: presence.status,
+          lastSeenAt: presence.lastSeenAt,
+        },
       }),
     );
 
     return presence;
-  }
-
-  async markOffline(tenantId: string, userId: string): Promise<void> {
-    const redisKey = this.key(tenantId, userId);
-    await this.redis.del(redisKey);
-
-    const offlineNotice: UserPresence = {
-      tenantId,
-      userId,
-      status: 'OFFLINE',
-      lastSeenAt: new Date().toISOString(),
-    };
-
-    await this.redis.publish(
-      `tenant:${tenantId}:presence`,
-      JSON.stringify({
-        event: 'presence.update',
-        data: offlineNotice,
-      }),
-    );
   }
 
   async getPresence(tenantId: string, userId: string): Promise<UserPresence | null> {

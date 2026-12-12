@@ -32,7 +32,7 @@ class ProposeMitigationDto {
   @IsISO8601({ strict: true })
   dueDate?: string;
 
-  @ApiPropertyOptional({ nullable: true })
+  @ApiPropertyOptional({ nullable: true, type: String })
   @IsOptional()
   @IsUUID()
   assigneeId?: string | null;
@@ -84,7 +84,14 @@ export class WorkspaceIntelligenceController {
   }
 
   @Patch('insights/:id')
-  @RequirePermissions('task.update')
+  @RequirePermissions(
+    'project.read',
+    'task.read',
+    'comment.read',
+    'meeting.read',
+    'document.read',
+    'task.update',
+  )
   @ApiOperation({
     summary: 'Acknowledge, dismiss, confirm or resolve an insight and record feedback',
   })
@@ -99,7 +106,15 @@ export class WorkspaceIntelligenceController {
   }
 
   @Post('insights/:id/mitigation')
-  @RequirePermissions('task.update', 'agent.execute')
+  @RequirePermissions(
+    'project.read',
+    'task.read',
+    'comment.read',
+    'meeting.read',
+    'document.read',
+    'task.update',
+    'agent.execute',
+  )
   @ApiOperation({ summary: 'Create an approval request for a proposed task change' })
   propose(
     @CurrentUser() actor: ActorContext,

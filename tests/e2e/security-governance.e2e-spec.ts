@@ -5,7 +5,11 @@ import { APP_ENV_TOKEN, validateEnv, type AppEnv } from '@nexora/config';
 import { BackgroundJobsService, PrismaService } from '@nexora/database';
 import { EmailProviderRegistry, type MemoryEmailProvider } from '@nexora/integrations';
 import { LLM_PROVIDER_TOKEN, type LLMProvider } from '@nexora/intelligence';
-import { STORAGE_SERVICE_TOKEN, type StorageService } from '@nexora/storage';
+import {
+  buildMeetingRecordingKey,
+  STORAGE_SERVICE_TOKEN,
+  type StorageService,
+} from '@nexora/storage';
 import request from 'supertest';
 import { AppModule } from '../../apps/api/src/app.module';
 import { configureApiApp } from '../../apps/api/src/app.setup';
@@ -260,7 +264,7 @@ describe('Phase 19 security boundaries', () => {
     }
   });
 
-  it('restricts governance exports and erases a confirmed isolated workspace and its stored documents', async () => {
+  it('restricts governance exports and erases a confirmed isolated workspace and its stored documents and recordings', async () => {
     const owner = await register();
     const other = await register();
     const tenantId = owner.activeTenant!.id;
@@ -281,6 +285,26 @@ describe('Phase 19 security boundaries', () => {
       })
       .expect(201);
     await storage.putObject(upload.body.storageKey, 'fixture', 'text/plain');
+    const meeting = (await api()
+      .post('/v1/meetings')
+      .set('Authorization', auth(owner.accessToken))
+      .send({ title: 'Export recording fixture', projectId: project.body.id })
+      .expect(201)) as { body: { id: string } };
+    const audio = Buffer.from('RIFF\x24\x00\x00\x00WAVE', 'binary');
+    const endpoint = `/v1/meetings/${meeting.body.id}/recording`;
+    const ticket = (await api()
+      .post(endpoint + '/upload-url')
+      .set('Authorization', auth(owner.accessToken))
+      .send({ mimeType: 'audio/wav', sizeBytes: audio.length })
+      .expect(201)) as { body: { uploadId: string } };
+    const recordingKey = buildMeetingRecordingKey(tenantId, meeting.body.id, ticket.body.uploadId);
+    await storage.putObject(recordingKey, audio, 'audio/wav');
+    await api()
+      .post(endpoint + '/confirm')
+      .set('Authorization', auth(owner.accessToken))
+      .send({ uploadId: ticket.body.uploadId })
+      .expect(202);
+
     const foreign = await api()
       .get('/v1/governance/export/projects')
       .set('Authorization', auth(other.accessToken))
@@ -311,6 +335,7 @@ describe('Phase 19 security boundaries', () => {
     await app.get(JobsService).execute(job!);
     expect(await db.tenant.findUnique({ where: { id: tenantId } })).toBeNull();
     expect((await storage.headObject(upload.body.storageKey)).exists).toBe(false);
+    expect((await storage.headObject(recordingKey)).exists).toBe(false);
     expect(await db.tenant.findUnique({ where: { id: other.activeTenant!.id } })).not.toBeNull();
   });
 });

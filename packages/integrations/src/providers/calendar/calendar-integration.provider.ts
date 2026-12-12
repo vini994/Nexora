@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { timingSafeEqual } from 'node:crypto';
 import { APP_ENV_TOKEN, type AppEnv } from '@nexora/config';
 import {
@@ -25,7 +25,7 @@ export class CalendarIntegrationProvider implements IntegrationProvider {
   });
 
   private get localFixtures(): boolean {
-    return this.env.NODE_ENV === 'development' || this.env.NODE_ENV === 'test';
+    return this.env.NODE_ENV === 'test';
   }
 
   constructor(
@@ -37,6 +37,12 @@ export class CalendarIntegrationProvider implements IntegrationProvider {
     tenantId: string,
     redirectUri?: string,
   ): Promise<{ url: string; state: string }> {
+    if (
+      !this.localFixtures &&
+      (!this.env.OAUTH_GOOGLE_CLIENT_ID || !this.env.OAUTH_GOOGLE_CLIENT_SECRET)
+    ) {
+      throw new ServiceUnavailableException('OAuth provider credentials are not configured');
+    }
     const { state } = this.oauthStateService.generateState(tenantId, this.provider, redirectUri);
     const clientId = this.env.OAUTH_GOOGLE_CLIENT_ID || 'nexora-google-client-id';
     const scopes = [
@@ -90,7 +96,8 @@ export class CalendarIntegrationProvider implements IntegrationProvider {
       };
     }
 
-    if (!clientId || !clientSecret) throw new Error('OAuth credentials are not configured');
+    if (!clientId || !clientSecret)
+      throw new ServiceUnavailableException('OAuth provider credentials are not configured');
 
     try {
       const controller = new AbortController();
@@ -193,7 +200,8 @@ export class CalendarIntegrationProvider implements IntegrationProvider {
       };
     }
 
-    if (!clientId || !clientSecret) throw new Error('OAuth credentials are not configured');
+    if (!clientId || !clientSecret)
+      throw new ServiceUnavailableException('OAuth provider credentials are not configured');
     try {
       const response = await fetch('https://oauth2.googleapis.com/token', {
         redirect: 'error',

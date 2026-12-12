@@ -167,6 +167,8 @@ export const AgentApprovalDtoSchema = z.object({
   toolName: z.string(),
   input: z.record(z.string(), z.unknown()),
   inputHash: z.string(),
+  executionMode: z.enum(['DEFERRED', 'MANUAL']).optional(),
+  projectId: z.string().uuid().nullable().optional(),
   riskLevel: ToolRiskLevelEnum,
   status: AgentApprovalStatusEnum,
   requestedAt: z.string(),

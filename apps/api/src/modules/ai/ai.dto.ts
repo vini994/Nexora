@@ -2,6 +2,8 @@ import { ListCursorQuery } from '../../list-cursor.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsInt,
   IsNotEmpty,
@@ -23,6 +25,14 @@ export class RagQueryRequestDto {
   @IsNotEmpty()
   @MaxLength(2000)
   query!: string;
+
+  @ApiPropertyOptional({ type: [String], maxItems: 3 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
+  previousQuestions?: string[];
 
   @ApiPropertyOptional({
     description: 'Optional project ID to scope the RAG retrieval',

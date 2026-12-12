@@ -2,6 +2,7 @@ import { ListCursorQuery } from '../../list-cursor.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsDateString,
   IsIn,
   IsInt,
@@ -41,6 +42,11 @@ export class CreateTaskDto {
   @IsOptional()
   @IsUUID()
   parentTaskId?: string;
+
+  @ApiPropertyOptional({ description: 'Create a project milestone' })
+  @IsOptional()
+  @IsBoolean()
+  isMilestone?: boolean;
 
   @ApiProperty({ example: 'Implement PostgreSQL schema' })
   @IsString()
@@ -124,7 +130,7 @@ export class UpdateTaskDto {
   @IsIn(TASK_PRIORITIES)
   priority?: TaskPriorityType;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsUUID()
   assigneeId?: string | null;
@@ -134,10 +140,10 @@ export class UpdateTaskDto {
   @IsDateString()
   startDate?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsDateString()
-  dueDate?: string;
+  dueDate?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -161,7 +167,11 @@ export class AssignTaskDto {
   @Min(1)
   version!: number;
 
-  @ApiPropertyOptional({ description: 'User UUID to assign, or null to unassign' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'User UUID to assign, or null to unassign',
+  })
   @IsOptional()
   @IsUUID()
   assigneeId?: string | null;

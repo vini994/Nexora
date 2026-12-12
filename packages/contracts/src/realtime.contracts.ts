@@ -51,6 +51,7 @@ export const WorkspaceEventTypes = [
   'comment.created',
   'comment.updated',
   'comment.deleted',
+  'comment.reaction_changed',
   'activity.created',
   'presence.update',
   'notification.created',

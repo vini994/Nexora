@@ -179,16 +179,13 @@ export class PostgresSearchProvider implements SearchProvider {
     const isSuper = Boolean(context.isSuperAdminOrOwner);
 
     if (isSuper || perms.has('project.read')) permitted.push('PROJECT');
-    if (isSuper || perms.has('task.read')) {
-      permitted.push('TASK');
-      permitted.push('ACTION_ITEM');
-    }
+    if (isSuper || perms.has('task.read')) permitted.push('TASK');
+    if (isSuper || perms.has('meeting.read')) permitted.push('ACTION_ITEM');
     if (isSuper || perms.has('document.read')) permitted.push('DOCUMENT');
     if (isSuper || perms.has('meeting.read')) permitted.push('MEETING');
-    if (isSuper || perms.has('task.read') || perms.has('project.read')) {
-      permitted.push('COMMENT');
+    if (isSuper || perms.has('comment.read')) permitted.push('COMMENT');
+    if (isSuper || perms.has('project.read') || perms.has('meeting.read'))
       permitted.push('DECISION');
-    }
     if (isSuper || perms.has('audit.read') || perms.has('integration.manage')) {
       permitted.push('INTEGRATION_ACTIVITY');
     }
@@ -218,6 +215,20 @@ export class PostgresSearchProvider implements SearchProvider {
 
     // Build project constraint: user can access items in allowedProjectIds (or all if superadmin)
     const hasProjectConstraint = !isSuper;
+    const projectScope = {
+      tenantId: context.tenantId,
+      deletedAt: null,
+      ...(query.projectId
+        ? { id: query.projectId }
+        : hasProjectConstraint
+          ? { id: { in: allowedProjectIds } }
+          : {}),
+    };
+    const meetingScope = {
+      tenantId: context.tenantId,
+      deletedAt: null,
+      OR: [{ project: projectScope }, ...(!query.projectId ? [{ projectId: null }] : [])],
+    };
 
     // 1. Projects
     if (
@@ -232,8 +243,14 @@ export class PostgresSearchProvider implements SearchProvider {
           ...(query.projectId ? { id: query.projectId } : {}),
           ...(query.status ? { status: query.status as Prisma.EnumProjectStatusFilter } : {}),
           ...(query.authorId ? { ownerId: query.authorId } : {}),
-          ...(query.startDate ? { createdAt: { gte: new Date(query.startDate) } } : {}),
-          ...(query.endDate ? { createdAt: { lte: new Date(query.endDate) } } : {}),
+          ...(query.startDate || query.endDate
+            ? {
+                createdAt: {
+                  gte: query.startDate ? new Date(query.startDate) : undefined,
+                  lte: query.endDate ? new Date(query.endDate) : undefined,
+                },
+              }
+            : {}),
           ...(!isWildcard
             ? {
                 OR: [
@@ -269,7 +286,7 @@ export class PostgresSearchProvider implements SearchProvider {
 
     // 2. Tasks & Action Items
     if (
-      (permittedTypes.includes('TASK') || permittedTypes.includes('ACTION_ITEM')) &&
+      permittedTypes.includes('TASK') &&
       (!query.status || VALID_TASK_STATUSES.has(query.status))
     ) {
       const tasks = await this.prisma.task.findMany({
@@ -280,8 +297,14 @@ export class PostgresSearchProvider implements SearchProvider {
           ...(query.projectId ? { projectId: query.projectId } : {}),
           ...(query.status ? { status: query.status as Prisma.EnumTaskStatusFilter } : {}),
           ...(query.authorId ? { createdBy: query.authorId } : {}),
-          ...(query.startDate ? { createdAt: { gte: new Date(query.startDate) } } : {}),
-          ...(query.endDate ? { createdAt: { lte: new Date(query.endDate) } } : {}),
+          ...(query.startDate || query.endDate
+            ? {
+                createdAt: {
+                  gte: query.startDate ? new Date(query.startDate) : undefined,
+                  lte: query.endDate ? new Date(query.endDate) : undefined,
+                },
+              }
+            : {}),
           ...(!isWildcard
             ? {
                 OR: [
@@ -297,16 +320,10 @@ export class PostgresSearchProvider implements SearchProvider {
       });
 
       tasks.forEach((t) => {
-        const isActionItem = t.priority === 'URGENT' || t.title.toLowerCase().startsWith('action:');
-        const entityType: SearchEntityType =
-          permittedTypes.includes('ACTION_ITEM') && isActionItem && !permittedTypes.includes('TASK')
-            ? 'ACTION_ITEM'
-            : 'TASK';
-
         const score = this.calculateKeywordScore(queryText, t.title, t.description ?? '');
         results.push({
           id: t.id,
-          entityType,
+          entityType: 'TASK',
           title: t.title,
           content: t.description ?? '',
           snippet: t.description ? t.description.slice(0, 200) : undefined,
@@ -328,8 +345,14 @@ export class PostgresSearchProvider implements SearchProvider {
           tenantId: context.tenantId,
           deletedAt: null,
           ...(query.authorId ? { authorId: query.authorId } : {}),
-          ...(query.startDate ? { createdAt: { gte: new Date(query.startDate) } } : {}),
-          ...(query.endDate ? { createdAt: { lte: new Date(query.endDate) } } : {}),
+          ...(query.startDate || query.endDate
+            ? {
+                createdAt: {
+                  gte: query.startDate ? new Date(query.startDate) : undefined,
+                  lte: query.endDate ? new Date(query.endDate) : undefined,
+                },
+              }
+            : {}),
           ...(!isWildcard ? { content: { contains: queryText, mode: 'insensitive' } } : {}),
         },
         include: { author: { select: { name: true } } },
@@ -371,11 +394,18 @@ export class PostgresSearchProvider implements SearchProvider {
           select: { id: true },
         }),
       ]);
+      const types = new Set(
+        isSuper
+          ? ['PROJECT', 'TASK', 'MEETING', 'DOCUMENT']
+          : (['PROJECT', 'TASK', 'MEETING', 'DOCUMENT'] as const).filter((type) =>
+              context.permissions.includes(type.toLowerCase() + '.read'),
+            ),
+      );
       const visible = new Set([
-        ...projects.map((p) => 'PROJECT' + p.id),
-        ...tasks.map((t) => 'TASK' + t.id),
-        ...meetings.map((m) => 'MEETING' + m.id),
-        ...documents.map((d) => 'DOCUMENT' + d.id),
+        ...(types.has('PROJECT') ? projects.map((p) => 'PROJECT' + p.id) : []),
+        ...(types.has('TASK') ? tasks.map((t) => 'TASK' + t.id) : []),
+        ...(types.has('MEETING') ? meetings.map((m) => 'MEETING' + m.id) : []),
+        ...(types.has('DOCUMENT') ? documents.map((d) => 'DOCUMENT' + d.id) : []),
       ]);
       comments.forEach((c) => {
         if (!visible.has(c.entityType + c.entityId)) return;
@@ -412,8 +442,14 @@ export class PostgresSearchProvider implements SearchProvider {
           ...(query.projectId ? { projectId: query.projectId } : {}),
           ...(query.status ? { status: query.status as Prisma.EnumDocumentStatusFilter } : {}),
           ...(query.authorId ? { uploadedBy: query.authorId } : {}),
-          ...(query.startDate ? { createdAt: { gte: new Date(query.startDate) } } : {}),
-          ...(query.endDate ? { createdAt: { lte: new Date(query.endDate) } } : {}),
+          ...(query.startDate || query.endDate
+            ? {
+                createdAt: {
+                  gte: query.startDate ? new Date(query.startDate) : undefined,
+                  lte: query.endDate ? new Date(query.endDate) : undefined,
+                },
+              }
+            : {}),
           ...(!isWildcard
             ? {
                 OR: [
@@ -469,18 +505,17 @@ export class PostgresSearchProvider implements SearchProvider {
     ) {
       const meetings = await this.prisma.meeting.findMany({
         where: {
-          tenantId: context.tenantId,
-          deletedAt: null,
-          ...(hasProjectConstraint
-            ? {
-                OR: [{ projectId: { in: allowedProjectIds } }, { projectId: null }],
-              }
-            : {}),
-          ...(query.projectId ? { projectId: query.projectId } : {}),
+          AND: [meetingScope],
           ...(query.status ? { status: query.status as Prisma.EnumMeetingStatusFilter } : {}),
           ...(query.authorId ? { createdBy: query.authorId } : {}),
-          ...(query.startDate ? { createdAt: { gte: new Date(query.startDate) } } : {}),
-          ...(query.endDate ? { createdAt: { lte: new Date(query.endDate) } } : {}),
+          ...(query.startDate || query.endDate
+            ? {
+                createdAt: {
+                  gte: query.startDate ? new Date(query.startDate) : undefined,
+                  lte: query.endDate ? new Date(query.endDate) : undefined,
+                },
+              }
+            : {}),
           ...(!isWildcard
             ? {
                 OR: [
@@ -531,45 +566,44 @@ export class PostgresSearchProvider implements SearchProvider {
       (!query.status || VALID_DECISION_STATUSES.has(query.status))
     ) {
       const [decisions, meetingDecisions] = await Promise.all([
-        this.prisma.decision.findMany({
-          where: {
-            tenantId: context.tenantId,
-            deletedAt: null,
-            ...(hasProjectConstraint
-              ? {
-                  OR: [{ projectId: { in: allowedProjectIds } }, { projectId: null }],
-                }
-              : {}),
-            ...(query.projectId ? { projectId: query.projectId } : {}),
-            ...(query.status ? { status: query.status as Prisma.EnumDecisionStatusFilter } : {}),
-            ...(query.authorId ? { createdBy: query.authorId } : {}),
-            ...(query.startDate ? { createdAt: { gte: new Date(query.startDate) } } : {}),
-            ...(query.endDate ? { createdAt: { lte: new Date(query.endDate) } } : {}),
-            ...(!isWildcard
-              ? {
-                  OR: [
-                    { title: { contains: queryText, mode: 'insensitive' } },
-                    { description: { contains: queryText, mode: 'insensitive' } },
-                  ],
-                }
-              : {}),
-          },
-          include: { project: { select: { name: true } } },
-          take: fetchLimit,
-          orderBy: { createdAt: 'desc' },
-        }),
-        !query.status
+        isSuper || context.permissions.includes('project.read')
+          ? this.prisma.decision.findMany({
+              where: {
+                tenantId: context.tenantId,
+                deletedAt: null,
+                AND: [
+                  {
+                    OR: [
+                      { project: projectScope },
+                      ...(!query.projectId ? [{ projectId: null }] : []),
+                    ],
+                  },
+                ],
+                ...(query.status
+                  ? { status: query.status as Prisma.EnumDecisionStatusFilter }
+                  : {}),
+                ...(query.authorId ? { createdBy: query.authorId } : {}),
+                ...(query.startDate ? { createdAt: { gte: new Date(query.startDate) } } : {}),
+                ...(query.endDate ? { createdAt: { lte: new Date(query.endDate) } } : {}),
+                ...(!isWildcard
+                  ? {
+                      OR: [
+                        { title: { contains: queryText, mode: 'insensitive' } },
+                        { description: { contains: queryText, mode: 'insensitive' } },
+                      ],
+                    }
+                  : {}),
+              },
+              include: { project: { select: { name: true } } },
+              take: fetchLimit,
+              orderBy: { createdAt: 'desc' },
+            })
+          : [],
+        !query.status && (isSuper || context.permissions.includes('meeting.read'))
           ? this.prisma.meetingDecision.findMany({
               where: {
                 tenantId: context.tenantId,
-                ...(hasProjectConstraint
-                  ? {
-                      meeting: {
-                        OR: [{ projectId: { in: allowedProjectIds } }, { projectId: null }],
-                      },
-                    }
-                  : {}),
-                ...(query.projectId ? { meeting: { projectId: query.projectId } } : {}),
+                meeting: meetingScope,
                 ...(!isWildcard
                   ? {
                       OR: [
@@ -634,6 +668,7 @@ export class PostgresSearchProvider implements SearchProvider {
       const meetingActionItems = await this.prisma.meetingActionItem.findMany({
         where: {
           tenantId: context.tenantId,
+          meeting: meetingScope,
           ...(query.status ? { status: query.status as Prisma.EnumActionItemStatusFilter } : {}),
           ...(!isWildcard
             ? {
@@ -678,8 +713,14 @@ export class PostgresSearchProvider implements SearchProvider {
         where: {
           tenantId: context.tenantId,
           actorType: 'INTEGRATION',
-          ...(query.startDate ? { createdAt: { gte: new Date(query.startDate) } } : {}),
-          ...(query.endDate ? { createdAt: { lte: new Date(query.endDate) } } : {}),
+          ...(query.startDate || query.endDate
+            ? {
+                createdAt: {
+                  gte: query.startDate ? new Date(query.startDate) : undefined,
+                  lte: query.endDate ? new Date(query.endDate) : undefined,
+                },
+              }
+            : {}),
           ...(!isWildcard
             ? {
                 OR: [

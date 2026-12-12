@@ -2,6 +2,25 @@
 
 NEXORA is a multi-tenant AI operating system for teams. The NestJS API hosts projects, tasks, collaboration, search, meetings, integrations, RAG, agent runs, approvals and notifications. Separate processes run the Kafka workers and Socket.IO gateway. The [Phase 14 audit](docs/development/phase-14-audit.md) records which paths have been exercised and which remain incomplete.
 
+## Frontend
+
+Use Node.js 22.12 or newer and pnpm 10.34.9. To open the imported Figma UI with its local demo data, run from the repository root.
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm dev:web:demo
+```
+
+Open [http://localhost:5173](http://localhost:5173). Demo mode supports the exported interactions with local data and resets on reload.
+
+For live development, copy `apps/web/.env.example` to `apps/web/.env.local`. Start the API and realtime services and add `http://localhost:5173` to the backend's `CORS_ORIGIN`. Run `pnpm dev:web`. Keep the same hostname across browser, API and realtime origins for local cookie authentication. Production builds take public origins from Vite at build time. [Local development](#local-development)
+
+Run `pnpm --filter @nexora/web exec playwright install chromium` once, then `pnpm test:web`. On Windows with Microsoft Edge installed, you can set `$env:PLAYWRIGHT_CHANNEL = 'msedge'` before running the test command. See the [Phase 22.1 record](docs/development/phase-22.1.md) for visual verification and live integration coverage.
+
+For identity code delivery in live mode, configure a verified backend sender with `IDENTITY_EMAIL_API_KEY` and `IDENTITY_EMAIL_FROM`. The [Phase 23 record](docs/development/phase-23.md) covers onboarding and dashboard integration.
+
+The [Phase 24 record](docs/development/phase-24.md) covers the live project controls, task board, dependency graph and product-plan review.
+
 ## Local development
 
 Use Node 22.9 or newer, pnpm 10.34.9 and Docker Compose. Run the following from the repository root. Copy the environment template on first setup and replace its local JWT value with a generated secret. The Compose stack supplies PostgreSQL 16 with pgvector, Redis and Kafka. For document transfers between processes, configure an existing S3-compatible bucket and credentials. In-memory storage is process-local.
@@ -69,8 +88,18 @@ The API issues session-backed access tokens and an HttpOnly refresh cookie. Tena
 
 The backend exposes tenant, project, personal work and agent read models under `/v1/dashboards`. The dependency-free `@nexora/api-client` package uses generated OpenAPI types. See the [API integration guide](docs/frontend/api-integration-guide.md) for browser sessions, Socket.IO resynchronization, pagination and document uploads. Run `pnpm openapi:generate` to update the contracts and `pnpm openapi:check` after building to verify them.
 
+## Knowledge workspace
+
+The Phase 25 knowledge workspace uses real document uploads, meeting processing, hybrid search and collaboration. Start PostgreSQL, Redis and Kafka, configure a shared private S3-compatible bucket for the API and worker, and allow the web origin in both API and bucket CORS. Start `pnpm dev:api`, `pnpm dev:worker`, `pnpm dev:realtime` and `pnpm dev:web` in separate terminals. The [Phase 25 record](docs/development/phase-25.md) explains local verification and production meeting provider requirements.
+
+## AI Copilot and Agent Command Center
+
+Phase 26 connects the browser to workspace RAG, project intelligence, agent execution and human approval workflows. The [Phase 26 record](docs/development/phase-26.md) covers setup, verification and provider requirements.
+
 ## Backend release rehearsal and demo
 
 Phase 21 provides deterministic fixtures, a 100,000-object benchmark profile, and a local release runner. Start the existing Docker infrastructure and use separate databases with the `nexora_release_` prefix. The [load runbook](tests/load/README.md) describes `pnpm release:verify` and the credential-free demo. The [backend release report](docs/development/backend-release-report.md) records measured results and the readiness decision.
 
 The Phase 21.1 gate requires three consecutive successful eight-client benchmarks. See the [release report](docs/development/backend-release-report.md) for the measured decision.
+
+Workspace administration uses the live API in `pnpm dev:web`. See the [Phase 27 provider setup](docs/development/phase-27-provider-setup.md) for OAuth callbacks, Stripe sandbox, email and local billing simulation.

@@ -15,7 +15,12 @@ import {
   type JobClaim,
 } from '@nexora/database';
 import { PermanentError } from '@nexora/events';
-import { STORAGE_SERVICE_TOKEN, type StorageService } from '@nexora/storage';
+import {
+  buildMeetingRecordingKey,
+  MANAGED_RECORDING_PREFIX,
+  STORAGE_SERVICE_TOKEN,
+  type StorageService,
+} from '@nexora/storage';
 import { AuditService } from '../audit/audit.service';
 
 export const exportCollections = [
@@ -86,7 +91,20 @@ export class GovernanceService {
         case 'comments':
           return db.comment.findMany({ where, orderBy, take });
         case 'meetings':
-          return db.meeting.findMany({ where, orderBy, take, omit: { recordingUrl: true } });
+          return db.meeting.findMany({
+            where,
+            orderBy,
+            take,
+            omit: {
+              recordingUrl: true,
+              recordingUploadId: true,
+              recordingUploadSize: true,
+              recordingUploadMime: true,
+              recordingUploadExpiresAt: true,
+              recordingEventId: true,
+              recordingVerifiedAt: true,
+            },
+          });
         case 'memberships':
           return db.membership.findMany({
             where,
@@ -239,12 +257,47 @@ export class GovernanceService {
       });
     }
     if (!deletion) return this.jobs.complete(job, async () => ({ expired: docs.length }));
-    if (docs.length === 16)
+    const mediaWhere = {
+      tenantId,
+      OR: [
+        { recordingUrl: { startsWith: MANAGED_RECORDING_PREFIX } },
+        { recordingUploadId: { not: null } },
+      ],
+    };
+    const meetings = await this.db.meeting.findMany({
+      where: mediaWhere,
+      select: { id: true, recordingUrl: true, recordingUploadId: true },
+      orderBy: { id: 'asc' },
+      take: 16,
+    });
+    for (const meeting of meetings) {
+      const stored = meeting.recordingUrl?.startsWith(MANAGED_RECORDING_PREFIX)
+        ? meeting.recordingUrl.slice(MANAGED_RECORDING_PREFIX.length)
+        : null;
+      for (const uploadId of new Set([stored, meeting.recordingUploadId])) {
+        if (!uploadId) continue;
+        if (!(await this.jobs.fenced(job, async () => true))) return;
+        await this.storage.deleteObject(buildMeetingRecordingKey(tenantId, meeting.id, uploadId));
+      }
+      await this.jobs.fenced(job, (tx) =>
+        tx.meeting.updateMany({
+          where: { tenantId, id: meeting.id },
+          data: {
+            ...(stored ? { recordingUrl: null, recordingVerifiedAt: null } : {}),
+            recordingUploadId: null,
+            recordingUploadSize: null,
+            recordingUploadMime: null,
+            recordingUploadExpiresAt: null,
+          },
+        }),
+      );
+    }
+    if (docs.length === 16 || meetings.length === 16)
       return this.jobs.complete(job, async (tx) => {
         await this.jobs.enqueue(tx, {
           tenantId,
           kind: 'WORKSPACE_DELETE',
-          key: `batch:${docs[15]?.id ?? ''}`,
+          key: `batch:${docs[15]?.id ?? ''}:${meetings[15]?.id ?? ''}`,
           maxAttempts: 5,
           timeoutMs: 120000,
         });
@@ -258,7 +311,10 @@ export class GovernanceService {
         select: { id: true },
       });
       if (!current) throw new PermanentError('Deletion is no longer authorized');
-      if (await tx.document.count({ where: { tenantId, storageQuotaReleasedAt: null } }))
+      if (
+        (await tx.document.count({ where: { tenantId, storageQuotaReleasedAt: null } })) ||
+        (await tx.meeting.count({ where: mediaWhere }))
+      )
         throw new Error('Workspace object cleanup is incomplete');
       await tx.processedEvent.deleteMany({ where: { tenantId } });
       await tx.deadLetterEvent.deleteMany({ where: { tenantId } });

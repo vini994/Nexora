@@ -86,7 +86,7 @@ export class TasksService {
           tenantId: tenant.tenantId,
           projectId: dto.projectId,
           parentTaskId: dto.parentTaskId ?? null,
-          isMilestone: options?.isMilestone ?? false,
+          isMilestone: options?.isMilestone ?? dto.isMilestone ?? false,
           title: dto.title.trim(),
           description: dto.description ?? null,
           status: dto.status ?? 'BACKLOG',
@@ -293,7 +293,9 @@ export class TasksService {
           ...(dto.priority !== undefined ? { priority: dto.priority } : {}),
           ...(dto.assigneeId !== undefined ? { assigneeId: dto.assigneeId } : {}),
           ...(dto.startDate !== undefined ? { startDate: new Date(dto.startDate) } : {}),
-          ...(dto.dueDate !== undefined ? { dueDate: new Date(dto.dueDate) } : {}),
+          ...(dto.dueDate !== undefined
+            ? { dueDate: dto.dueDate ? new Date(dto.dueDate) : null }
+            : {}),
           ...(dto.estimatedHours !== undefined ? { estimatedHours: dto.estimatedHours } : {}),
           ...(dto.actualHours !== undefined ? { actualHours: dto.actualHours } : {}),
           version: { increment: 1 },

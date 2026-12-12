@@ -13,6 +13,12 @@
     "ActivityController_list": {
       "response": { "$ref": "#/components/schemas/Wire5" },
       "parameters": [
+        {
+          "name": "projectId",
+          "in": "query",
+          "required": false,
+          "schema": { "type": "string", "format": "uuid" }
+        },
         { "name": "entityType", "in": "query", "required": false, "schema": { "type": "string" } },
         {
           "name": "entityId",
@@ -403,14 +409,30 @@
       "parameters": [],
       "public": true
     },
-    "CommentsController_create": {
+    "CommentsController_addReaction": {
       "response": { "$ref": "#/components/schemas/Wire70" },
-      "body": { "$ref": "#/components/schemas/Wire72" },
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+        { "name": "emoji", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "CommentsController_removeReaction": {
+      "response": { "$ref": "#/components/schemas/Wire70" },
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+        { "name": "emoji", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "CommentsController_create": {
+      "response": { "$ref": "#/components/schemas/Wire71" },
+      "body": { "$ref": "#/components/schemas/Wire73" },
       "parameters": [],
       "public": false
     },
     "CommentsController_list": {
-      "response": { "$ref": "#/components/schemas/Wire73" },
+      "response": { "$ref": "#/components/schemas/Wire74" },
       "parameters": [
         {
           "name": "entityType",
@@ -437,22 +459,22 @@
       "public": false
     },
     "CommentsController_update": {
-      "response": { "$ref": "#/components/schemas/Wire76" },
-      "body": { "$ref": "#/components/schemas/Wire78" },
+      "response": { "$ref": "#/components/schemas/Wire78" },
+      "body": { "$ref": "#/components/schemas/Wire80" },
       "parameters": [
         { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "CommentsController_delete": {
-      "response": { "$ref": "#/components/schemas/Wire79" },
+      "response": { "$ref": "#/components/schemas/Wire81" },
       "parameters": [
         { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "DashboardController_tenant": {
-      "response": { "$ref": "#/components/schemas/Wire80" },
+      "response": { "$ref": "#/components/schemas/Wire82" },
       "parameters": [
         {
           "name": "status",
@@ -481,7 +503,7 @@
       "public": false
     },
     "DashboardController_projects": {
-      "response": { "$ref": "#/components/schemas/Wire81" },
+      "response": { "$ref": "#/components/schemas/Wire83" },
       "parameters": [
         {
           "name": "status",
@@ -510,7 +532,7 @@
       "public": false
     },
     "DashboardController_project": {
-      "response": { "$ref": "#/components/schemas/Wire89" },
+      "response": { "$ref": "#/components/schemas/Wire91" },
       "parameters": [
         {
           "name": "projectId",
@@ -524,8 +546,8 @@
     "DashboardController_graph": {
       "response": {
         "anyOf": [
-          { "$ref": "#/components/schemas/Wire100" },
-          { "$ref": "#/components/schemas/Wire101" }
+          { "$ref": "#/components/schemas/Wire102" },
+          { "$ref": "#/components/schemas/Wire103" }
         ]
       },
       "parameters": [
@@ -558,7 +580,7 @@
       "public": false
     },
     "DashboardController_work": {
-      "response": { "$ref": "#/components/schemas/Wire102" },
+      "response": { "$ref": "#/components/schemas/Wire104" },
       "parameters": [
         {
           "name": "status",
@@ -593,7 +615,7 @@
       "public": false
     },
     "DashboardController_tasks": {
-      "response": { "$ref": "#/components/schemas/Wire103" },
+      "response": { "$ref": "#/components/schemas/Wire105" },
       "parameters": [
         {
           "name": "status",
@@ -628,7 +650,7 @@
       "public": false
     },
     "DashboardController_runs": {
-      "response": { "$ref": "#/components/schemas/Wire105" },
+      "response": { "$ref": "#/components/schemas/Wire107" },
       "parameters": [
         {
           "name": "status",
@@ -672,7 +694,7 @@
       "public": false
     },
     "DashboardController_approvals": {
-      "response": { "$ref": "#/components/schemas/Wire108" },
+      "response": { "$ref": "#/components/schemas/Wire110" },
       "parameters": [
         {
           "name": "projectId",
@@ -698,25 +720,25 @@
       "public": false
     },
     "DashboardController_usage": {
-      "response": { "$ref": "#/components/schemas/Wire110" },
+      "response": { "$ref": "#/components/schemas/Wire112" },
       "parameters": [],
       "public": false
     },
     "DocumentsController_createUploadUrl": {
-      "response": { "$ref": "#/components/schemas/Wire112" },
-      "body": { "$ref": "#/components/schemas/Wire114" },
+      "response": { "$ref": "#/components/schemas/Wire114" },
+      "body": { "$ref": "#/components/schemas/Wire116" },
       "parameters": [],
       "public": false
     },
     "DocumentsController_confirmUpload": {
-      "response": { "$ref": "#/components/schemas/Wire115" },
+      "response": { "$ref": "#/components/schemas/Wire117" },
       "parameters": [
         { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "DocumentsController_list": {
-      "response": { "$ref": "#/components/schemas/Wire116" },
+      "response": { "$ref": "#/components/schemas/Wire118" },
       "parameters": [
         {
           "name": "projectId",
@@ -751,46 +773,46 @@
       "public": false
     },
     "DocumentsController_getById": {
-      "response": { "$ref": "#/components/schemas/Wire117" },
-      "parameters": [
-        { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
-      ],
-      "public": false
-    },
-    "DocumentsController_getDownloadUrl": {
-      "response": { "$ref": "#/components/schemas/Wire118" },
-      "parameters": [
-        { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
-      ],
-      "public": false
-    },
-    "DocumentsController_delete": {
       "response": { "$ref": "#/components/schemas/Wire119" },
       "parameters": [
         { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
+    "DocumentsController_getDownloadUrl": {
+      "response": { "$ref": "#/components/schemas/Wire120" },
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
+    "DocumentsController_delete": {
+      "response": { "$ref": "#/components/schemas/Wire121" },
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "public": false
+    },
     "DocumentsController_getChunks": {
-      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire120" } },
+      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire122" } },
       "parameters": [
         { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "GovernanceController_retention": {
-      "response": { "$ref": "#/components/schemas/Wire121" },
+      "response": { "$ref": "#/components/schemas/Wire123" },
       "parameters": [],
       "public": false
     },
     "GovernanceController_update": {
-      "response": { "$ref": "#/components/schemas/Wire122" },
-      "body": { "$ref": "#/components/schemas/Wire123" },
+      "response": { "$ref": "#/components/schemas/Wire124" },
+      "body": { "$ref": "#/components/schemas/Wire125" },
       "parameters": [],
       "public": false
     },
     "GovernanceController_export": {
-      "response": { "$ref": "#/components/schemas/Wire124" },
+      "response": { "$ref": "#/components/schemas/Wire126" },
       "parameters": [
         {
           "name": "collection",
@@ -811,18 +833,18 @@
       "public": false
     },
     "GovernanceController_deleteWorkspace": {
-      "response": { "$ref": "#/components/schemas/Wire132" },
-      "body": { "$ref": "#/components/schemas/Wire133" },
+      "response": { "$ref": "#/components/schemas/Wire134" },
+      "body": { "$ref": "#/components/schemas/Wire135" },
       "parameters": [],
       "public": false
     },
     "IntegrationsController_list": {
-      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire134" } },
+      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire136" } },
       "parameters": [],
       "public": false
     },
     "IntegrationsController_getById": {
-      "response": { "$ref": "#/components/schemas/Wire134" },
+      "response": { "$ref": "#/components/schemas/Wire136" },
       "parameters": [
         {
           "name": "id",
@@ -834,7 +856,7 @@
       "public": false
     },
     "IntegrationsController_authorize": {
-      "response": { "$ref": "#/components/schemas/Wire135" },
+      "response": { "$ref": "#/components/schemas/Wire137" },
       "parameters": [
         {
           "name": "provider",
@@ -847,8 +869,8 @@
       "public": false
     },
     "IntegrationsController_callback": {
-      "response": { "$ref": "#/components/schemas/Wire134" },
-      "body": { "$ref": "#/components/schemas/Wire136" },
+      "response": { "$ref": "#/components/schemas/Wire136" },
+      "body": { "$ref": "#/components/schemas/Wire138" },
       "parameters": [
         {
           "name": "provider",
@@ -860,8 +882,8 @@
       "public": false
     },
     "IntegrationsController_sync": {
-      "response": { "$ref": "#/components/schemas/Wire137" },
-      "body": { "$ref": "#/components/schemas/Wire138" },
+      "response": { "$ref": "#/components/schemas/Wire139" },
+      "body": { "$ref": "#/components/schemas/Wire140" },
       "parameters": [
         {
           "name": "id",
@@ -873,7 +895,7 @@
       "public": false
     },
     "IntegrationsController_rotateEncryption": {
-      "response": { "$ref": "#/components/schemas/Wire139" },
+      "response": { "$ref": "#/components/schemas/Wire141" },
       "parameters": [
         {
           "name": "id",
@@ -885,7 +907,7 @@
       "public": false
     },
     "IntegrationsController_disconnect": {
-      "response": { "$ref": "#/components/schemas/Wire140" },
+      "response": { "$ref": "#/components/schemas/Wire142" },
       "parameters": [
         {
           "name": "id",
@@ -897,7 +919,7 @@
       "public": false
     },
     "IntegrationsController_receiveWebhook": {
-      "response": { "$ref": "#/components/schemas/Wire141" },
+      "response": { "$ref": "#/components/schemas/Wire143" },
       "body": {},
       "parameters": [
         {
@@ -910,7 +932,7 @@
       "public": true
     },
     "JobsController_list": {
-      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire142" } },
+      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire144" } },
       "parameters": [
         { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
         { "name": "offset", "in": "query", "required": false, "schema": { "type": "integer" } }
@@ -918,7 +940,7 @@
       "public": false
     },
     "JobsController_get": {
-      "response": { "$ref": "#/components/schemas/Wire142" },
+      "response": { "$ref": "#/components/schemas/Wire144" },
       "parameters": [
         {
           "name": "id",
@@ -930,7 +952,7 @@
       "public": false
     },
     "JobsController_retry": {
-      "response": { "$ref": "#/components/schemas/Wire142" },
+      "response": { "$ref": "#/components/schemas/Wire144" },
       "parameters": [
         {
           "name": "id",
@@ -942,7 +964,7 @@
       "public": false
     },
     "JobsController_cancel": {
-      "response": { "$ref": "#/components/schemas/Wire142" },
+      "response": { "$ref": "#/components/schemas/Wire144" },
       "parameters": [
         {
           "name": "id",
@@ -954,13 +976,13 @@
       "public": false
     },
     "MeetingsController_create": {
-      "response": { "$ref": "#/components/schemas/Wire143" },
-      "body": { "$ref": "#/components/schemas/Wire149" },
+      "response": { "$ref": "#/components/schemas/Wire145" },
+      "body": { "$ref": "#/components/schemas/Wire151" },
       "parameters": [],
       "public": false
     },
     "MeetingsController_list": {
-      "response": { "$ref": "#/components/schemas/Wire150" },
+      "response": { "$ref": "#/components/schemas/Wire152" },
       "parameters": [
         {
           "name": "projectId",
@@ -1004,7 +1026,7 @@
       "public": false
     },
     "MeetingsController_findById": {
-      "response": { "$ref": "#/components/schemas/Wire143" },
+      "response": { "$ref": "#/components/schemas/Wire145" },
       "parameters": [
         {
           "name": "id",
@@ -1016,32 +1038,7 @@
       "public": false
     },
     "MeetingsController_update": {
-      "response": { "$ref": "#/components/schemas/Wire143" },
-      "body": { "$ref": "#/components/schemas/Wire151" },
-      "parameters": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "schema": { "type": "string", "format": "uuid" }
-        }
-      ],
-      "public": false
-    },
-    "MeetingsController_delete": {
-      "response": { "$ref": "#/components/schemas/Wire152" },
-      "parameters": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "schema": { "type": "string", "format": "uuid" }
-        }
-      ],
-      "public": false
-    },
-    "MeetingsController_attachRecording": {
-      "response": { "$ref": "#/components/schemas/Wire143" },
+      "response": { "$ref": "#/components/schemas/Wire145" },
       "body": { "$ref": "#/components/schemas/Wire153" },
       "parameters": [
         {
@@ -1053,9 +1050,72 @@
       ],
       "public": false
     },
-    "MeetingsController_convertActionItemToTask": {
+    "MeetingsController_delete": {
       "response": { "$ref": "#/components/schemas/Wire154" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "MeetingsController_attachRecording": {
+      "response": { "$ref": "#/components/schemas/Wire145" },
       "body": { "$ref": "#/components/schemas/Wire155" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "MeetingsController_reserveRecording": {
+      "response": { "$ref": "#/components/schemas/Wire156" },
+      "body": { "$ref": "#/components/schemas/Wire158" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "MeetingsController_confirmRecording": {
+      "response": { "$ref": "#/components/schemas/Wire145" },
+      "body": { "$ref": "#/components/schemas/Wire159" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "MeetingsController_getPlaybackUrl": {
+      "response": { "$ref": "#/components/schemas/Wire160" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
+    "MeetingsController_convertActionItemToTask": {
+      "response": { "$ref": "#/components/schemas/Wire161" },
+      "body": { "$ref": "#/components/schemas/Wire162" },
       "parameters": [
         {
           "name": "id",
@@ -1073,33 +1133,33 @@
       "public": false
     },
     "MembershipsController_list": {
-      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire156" } },
+      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire163" } },
       "parameters": [],
       "public": false
     },
     "MembershipsController_addMember": {
-      "response": { "$ref": "#/components/schemas/Wire158" },
-      "body": { "$ref": "#/components/schemas/Wire159" },
+      "response": { "$ref": "#/components/schemas/Wire165" },
+      "body": { "$ref": "#/components/schemas/Wire166" },
       "parameters": [],
       "public": false
     },
     "MembershipsController_updateRole": {
-      "response": { "$ref": "#/components/schemas/Wire158" },
-      "body": { "$ref": "#/components/schemas/Wire160" },
+      "response": { "$ref": "#/components/schemas/Wire165" },
+      "body": { "$ref": "#/components/schemas/Wire167" },
       "parameters": [
         { "name": "membershipId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "MembershipsController_removeMember": {
-      "response": { "$ref": "#/components/schemas/Wire161" },
+      "response": { "$ref": "#/components/schemas/Wire168" },
       "parameters": [
         { "name": "membershipId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "NotificationsController_listNotifications": {
-      "response": { "$ref": "#/components/schemas/Wire162" },
+      "response": { "$ref": "#/components/schemas/Wire169" },
       "parameters": [
         { "name": "unreadOnly", "in": "query", "required": false, "schema": { "type": "boolean" } },
         { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
@@ -1121,12 +1181,12 @@
       "public": false
     },
     "NotificationsController_getUnreadCount": {
-      "response": { "$ref": "#/components/schemas/Wire164" },
+      "response": { "$ref": "#/components/schemas/Wire171" },
       "parameters": [],
       "public": false
     },
     "NotificationsController_markAsRead": {
-      "response": { "$ref": "#/components/schemas/Wire163" },
+      "response": { "$ref": "#/components/schemas/Wire170" },
       "parameters": [
         {
           "name": "id",
@@ -1138,34 +1198,47 @@
       "public": false
     },
     "NotificationsController_markAllAsRead": {
-      "response": { "$ref": "#/components/schemas/Wire165" },
+      "response": { "$ref": "#/components/schemas/Wire172" },
       "parameters": [],
       "public": false
     },
     "NotificationsController_getPreferences": {
-      "response": { "$ref": "#/components/schemas/Wire166" },
+      "response": { "$ref": "#/components/schemas/Wire173" },
       "parameters": [],
       "public": false
     },
     "NotificationsController_updatePreferences": {
-      "response": { "$ref": "#/components/schemas/Wire166" },
-      "body": { "$ref": "#/components/schemas/Wire167" },
+      "response": { "$ref": "#/components/schemas/Wire173" },
+      "body": { "$ref": "#/components/schemas/Wire174" },
       "parameters": [],
       "public": false
     },
     "NotificationsController_listAutomationRules": {
-      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire168" } },
+      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire175" } },
       "parameters": [],
       "public": false
     },
     "NotificationsController_createAutomationRule": {
-      "response": { "$ref": "#/components/schemas/Wire168" },
-      "body": { "$ref": "#/components/schemas/Wire169" },
+      "response": { "$ref": "#/components/schemas/Wire175" },
+      "body": { "$ref": "#/components/schemas/Wire176" },
       "parameters": [],
       "public": false
     },
+    "NotificationsController_setAutomationEnabled": {
+      "response": { "$ref": "#/components/schemas/Wire175" },
+      "body": { "$ref": "#/components/schemas/Wire177" },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "public": false
+    },
     "NotificationsController_deleteAutomationRule": {
-      "response": { "$ref": "#/components/schemas/Wire168" },
+      "response": { "$ref": "#/components/schemas/Wire175" },
       "parameters": [
         {
           "name": "id",
@@ -1177,12 +1250,12 @@
       "public": false
     },
     "NotificationsController_getDailyDigest": {
-      "response": { "$ref": "#/components/schemas/Wire170" },
+      "response": { "$ref": "#/components/schemas/Wire178" },
       "parameters": [],
       "public": false
     },
     "NotificationsController_getWeeklyProjectHealth": {
-      "response": { "$ref": "#/components/schemas/Wire171" },
+      "response": { "$ref": "#/components/schemas/Wire179" },
       "parameters": [
         {
           "name": "projectId",
@@ -1194,7 +1267,7 @@
       "public": false
     },
     "PlanningController_submit": {
-      "response": { "$ref": "#/components/schemas/Wire172" },
+      "response": { "$ref": "#/components/schemas/Wire180" },
       "body": {},
       "parameters": [],
       "public": false
@@ -1202,8 +1275,8 @@
     "PlanningController_get": {
       "response": {
         "anyOf": [
-          { "$ref": "#/components/schemas/Wire173" },
-          { "$ref": "#/components/schemas/Wire188" }
+          { "$ref": "#/components/schemas/Wire181" },
+          { "$ref": "#/components/schemas/Wire196" }
         ]
       },
       "parameters": [
@@ -1219,8 +1292,8 @@
     "PlanningController_getVersion": {
       "response": {
         "anyOf": [
-          { "$ref": "#/components/schemas/Wire173" },
-          { "$ref": "#/components/schemas/Wire188" }
+          { "$ref": "#/components/schemas/Wire181" },
+          { "$ref": "#/components/schemas/Wire196" }
         ]
       },
       "parameters": [
@@ -1235,7 +1308,7 @@
       "public": false
     },
     "PlanningController_compare": {
-      "response": { "$ref": "#/components/schemas/Wire192" },
+      "response": { "$ref": "#/components/schemas/Wire200" },
       "parameters": [
         {
           "name": "id",
@@ -1249,7 +1322,7 @@
       "public": false
     },
     "PlanningController_edit": {
-      "response": { "$ref": "#/components/schemas/Wire194" },
+      "response": { "$ref": "#/components/schemas/Wire202" },
       "body": {},
       "parameters": [
         {
@@ -1262,7 +1335,7 @@
       "public": false
     },
     "PlanningController_regenerate": {
-      "response": { "$ref": "#/components/schemas/Wire194" },
+      "response": { "$ref": "#/components/schemas/Wire202" },
       "body": {},
       "parameters": [
         {
@@ -1275,7 +1348,7 @@
       "public": false
     },
     "PlanningController_approve": {
-      "response": { "$ref": "#/components/schemas/Wire195" },
+      "response": { "$ref": "#/components/schemas/Wire203" },
       "body": {},
       "parameters": [
         {
@@ -1298,7 +1371,7 @@
               { "type": "boolean", "enum": [true] },
               { "$ref": "#/components/schemas/Wire7" },
               { "$ref": "#/components/schemas/Wire8" },
-              { "$ref": "#/components/schemas/Wire196" }
+              { "$ref": "#/components/schemas/Wire204" }
             ]
           },
           { "type": "object", "enum": [null], "nullable": true }
@@ -1316,13 +1389,13 @@
       "public": false
     },
     "ProjectsController_create": {
-      "response": { "$ref": "#/components/schemas/Wire125" },
-      "body": { "$ref": "#/components/schemas/Wire198" },
+      "response": { "$ref": "#/components/schemas/Wire127" },
+      "body": { "$ref": "#/components/schemas/Wire206" },
       "parameters": [],
       "public": false
     },
     "ProjectsController_list": {
-      "response": { "$ref": "#/components/schemas/Wire199" },
+      "response": { "$ref": "#/components/schemas/Wire207" },
       "parameters": [
         { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
         {
@@ -1357,53 +1430,53 @@
       "public": false
     },
     "ProjectsController_getById": {
-      "response": { "$ref": "#/components/schemas/Wire125" },
+      "response": { "$ref": "#/components/schemas/Wire127" },
       "parameters": [
         { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "ProjectsController_update": {
-      "response": { "$ref": "#/components/schemas/Wire125" },
-      "body": { "$ref": "#/components/schemas/Wire200" },
+      "response": { "$ref": "#/components/schemas/Wire127" },
+      "body": { "$ref": "#/components/schemas/Wire208" },
       "parameters": [
         { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "ProjectsController_archive": {
-      "response": { "$ref": "#/components/schemas/Wire125" },
-      "body": { "$ref": "#/components/schemas/Wire201" },
+      "response": { "$ref": "#/components/schemas/Wire127" },
+      "body": { "$ref": "#/components/schemas/Wire209" },
       "parameters": [
         { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "ProjectsController_restore": {
-      "response": { "$ref": "#/components/schemas/Wire125" },
-      "body": { "$ref": "#/components/schemas/Wire201" },
+      "response": { "$ref": "#/components/schemas/Wire127" },
+      "body": { "$ref": "#/components/schemas/Wire209" },
       "parameters": [
         { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "ProjectsController_listMembers": {
-      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire202" } },
+      "response": { "type": "array", "items": { "$ref": "#/components/schemas/Wire210" } },
       "parameters": [
         { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "ProjectsController_upsertMember": {
-      "response": { "$ref": "#/components/schemas/Wire204" },
-      "body": { "$ref": "#/components/schemas/Wire205" },
+      "response": { "$ref": "#/components/schemas/Wire212" },
+      "body": { "$ref": "#/components/schemas/Wire213" },
       "parameters": [
         { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "ProjectsController_removeMember": {
-      "response": { "$ref": "#/components/schemas/Wire206" },
+      "response": { "$ref": "#/components/schemas/Wire214" },
       "parameters": [
         { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string" } },
         { "name": "userId", "in": "path", "required": true, "schema": { "type": "string" } }
@@ -1411,7 +1484,7 @@
       "public": false
     },
     "SearchController_search": {
-      "response": { "$ref": "#/components/schemas/Wire207" },
+      "response": { "$ref": "#/components/schemas/Wire215" },
       "parameters": [
         { "name": "query", "in": "query", "required": false, "schema": { "type": "string" } },
         {
@@ -1460,13 +1533,13 @@
       "public": false
     },
     "TasksController_create": {
-      "response": { "$ref": "#/components/schemas/Wire126" },
-      "body": { "$ref": "#/components/schemas/Wire209" },
+      "response": { "$ref": "#/components/schemas/Wire128" },
+      "body": { "$ref": "#/components/schemas/Wire217" },
       "parameters": [],
       "public": false
     },
     "TasksController_list": {
-      "response": { "$ref": "#/components/schemas/Wire210" },
+      "response": { "$ref": "#/components/schemas/Wire218" },
       "parameters": [
         { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer" } },
         {
@@ -1519,61 +1592,61 @@
       "public": false
     },
     "TasksController_getProjectOrder": {
-      "response": { "$ref": "#/components/schemas/Wire211" },
+      "response": { "$ref": "#/components/schemas/Wire219" },
       "parameters": [
         { "name": "projectId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "TasksController_getById": {
-      "response": { "$ref": "#/components/schemas/Wire212" },
+      "response": { "$ref": "#/components/schemas/Wire220" },
       "parameters": [
         { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "TasksController_update": {
-      "response": { "$ref": "#/components/schemas/Wire126" },
-      "body": { "$ref": "#/components/schemas/Wire213" },
+      "response": { "$ref": "#/components/schemas/Wire128" },
+      "body": { "$ref": "#/components/schemas/Wire221" },
       "parameters": [
         { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "TasksController_assign": {
-      "response": { "$ref": "#/components/schemas/Wire126" },
-      "body": { "$ref": "#/components/schemas/Wire214" },
+      "response": { "$ref": "#/components/schemas/Wire128" },
+      "body": { "$ref": "#/components/schemas/Wire222" },
       "parameters": [
         { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "TasksController_changeStatus": {
-      "response": { "$ref": "#/components/schemas/Wire126" },
-      "body": { "$ref": "#/components/schemas/Wire215" },
+      "response": { "$ref": "#/components/schemas/Wire128" },
+      "body": { "$ref": "#/components/schemas/Wire223" },
       "parameters": [
         { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "TasksController_archive": {
-      "response": { "$ref": "#/components/schemas/Wire216" },
-      "body": { "$ref": "#/components/schemas/Wire217" },
+      "response": { "$ref": "#/components/schemas/Wire224" },
+      "body": { "$ref": "#/components/schemas/Wire225" },
       "parameters": [
         { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "TasksController_createDependency": {
-      "response": { "$ref": "#/components/schemas/Wire218" },
-      "body": { "$ref": "#/components/schemas/Wire219" },
+      "response": { "$ref": "#/components/schemas/Wire226" },
+      "body": { "$ref": "#/components/schemas/Wire227" },
       "parameters": [
         { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "TasksController_removeDependency": {
-      "response": { "$ref": "#/components/schemas/Wire220" },
+      "response": { "$ref": "#/components/schemas/Wire228" },
       "parameters": [
         { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } },
         { "name": "dependencyId", "in": "path", "required": true, "schema": { "type": "string" } }
@@ -1581,60 +1654,66 @@
       "public": false
     },
     "TasksController_listDependencies": {
-      "response": { "$ref": "#/components/schemas/Wire221" },
+      "response": { "$ref": "#/components/schemas/Wire229" },
       "parameters": [
         { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "TasksController_listDependents": {
-      "response": { "$ref": "#/components/schemas/Wire224" },
+      "response": { "$ref": "#/components/schemas/Wire232" },
       "parameters": [
         { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "TasksController_getImpact": {
-      "response": { "$ref": "#/components/schemas/Wire226" },
+      "response": { "$ref": "#/components/schemas/Wire234" },
       "parameters": [
         { "name": "taskId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "TenantsController_create": {
-      "response": { "$ref": "#/components/schemas/Wire227" },
-      "body": { "$ref": "#/components/schemas/Wire229" },
+      "response": { "$ref": "#/components/schemas/Wire235" },
+      "body": { "$ref": "#/components/schemas/Wire237" },
       "parameters": [],
       "public": false
     },
     "TenantsController_getCurrent": {
-      "response": { "$ref": "#/components/schemas/Wire230" },
+      "response": { "$ref": "#/components/schemas/Wire238" },
+      "parameters": [],
+      "public": false
+    },
+    "TenantsController_updateCurrent": {
+      "response": { "$ref": "#/components/schemas/Wire239" },
+      "body": { "$ref": "#/components/schemas/Wire240" },
       "parameters": [],
       "public": false
     },
     "TenantsController_getById": {
-      "response": { "$ref": "#/components/schemas/Wire230" },
+      "response": { "$ref": "#/components/schemas/Wire238" },
       "parameters": [
         { "name": "tenantId", "in": "path", "required": true, "schema": { "type": "string" } }
       ],
       "public": false
     },
     "UsersController_getMe": {
-      "response": { "$ref": "#/components/schemas/Wire231" },
+      "response": { "$ref": "#/components/schemas/Wire241" },
       "parameters": [],
       "public": false
     },
     "UsersController_updateProfile": {
-      "response": { "$ref": "#/components/schemas/Wire234" },
-      "body": { "$ref": "#/components/schemas/Wire235" },
+      "response": { "$ref": "#/components/schemas/Wire244" },
+      "body": { "$ref": "#/components/schemas/Wire245" },
       "parameters": [],
       "public": false
     },
     "WorkspaceIntelligenceController_get": {
       "response": {
         "anyOf": [
-          { "$ref": "#/components/schemas/Wire236" },
-          { "$ref": "#/components/schemas/Wire237" }
+          { "$ref": "#/components/schemas/Wire246" },
+          { "$ref": "#/components/schemas/Wire247" }
         ]
       },
       "parameters": [
@@ -1648,7 +1727,7 @@
       "public": false
     },
     "WorkspaceIntelligenceController_impact": {
-      "response": { "$ref": "#/components/schemas/Wire242" },
+      "response": { "$ref": "#/components/schemas/Wire252" },
       "parameters": [
         {
           "name": "projectId",
@@ -1666,7 +1745,7 @@
       "public": false
     },
     "WorkspaceIntelligenceController_duplicates": {
-      "response": { "$ref": "#/components/schemas/Wire244" },
+      "response": { "$ref": "#/components/schemas/Wire254" },
       "parameters": [
         {
           "name": "projectId",
@@ -1678,8 +1757,8 @@
       "public": false
     },
     "WorkspaceIntelligenceController_review": {
-      "response": { "$ref": "#/components/schemas/Wire245" },
-      "body": { "$ref": "#/components/schemas/Wire246" },
+      "response": { "$ref": "#/components/schemas/Wire255" },
+      "body": { "$ref": "#/components/schemas/Wire256" },
       "parameters": [
         {
           "name": "projectId",
@@ -1697,8 +1776,8 @@
       "public": false
     },
     "WorkspaceIntelligenceController_propose": {
-      "response": { "$ref": "#/components/schemas/Wire247" },
-      "body": { "$ref": "#/components/schemas/Wire248" },
+      "response": { "$ref": "#/components/schemas/Wire257" },
+      "body": { "$ref": "#/components/schemas/Wire258" },
       "parameters": [
         {
           "name": "projectId",
@@ -1716,7 +1795,7 @@
       "public": false
     },
     "WorkspaceIntelligenceController_bind": {
-      "response": { "$ref": "#/components/schemas/Wire249" },
+      "response": { "$ref": "#/components/schemas/Wire259" },
       "parameters": [
         {
           "name": "projectId",
@@ -2053,6 +2132,8 @@
         "createdAt": { "type": "string" },
         "updatedAt": { "type": "string" },
         "actionId": { "type": "string", "nullable": true },
+        "executionMode": { "type": "string", "enum": ["DEFERRED", "MANUAL"] },
+        "projectId": { "type": "string", "nullable": true },
         "approvedBy": { "type": "string", "nullable": true },
         "approvedAt": { "type": "string", "nullable": true },
         "rejectionReason": { "type": "string", "nullable": true }
@@ -2131,6 +2212,7 @@
         "entityId": { "type": "string" },
         "title": { "type": "string" },
         "snippet": { "type": "string" },
+        "projectId": { "type": "string" },
         "url": { "type": "string" }
       },
       "required": ["entityType", "entityId", "title", "snippet"],
@@ -2174,6 +2256,7 @@
       "type": "object",
       "properties": {
         "query": { "type": "string" },
+        "previousQuestions": { "type": "array", "items": { "type": "string" } },
         "projectId": { "type": "string" },
         "maxTokens": { "type": "number" },
         "temperature": { "type": "number" }
@@ -2754,60 +2837,15 @@
       "required": ["received"],
       "additionalProperties": false
     },
-    "Wire71": {
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "avatarUrl": { "type": "string", "nullable": true }
-      },
-      "required": ["id", "name", "avatarUrl"],
-      "additionalProperties": false
-    },
     "Wire70": {
       "type": "object",
-      "properties": {
-        "author": { "$ref": "#/components/schemas/Wire71" },
-        "id": { "type": "string" },
-        "tenantId": { "type": "string" },
-        "entityType": { "type": "string", "enum": ["TASK", "PROJECT", "MEETING", "DOCUMENT"] },
-        "entityId": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "version": { "type": "number" },
-        "updatedAt": { "type": "string", "format": "date-time" },
-        "content": { "type": "string" },
-        "deletedAt": { "type": "string", "format": "date-time", "nullable": true },
-        "authorId": { "type": "string" }
-      },
-      "required": [
-        "author",
-        "id",
-        "tenantId",
-        "entityType",
-        "entityId",
-        "createdAt",
-        "version",
-        "updatedAt",
-        "content",
-        "deletedAt",
-        "authorId"
-      ],
+      "properties": { "selected": { "type": "boolean" } },
+      "required": ["selected"],
       "additionalProperties": false
     },
     "Wire72": {
       "type": "object",
       "properties": {
-        "entityType": { "type": "string", "enum": ["TASK", "PROJECT", "MEETING", "DOCUMENT"] },
-        "entityId": { "type": "string" },
-        "content": { "type": "string" },
-        "mentionedUserIds": { "type": "array", "items": { "type": "string" } }
-      },
-      "required": ["entityType", "entityId", "content"],
-      "additionalProperties": false
-    },
-    "Wire75": {
-      "type": "object",
-      "properties": {
         "id": { "type": "string" },
         "name": { "type": "string" },
         "avatarUrl": { "type": "string", "nullable": true }
@@ -2815,11 +2853,10 @@
       "required": ["id", "name", "avatarUrl"],
       "additionalProperties": false
     },
-    "Wire74": {
+    "Wire71": {
       "type": "object",
       "properties": {
-        "content": { "type": "string" },
-        "author": { "$ref": "#/components/schemas/Wire75" },
+        "author": { "$ref": "#/components/schemas/Wire72" },
         "id": { "type": "string" },
         "tenantId": { "type": "string" },
         "entityType": { "type": "string", "enum": ["TASK", "PROJECT", "MEETING", "DOCUMENT"] },
@@ -2827,11 +2864,12 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "version": { "type": "number" },
         "updatedAt": { "type": "string", "format": "date-time" },
+        "content": { "type": "string" },
         "deletedAt": { "type": "string", "format": "date-time", "nullable": true },
-        "authorId": { "type": "string" }
+        "authorId": { "type": "string" },
+        "parentId": { "type": "string", "nullable": true }
       },
       "required": [
-        "content",
         "author",
         "id",
         "tenantId",
@@ -2840,18 +2878,33 @@
         "createdAt",
         "version",
         "updatedAt",
+        "content",
         "deletedAt",
-        "authorId"
+        "authorId",
+        "parentId"
       ],
       "additionalProperties": false
     },
     "Wire73": {
       "type": "object",
       "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire74" } },
-        "nextCursor": { "type": "string", "nullable": true }
+        "entityType": { "type": "string", "enum": ["TASK", "PROJECT", "MEETING", "DOCUMENT"] },
+        "entityId": { "type": "string" },
+        "content": { "type": "string" },
+        "parentId": { "type": "string" },
+        "mentionedUserIds": { "type": "array", "items": { "type": "string" } }
       },
-      "required": ["items", "nextCursor"],
+      "required": ["entityType", "entityId", "content"],
+      "additionalProperties": false
+    },
+    "Wire76": {
+      "type": "object",
+      "properties": {
+        "emoji": { "type": "string" },
+        "count": { "type": "number" },
+        "selected": { "type": "boolean" }
+      },
+      "required": ["emoji", "count", "selected"],
       "additionalProperties": false
     },
     "Wire77": {
@@ -2864,10 +2917,63 @@
       "required": ["id", "name", "avatarUrl"],
       "additionalProperties": false
     },
-    "Wire76": {
+    "Wire75": {
       "type": "object",
       "properties": {
+        "content": { "type": "string" },
+        "reactions": { "type": "array", "items": { "$ref": "#/components/schemas/Wire76" } },
         "author": { "$ref": "#/components/schemas/Wire77" },
+        "id": { "type": "string" },
+        "tenantId": { "type": "string" },
+        "entityType": { "type": "string", "enum": ["TASK", "PROJECT", "MEETING", "DOCUMENT"] },
+        "entityId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "version": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "deletedAt": { "type": "string", "format": "date-time", "nullable": true },
+        "authorId": { "type": "string" },
+        "parentId": { "type": "string", "nullable": true }
+      },
+      "required": [
+        "content",
+        "reactions",
+        "author",
+        "id",
+        "tenantId",
+        "entityType",
+        "entityId",
+        "createdAt",
+        "version",
+        "updatedAt",
+        "deletedAt",
+        "authorId",
+        "parentId"
+      ],
+      "additionalProperties": false
+    },
+    "Wire74": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire75" } },
+        "nextCursor": { "type": "string", "nullable": true }
+      },
+      "required": ["items", "nextCursor"],
+      "additionalProperties": false
+    },
+    "Wire79": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "avatarUrl": { "type": "string", "nullable": true }
+      },
+      "required": ["id", "name", "avatarUrl"],
+      "additionalProperties": false
+    },
+    "Wire78": {
+      "type": "object",
+      "properties": {
+        "author": { "$ref": "#/components/schemas/Wire79" },
         "id": { "type": "string" },
         "tenantId": { "type": "string" },
         "entityType": { "type": "string", "enum": ["TASK", "PROJECT", "MEETING", "DOCUMENT"] },
@@ -2877,7 +2983,8 @@
         "updatedAt": { "type": "string", "format": "date-time" },
         "content": { "type": "string" },
         "deletedAt": { "type": "string", "format": "date-time", "nullable": true },
-        "authorId": { "type": "string" }
+        "authorId": { "type": "string" },
+        "parentId": { "type": "string", "nullable": true }
       },
       "required": [
         "author",
@@ -2890,23 +2997,24 @@
         "updatedAt",
         "content",
         "deletedAt",
-        "authorId"
+        "authorId",
+        "parentId"
       ],
       "additionalProperties": false
     },
-    "Wire78": {
+    "Wire80": {
       "type": "object",
       "properties": { "content": { "type": "string" }, "version": { "type": "number" } },
       "required": ["content", "version"],
       "additionalProperties": false
     },
-    "Wire79": {
+    "Wire81": {
       "type": "object",
       "properties": { "success": { "type": "boolean" } },
       "required": ["success"],
       "additionalProperties": false
     },
-    "Wire83": {
+    "Wire85": {
       "type": "object",
       "properties": {
         "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
@@ -2916,7 +3024,7 @@
       "required": ["severity", "score", "analyzedAt"],
       "additionalProperties": false
     },
-    "Wire84": {
+    "Wire86": {
       "type": "object",
       "properties": {
         "total": { "type": "number" },
@@ -2928,17 +3036,17 @@
       "required": ["total", "done", "cancelled", "blocked", "overdue"],
       "additionalProperties": false
     },
-    "Wire82": {
+    "Wire84": {
       "type": "object",
       "properties": {
         "updatedAt": { "type": "string" },
         "health": {
           "anyOf": [
-            { "$ref": "#/components/schemas/Wire83" },
+            { "$ref": "#/components/schemas/Wire85" },
             { "type": "object", "enum": [null], "nullable": true }
           ]
         },
-        "tasks": { "$ref": "#/components/schemas/Wire84" },
+        "tasks": { "$ref": "#/components/schemas/Wire86" },
         "status": {
           "type": "string",
           "enum": ["PLANNING", "COMPLETED", "ACTIVE", "ARCHIVED", "ON_HOLD"]
@@ -2951,16 +3059,16 @@
       "required": ["updatedAt", "health", "tasks", "status", "id", "name", "version", "slug"],
       "additionalProperties": false
     },
-    "Wire81": {
+    "Wire83": {
       "type": "object",
       "properties": {
         "nextCursor": { "type": "string", "nullable": true },
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire82" } }
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire84" } }
       },
       "required": ["nextCursor", "items"],
       "additionalProperties": false
     },
-    "Wire85": {
+    "Wire87": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -2991,14 +3099,14 @@
       ],
       "additionalProperties": false
     },
-    "Wire86": {
+    "Wire88": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "name": { "type": "string" },
         "health": {
           "anyOf": [
-            { "$ref": "#/components/schemas/Wire83" },
+            { "$ref": "#/components/schemas/Wire85" },
             { "type": "object", "enum": [null], "nullable": true }
           ]
         }
@@ -3006,7 +3114,7 @@
       "required": ["id", "name", "health"],
       "additionalProperties": false
     },
-    "Wire87": {
+    "Wire89": {
       "type": "object",
       "properties": {
         "scheduledAt": { "type": "string", "nullable": true },
@@ -3030,7 +3138,7 @@
       "required": ["scheduledAt", "status", "id", "projectId", "title", "durationSeconds"],
       "additionalProperties": false
     },
-    "Wire88": {
+    "Wire90": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -3044,20 +3152,20 @@
       "required": ["id", "actorType", "actorId", "action", "entityType", "entityId", "createdAt"],
       "additionalProperties": false
     },
-    "Wire80": {
+    "Wire82": {
       "type": "object",
       "properties": {
         "generatedAt": { "type": "string" },
-        "projects": { "$ref": "#/components/schemas/Wire81" },
-        "taskCounts": { "$ref": "#/components/schemas/Wire84" },
-        "overdue": { "type": "array", "items": { "$ref": "#/components/schemas/Wire85" } },
+        "projects": { "$ref": "#/components/schemas/Wire83" },
+        "taskCounts": { "$ref": "#/components/schemas/Wire86" },
+        "overdue": { "type": "array", "items": { "$ref": "#/components/schemas/Wire87" } },
         "highRisk": {
           "type": "array",
-          "items": { "$ref": "#/components/schemas/Wire86" },
+          "items": { "$ref": "#/components/schemas/Wire88" },
           "nullable": true
         },
-        "meetings": { "type": "array", "items": { "$ref": "#/components/schemas/Wire87" } },
-        "activity": { "type": "array", "items": { "$ref": "#/components/schemas/Wire88" } },
+        "meetings": { "type": "array", "items": { "$ref": "#/components/schemas/Wire89" } },
+        "activity": { "type": "array", "items": { "$ref": "#/components/schemas/Wire90" } },
         "pendingApprovalCount": { "type": "number", "nullable": true }
       },
       "required": [
@@ -3072,7 +3180,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire90": {
+    "Wire92": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -3088,7 +3196,7 @@
       "required": ["id", "name", "slug", "status", "version", "updatedAt"],
       "additionalProperties": false
     },
-    "Wire91": {
+    "Wire93": {
       "type": "object",
       "properties": {
         "percent": { "type": "number" },
@@ -3101,7 +3209,7 @@
       "required": ["percent", "total", "done", "cancelled", "blocked", "overdue"],
       "additionalProperties": false
     },
-    "Wire92": {
+    "Wire94": {
       "type": "object",
       "properties": {
         "assigneeId": { "type": "string", "nullable": true },
@@ -3111,25 +3219,25 @@
       "required": ["assigneeId", "openTasks", "estimatedHours"],
       "additionalProperties": false
     },
-    "Wire93": {
+    "Wire95": {
       "type": "object",
       "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire85" } },
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire87" } },
         "truncated": { "type": "boolean" }
       },
       "required": ["items", "truncated"],
       "additionalProperties": false
     },
-    "Wire95": {
+    "Wire97": {
       "type": "object",
       "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire85" } },
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire87" } },
         "nextCursor": { "type": "string", "nullable": true }
       },
       "required": ["items", "nextCursor"],
       "additionalProperties": false
     },
-    "Wire97": {
+    "Wire99": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -3143,25 +3251,25 @@
       "required": ["id", "sourceTaskId", "targetTaskId", "dependencyType"],
       "additionalProperties": false
     },
-    "Wire96": {
+    "Wire98": {
       "type": "object",
       "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire97" } },
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire99" } },
         "nextCursor": { "type": "string", "nullable": true }
       },
       "required": ["items", "nextCursor"],
       "additionalProperties": false
     },
-    "Wire94": {
+    "Wire96": {
       "type": "object",
       "properties": {
-        "nodes": { "$ref": "#/components/schemas/Wire95" },
-        "edges": { "$ref": "#/components/schemas/Wire96" }
+        "nodes": { "$ref": "#/components/schemas/Wire97" },
+        "edges": { "$ref": "#/components/schemas/Wire98" }
       },
       "required": ["nodes", "edges"],
       "additionalProperties": false
     },
-    "Wire99": {
+    "Wire101": {
       "type": "object",
       "properties": {
         "updatedAt": { "type": "string" },
@@ -3176,35 +3284,35 @@
       "required": ["updatedAt", "status", "id", "kind", "revision"],
       "additionalProperties": false
     },
-    "Wire98": {
+    "Wire100": {
       "type": "object",
       "properties": {
         "revision": { "type": "number" },
         "appliedRevision": { "type": "number" },
         "stale": { "type": "boolean" },
         "updatedAt": { "type": "string" },
-        "insights": { "type": "array", "items": { "$ref": "#/components/schemas/Wire99" } }
+        "insights": { "type": "array", "items": { "$ref": "#/components/schemas/Wire101" } }
       },
       "required": ["revision", "appliedRevision", "stale", "updatedAt", "insights"],
       "additionalProperties": false
     },
-    "Wire89": {
+    "Wire91": {
       "type": "object",
       "properties": {
         "generatedAt": { "type": "string" },
-        "project": { "$ref": "#/components/schemas/Wire90" },
-        "completion": { "$ref": "#/components/schemas/Wire91" },
-        "workload": { "type": "array", "items": { "$ref": "#/components/schemas/Wire92" } },
-        "milestones": { "$ref": "#/components/schemas/Wire93" },
-        "graph": { "$ref": "#/components/schemas/Wire94" },
+        "project": { "$ref": "#/components/schemas/Wire92" },
+        "completion": { "$ref": "#/components/schemas/Wire93" },
+        "workload": { "type": "array", "items": { "$ref": "#/components/schemas/Wire94" } },
+        "milestones": { "$ref": "#/components/schemas/Wire95" },
+        "graph": { "$ref": "#/components/schemas/Wire96" },
         "healthHistory": {
           "type": "array",
-          "items": { "$ref": "#/components/schemas/Wire83" },
+          "items": { "$ref": "#/components/schemas/Wire85" },
           "nullable": true
         },
         "intelligence": {
           "anyOf": [
-            { "$ref": "#/components/schemas/Wire98" },
+            { "$ref": "#/components/schemas/Wire100" },
             { "type": "object", "enum": [null], "nullable": true }
           ]
         }
@@ -3221,22 +3329,12 @@
       ],
       "additionalProperties": false
     },
-    "Wire100": {
+    "Wire102": {
       "type": "object",
       "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire85" } },
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire87" } },
         "nextCursor": { "type": "string", "nullable": true },
         "kind": { "type": "string", "enum": ["nodes"] }
-      },
-      "required": ["items", "nextCursor", "kind"],
-      "additionalProperties": false
-    },
-    "Wire101": {
-      "type": "object",
-      "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire97" } },
-        "nextCursor": { "type": "string", "nullable": true },
-        "kind": { "type": "string", "enum": ["edges"] }
       },
       "required": ["items", "nextCursor", "kind"],
       "additionalProperties": false
@@ -3244,13 +3342,23 @@
     "Wire103": {
       "type": "object",
       "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire85" } },
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire99" } },
+        "nextCursor": { "type": "string", "nullable": true },
+        "kind": { "type": "string", "enum": ["edges"] }
+      },
+      "required": ["items", "nextCursor", "kind"],
+      "additionalProperties": false
+    },
+    "Wire105": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire87" } },
         "nextCursor": { "type": "string", "nullable": true }
       },
       "required": ["items", "nextCursor"],
       "additionalProperties": false
     },
-    "Wire104": {
+    "Wire106": {
       "type": "object",
       "properties": {
         "projectId": { "type": "string", "nullable": true },
@@ -3291,20 +3399,20 @@
       ],
       "additionalProperties": false
     },
-    "Wire102": {
+    "Wire104": {
       "type": "object",
       "properties": {
         "generatedAt": { "type": "string" },
-        "tasks": { "$ref": "#/components/schemas/Wire103" },
-        "deadlines": { "type": "array", "items": { "$ref": "#/components/schemas/Wire85" } },
-        "meetings": { "type": "array", "items": { "$ref": "#/components/schemas/Wire87" } },
-        "notifications": { "type": "array", "items": { "$ref": "#/components/schemas/Wire104" } },
-        "mentions": { "type": "array", "items": { "$ref": "#/components/schemas/Wire104" } }
+        "tasks": { "$ref": "#/components/schemas/Wire105" },
+        "deadlines": { "type": "array", "items": { "$ref": "#/components/schemas/Wire87" } },
+        "meetings": { "type": "array", "items": { "$ref": "#/components/schemas/Wire89" } },
+        "notifications": { "type": "array", "items": { "$ref": "#/components/schemas/Wire106" } },
+        "mentions": { "type": "array", "items": { "$ref": "#/components/schemas/Wire106" } }
       },
       "required": ["generatedAt", "tasks", "deadlines", "meetings", "notifications", "mentions"],
       "additionalProperties": false
     },
-    "Wire107": {
+    "Wire109": {
       "type": "object",
       "properties": {
         "amount": { "type": "string" },
@@ -3313,10 +3421,10 @@
       "required": ["amount", "currency"],
       "additionalProperties": false
     },
-    "Wire106": {
+    "Wire108": {
       "type": "object",
       "properties": {
-        "estimatedCost": { "$ref": "#/components/schemas/Wire107" },
+        "estimatedCost": { "$ref": "#/components/schemas/Wire109" },
         "createdAt": { "type": "string" },
         "updatedAt": { "type": "string" },
         "status": {
@@ -3355,16 +3463,16 @@
       ],
       "additionalProperties": false
     },
-    "Wire105": {
+    "Wire107": {
       "type": "object",
       "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire106" } },
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire108" } },
         "nextCursor": { "type": "string", "nullable": true }
       },
       "required": ["items", "nextCursor"],
       "additionalProperties": false
     },
-    "Wire109": {
+    "Wire111": {
       "type": "object",
       "properties": {
         "projectId": { "type": "string", "nullable": true },
@@ -3388,27 +3496,27 @@
       ],
       "additionalProperties": false
     },
-    "Wire108": {
+    "Wire110": {
       "type": "object",
       "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire109" } },
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire111" } },
         "nextCursor": { "type": "string", "nullable": true }
       },
       "required": ["items", "nextCursor"],
       "additionalProperties": false
     },
-    "Wire111": {
+    "Wire113": {
       "type": "object",
       "properties": {
         "provider": { "type": "string" },
         "model": { "type": "string" },
         "tokens": { "type": "number" },
-        "estimatedCost": { "$ref": "#/components/schemas/Wire107" }
+        "estimatedCost": { "$ref": "#/components/schemas/Wire109" }
       },
       "required": ["provider", "model", "tokens", "estimatedCost"],
       "additionalProperties": false
     },
-    "Wire110": {
+    "Wire112": {
       "type": "object",
       "properties": {
         "scope": { "type": "string", "enum": ["TENANT", "PERSONAL"] },
@@ -3416,26 +3524,26 @@
         "until": { "type": "string" },
         "records": { "type": "number" },
         "tokens": { "type": "number" },
-        "estimatedCost": { "$ref": "#/components/schemas/Wire107" },
-        "byModel": { "type": "array", "items": { "$ref": "#/components/schemas/Wire111" } }
+        "estimatedCost": { "$ref": "#/components/schemas/Wire109" },
+        "byModel": { "type": "array", "items": { "$ref": "#/components/schemas/Wire113" } }
       },
       "required": ["scope", "from", "until", "records", "tokens", "estimatedCost", "byModel"],
       "additionalProperties": false
     },
-    "Wire113": { "type": "object", "additionalProperties": { "type": "string" } },
-    "Wire112": {
+    "Wire115": { "type": "object", "additionalProperties": { "type": "string" } },
+    "Wire114": {
       "type": "object",
       "properties": {
         "documentId": { "type": "string" },
         "uploadUrl": { "type": "string" },
-        "requiredHeaders": { "$ref": "#/components/schemas/Wire113" },
+        "requiredHeaders": { "$ref": "#/components/schemas/Wire115" },
         "storageKey": { "type": "string" },
         "expiresInSeconds": { "type": "number" }
       },
       "required": ["documentId", "uploadUrl", "storageKey", "expiresInSeconds"],
       "additionalProperties": false
     },
-    "Wire114": {
+    "Wire116": {
       "type": "object",
       "properties": {
         "projectId": { "type": "string" },
@@ -3458,7 +3566,7 @@
       "required": ["projectId", "name", "mimeType", "sizeBytes"],
       "additionalProperties": false
     },
-    "Wire115": {
+    "Wire117": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -3487,7 +3595,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire117": {
+    "Wire119": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -3522,17 +3630,17 @@
       ],
       "additionalProperties": false
     },
-    "Wire116": {
+    "Wire118": {
       "type": "object",
       "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire117" } },
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire119" } },
         "nextCursor": { "type": "string", "nullable": true },
         "hasMore": { "type": "boolean" }
       },
       "required": ["items", "nextCursor", "hasMore"],
       "additionalProperties": false
     },
-    "Wire118": {
+    "Wire120": {
       "type": "object",
       "properties": {
         "documentId": { "type": "string" },
@@ -3544,13 +3652,13 @@
       "required": ["documentId", "downloadUrl", "expiresInSeconds", "fileName", "mimeType"],
       "additionalProperties": false
     },
-    "Wire119": {
+    "Wire121": {
       "type": "object",
       "properties": { "success": { "type": "boolean" } },
       "required": ["success"],
       "additionalProperties": false
     },
-    "Wire120": {
+    "Wire122": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -3569,25 +3677,25 @@
       "required": ["id", "documentId", "chunkIndex", "content", "tokenCount", "createdAt"],
       "additionalProperties": false
     },
-    "Wire121": {
-      "type": "object",
-      "properties": { "deletedDocumentRetentionDays": { "type": "number", "nullable": true } },
-      "required": ["deletedDocumentRetentionDays"],
-      "additionalProperties": false
-    },
-    "Wire122": {
-      "type": "object",
-      "properties": { "deletedDocumentRetentionDays": { "type": "number", "nullable": true } },
-      "required": ["deletedDocumentRetentionDays"],
-      "additionalProperties": false
-    },
     "Wire123": {
       "type": "object",
       "properties": { "deletedDocumentRetentionDays": { "type": "number", "nullable": true } },
       "required": ["deletedDocumentRetentionDays"],
       "additionalProperties": false
     },
+    "Wire124": {
+      "type": "object",
+      "properties": { "deletedDocumentRetentionDays": { "type": "number", "nullable": true } },
+      "required": ["deletedDocumentRetentionDays"],
+      "additionalProperties": false
+    },
     "Wire125": {
+      "type": "object",
+      "properties": { "deletedDocumentRetentionDays": { "type": "number", "nullable": true } },
+      "required": ["deletedDocumentRetentionDays"],
+      "additionalProperties": false
+    },
+    "Wire127": {
       "type": "object",
       "properties": {
         "status": {
@@ -3622,7 +3730,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire126": {
+    "Wire128": {
       "type": "object",
       "properties": {
         "status": {
@@ -3671,7 +3779,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire127": {
+    "Wire129": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -3683,7 +3791,8 @@
         "updatedAt": { "type": "string", "format": "date-time" },
         "content": { "type": "string" },
         "deletedAt": { "type": "string", "format": "date-time", "nullable": true },
-        "authorId": { "type": "string" }
+        "authorId": { "type": "string" },
+        "parentId": { "type": "string", "nullable": true }
       },
       "required": [
         "id",
@@ -3695,11 +3804,12 @@
         "updatedAt",
         "content",
         "deletedAt",
-        "authorId"
+        "authorId",
+        "parentId"
       ],
       "additionalProperties": false
     },
-    "Wire128": {
+    "Wire130": {
       "type": "object",
       "properties": {
         "status": {
@@ -3723,6 +3833,7 @@
         "updatedAt": { "type": "string", "format": "date-time" },
         "deletedAt": { "type": "string", "format": "date-time", "nullable": true },
         "createdBy": { "type": "string" },
+        "summary": { "type": "string", "nullable": true },
         "scheduledAt": { "type": "string", "format": "date-time", "nullable": true },
         "durationSeconds": { "type": "number", "nullable": true },
         "transcriptId": { "type": "string", "nullable": true },
@@ -3739,6 +3850,7 @@
         "updatedAt",
         "deletedAt",
         "createdBy",
+        "summary",
         "scheduledAt",
         "durationSeconds",
         "transcriptId",
@@ -3746,16 +3858,16 @@
       ],
       "additionalProperties": false
     },
-    "Wire130": {
+    "Wire132": {
       "type": "object",
       "properties": { "name": { "type": "string" }, "email": { "type": "string" } },
       "required": ["name", "email"],
       "additionalProperties": false
     },
-    "Wire129": {
+    "Wire131": {
       "type": "object",
       "properties": {
-        "user": { "$ref": "#/components/schemas/Wire130" },
+        "user": { "$ref": "#/components/schemas/Wire132" },
         "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "SUSPENDED", "REMOVED"] },
         "id": { "type": "string" },
         "tenantId": { "type": "string" },
@@ -3767,7 +3879,7 @@
       "required": ["user", "status", "id", "tenantId", "createdAt", "userId", "updatedAt", "role"],
       "additionalProperties": false
     },
-    "Wire131": {
+    "Wire133": {
       "type": "object",
       "properties": {
         "sizeBytes": { "type": "string" },
@@ -3796,7 +3908,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire124": {
+    "Wire126": {
       "type": "object",
       "properties": {
         "collection": {
@@ -3805,12 +3917,12 @@
         },
         "records": {
           "anyOf": [
-            { "type": "array", "items": { "$ref": "#/components/schemas/Wire125" } },
-            { "type": "array", "items": { "$ref": "#/components/schemas/Wire126" } },
             { "type": "array", "items": { "$ref": "#/components/schemas/Wire127" } },
             { "type": "array", "items": { "$ref": "#/components/schemas/Wire128" } },
             { "type": "array", "items": { "$ref": "#/components/schemas/Wire129" } },
-            { "type": "array", "items": { "$ref": "#/components/schemas/Wire131" } }
+            { "type": "array", "items": { "$ref": "#/components/schemas/Wire130" } },
+            { "type": "array", "items": { "$ref": "#/components/schemas/Wire131" } },
+            { "type": "array", "items": { "$ref": "#/components/schemas/Wire133" } }
           ]
         },
         "next": { "type": "string", "nullable": true }
@@ -3818,19 +3930,19 @@
       "required": ["collection", "records", "next"],
       "additionalProperties": false
     },
-    "Wire132": {
+    "Wire134": {
       "type": "object",
       "properties": { "scheduledAt": { "type": "string", "format": "date-time" } },
       "required": ["scheduledAt"],
       "additionalProperties": false
     },
-    "Wire133": {
+    "Wire135": {
       "type": "object",
       "properties": { "slug": { "type": "string" }, "password": { "type": "string" } },
       "required": ["slug", "password"],
       "additionalProperties": false
     },
-    "Wire134": {
+    "Wire136": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -3845,13 +3957,13 @@
       "required": ["id", "tenantId", "provider", "status", "metadata", "createdAt", "updatedAt"],
       "additionalProperties": false
     },
-    "Wire135": {
+    "Wire137": {
       "type": "object",
       "properties": { "authorizationUrl": { "type": "string" }, "state": { "type": "string" } },
       "required": ["authorizationUrl", "state"],
       "additionalProperties": false
     },
-    "Wire136": {
+    "Wire138": {
       "type": "object",
       "properties": {
         "code": { "type": "string" },
@@ -3861,7 +3973,7 @@
       "required": ["code", "state"],
       "additionalProperties": false
     },
-    "Wire137": {
+    "Wire139": {
       "type": "object",
       "properties": {
         "syncedCount": { "type": "number" },
@@ -3871,24 +3983,24 @@
       "required": ["syncedCount", "hasMore"],
       "additionalProperties": false
     },
-    "Wire138": {
+    "Wire140": {
       "type": "object",
       "properties": { "fullResync": { "type": "boolean" } },
       "additionalProperties": false
     },
-    "Wire139": {
-      "type": "object",
-      "properties": { "success": { "type": "boolean" } },
-      "required": ["success"],
-      "additionalProperties": false
-    },
-    "Wire140": {
-      "type": "object",
-      "properties": { "success": { "type": "boolean" } },
-      "required": ["success"],
-      "additionalProperties": false
-    },
     "Wire141": {
+      "type": "object",
+      "properties": { "success": { "type": "boolean" } },
+      "required": ["success"],
+      "additionalProperties": false
+    },
+    "Wire142": {
+      "type": "object",
+      "properties": { "success": { "type": "boolean" } },
+      "required": ["success"],
+      "additionalProperties": false
+    },
+    "Wire143": {
       "type": "object",
       "properties": {
         "status": { "type": "string" },
@@ -3898,7 +4010,7 @@
       "required": ["status"],
       "additionalProperties": false
     },
-    "Wire142": {
+    "Wire144": {
       "type": "object",
       "properties": {
         "status": {
@@ -3953,7 +4065,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire145": {
+    "Wire147": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -3968,7 +4080,7 @@
       "required": ["id", "segmentIndex", "startTime", "endTime", "text", "createdAt"],
       "additionalProperties": false
     },
-    "Wire144": {
+    "Wire146": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -3977,14 +4089,14 @@
         "durationSeconds": { "type": "number", "nullable": true },
         "wordCount": { "type": "number", "nullable": true },
         "status": { "type": "string", "enum": ["COMPLETED", "FAILED", "PENDING", "PROCESSING"] },
-        "segments": { "type": "array", "items": { "$ref": "#/components/schemas/Wire145" } },
+        "segments": { "type": "array", "items": { "$ref": "#/components/schemas/Wire147" } },
         "createdAt": { "type": "string" },
         "updatedAt": { "type": "string" }
       },
       "required": ["id", "status", "createdAt", "updatedAt"],
       "additionalProperties": false
     },
-    "Wire146": {
+    "Wire148": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -3997,7 +4109,7 @@
       "required": ["id", "title", "createdAt"],
       "additionalProperties": false
     },
-    "Wire147": {
+    "Wire149": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -4013,7 +4125,7 @@
       "required": ["id", "title", "status", "createdAt"],
       "additionalProperties": false
     },
-    "Wire148": {
+    "Wire150": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -4026,9 +4138,12 @@
       "required": ["id", "title", "severity", "createdAt"],
       "additionalProperties": false
     },
-    "Wire143": {
+    "Wire145": {
       "type": "object",
       "properties": {
+        "summary": { "type": "string", "nullable": true },
+        "hasManagedRecording": { "type": "boolean" },
+        "recordingUploadId": { "type": "string", "nullable": true },
         "id": { "type": "string" },
         "tenantId": { "type": "string" },
         "projectId": { "type": "string", "nullable": true },
@@ -4056,18 +4171,18 @@
         "updatedAt": { "type": "string" },
         "transcript": {
           "anyOf": [
-            { "$ref": "#/components/schemas/Wire144" },
+            { "$ref": "#/components/schemas/Wire146" },
             { "type": "object", "enum": [null], "nullable": true }
           ]
         },
-        "decisions": { "type": "array", "items": { "$ref": "#/components/schemas/Wire146" } },
-        "actionItems": { "type": "array", "items": { "$ref": "#/components/schemas/Wire147" } },
-        "risks": { "type": "array", "items": { "$ref": "#/components/schemas/Wire148" } }
+        "decisions": { "type": "array", "items": { "$ref": "#/components/schemas/Wire148" } },
+        "actionItems": { "type": "array", "items": { "$ref": "#/components/schemas/Wire149" } },
+        "risks": { "type": "array", "items": { "$ref": "#/components/schemas/Wire150" } }
       },
       "required": ["id", "tenantId", "title", "status", "createdBy", "createdAt", "updatedAt"],
       "additionalProperties": false
     },
-    "Wire149": {
+    "Wire151": {
       "type": "object",
       "properties": {
         "title": { "type": "string" },
@@ -4079,17 +4194,17 @@
       "required": ["title"],
       "additionalProperties": false
     },
-    "Wire150": {
+    "Wire152": {
       "type": "object",
       "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire143" } },
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire145" } },
         "total": { "type": "number" },
         "nextCursor": { "type": "string", "nullable": true }
       },
       "required": ["items", "total", "nextCursor"],
       "additionalProperties": false
     },
-    "Wire151": {
+    "Wire153": {
       "type": "object",
       "properties": {
         "title": { "type": "string" },
@@ -4111,25 +4226,72 @@
       },
       "additionalProperties": false
     },
-    "Wire152": {
+    "Wire154": {
       "type": "object",
       "properties": { "deleted": { "type": "boolean" } },
       "required": ["deleted"],
       "additionalProperties": false
     },
-    "Wire153": {
+    "Wire155": {
       "type": "object",
       "properties": { "recordingUrl": { "type": "string" } },
       "required": ["recordingUrl"],
       "additionalProperties": false
     },
-    "Wire154": {
+    "Wire157": {
+      "type": "object",
+      "properties": {
+        "If-None-Match": { "type": "string" },
+        "Content-Type": {
+          "type": "string",
+          "enum": ["audio/mpeg", "audio/mp4", "audio/wav", "audio/webm", "audio/ogg"]
+        }
+      },
+      "required": ["If-None-Match", "Content-Type"],
+      "additionalProperties": false
+    },
+    "Wire156": {
+      "type": "object",
+      "properties": {
+        "uploadId": { "type": "string" },
+        "uploadUrl": { "type": "string" },
+        "requiredHeaders": { "$ref": "#/components/schemas/Wire157" },
+        "expiresInSeconds": { "type": "number" }
+      },
+      "required": ["uploadId", "uploadUrl", "requiredHeaders", "expiresInSeconds"],
+      "additionalProperties": false
+    },
+    "Wire158": {
+      "type": "object",
+      "properties": {
+        "mimeType": {
+          "type": "string",
+          "enum": ["audio/mpeg", "audio/mp4", "audio/wav", "audio/webm", "audio/ogg"]
+        },
+        "sizeBytes": { "type": "number" }
+      },
+      "required": ["mimeType", "sizeBytes"],
+      "additionalProperties": false
+    },
+    "Wire159": {
+      "type": "object",
+      "properties": { "uploadId": { "type": "string" } },
+      "required": ["uploadId"],
+      "additionalProperties": false
+    },
+    "Wire160": {
+      "type": "object",
+      "properties": { "url": { "type": "string" }, "expiresInSeconds": { "type": "number" } },
+      "required": ["url", "expiresInSeconds"],
+      "additionalProperties": false
+    },
+    "Wire161": {
       "type": "object",
       "properties": { "actionItem": {}, "task": {} },
       "required": ["actionItem", "task"],
       "additionalProperties": false
     },
-    "Wire155": {
+    "Wire162": {
       "type": "object",
       "properties": {
         "projectId": { "type": "string" },
@@ -4137,7 +4299,7 @@
       },
       "additionalProperties": false
     },
-    "Wire157": {
+    "Wire164": {
       "type": "object",
       "properties": {
         "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "DISABLED"] },
@@ -4149,7 +4311,7 @@
       "required": ["status", "id", "name", "email", "avatarUrl"],
       "additionalProperties": false
     },
-    "Wire156": {
+    "Wire163": {
       "type": "object",
       "properties": {
         "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "SUSPENDED", "REMOVED"] },
@@ -4158,13 +4320,13 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "userId": { "type": "string" },
         "updatedAt": { "type": "string", "format": "date-time" },
-        "user": { "$ref": "#/components/schemas/Wire157" },
+        "user": { "$ref": "#/components/schemas/Wire164" },
         "role": { "type": "string", "enum": ["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"] }
       },
       "required": ["status", "id", "tenantId", "createdAt", "userId", "updatedAt", "user", "role"],
       "additionalProperties": false
     },
-    "Wire158": {
+    "Wire165": {
       "type": "object",
       "properties": {
         "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "SUSPENDED", "REMOVED"] },
@@ -4178,7 +4340,7 @@
       "required": ["status", "id", "tenantId", "createdAt", "userId", "updatedAt", "role"],
       "additionalProperties": false
     },
-    "Wire159": {
+    "Wire166": {
       "type": "object",
       "properties": {
         "email": { "type": "string" },
@@ -4187,7 +4349,7 @@
       "required": ["email", "role"],
       "additionalProperties": false
     },
-    "Wire160": {
+    "Wire167": {
       "type": "object",
       "properties": {
         "role": { "type": "string", "enum": ["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"] }
@@ -4195,13 +4357,13 @@
       "required": ["role"],
       "additionalProperties": false
     },
-    "Wire161": {
+    "Wire168": {
       "type": "object",
       "properties": { "removed": { "type": "boolean" }, "id": { "type": "string" } },
       "required": ["removed", "id"],
       "additionalProperties": false
     },
-    "Wire163": {
+    "Wire170": {
       "type": "object",
       "properties": {
         "type": {
@@ -4250,31 +4412,31 @@
       ],
       "additionalProperties": false
     },
-    "Wire162": {
+    "Wire169": {
       "type": "object",
       "properties": {
         "total": { "type": "number" },
         "limit": { "type": "number" },
         "offset": { "type": "number" },
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire163" } },
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire170" } },
         "nextCursor": { "type": "string", "nullable": true }
       },
       "required": ["total", "limit", "offset", "items", "nextCursor"],
       "additionalProperties": false
     },
-    "Wire164": {
+    "Wire171": {
       "type": "object",
       "properties": { "count": { "type": "number" } },
       "required": ["count"],
       "additionalProperties": false
     },
-    "Wire165": {
+    "Wire172": {
       "type": "object",
       "properties": { "updatedCount": { "type": "number" } },
       "required": ["updatedCount"],
       "additionalProperties": false
     },
-    "Wire166": {
+    "Wire173": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -4322,7 +4484,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire167": {
+    "Wire174": {
       "type": "object",
       "properties": {
         "emailEnabled": { "type": "boolean" },
@@ -4353,7 +4515,7 @@
       },
       "additionalProperties": false
     },
-    "Wire168": {
+    "Wire175": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -4411,7 +4573,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire169": {
+    "Wire176": {
       "type": "object",
       "properties": {
         "name": { "type": "string" },
@@ -4424,7 +4586,13 @@
       "required": ["name", "trigger", "action"],
       "additionalProperties": false
     },
-    "Wire170": {
+    "Wire177": {
+      "type": "object",
+      "properties": { "enabled": { "type": "boolean" } },
+      "required": ["enabled"],
+      "additionalProperties": false
+    },
+    "Wire178": {
       "type": "object",
       "properties": {
         "hasContent": { "type": "boolean" },
@@ -4446,7 +4614,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire171": {
+    "Wire179": {
       "type": "object",
       "properties": {
         "projectId": { "type": "string" },
@@ -4474,7 +4642,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire172": {
+    "Wire180": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -4484,7 +4652,7 @@
       "required": ["id", "version", "status"],
       "additionalProperties": false
     },
-    "Wire174": {
+    "Wire182": {
       "type": "object",
       "properties": {
         "status": { "type": "string", "enum": ["QUEUED", "FAILED", "READY"] },
@@ -4496,7 +4664,7 @@
       "required": ["status", "createdAt", "version", "approvedAt", "createdBy"],
       "additionalProperties": false
     },
-    "Wire175": {
+    "Wire183": {
       "type": "object",
       "properties": {
         "by": { "type": "string", "nullable": true },
@@ -4507,7 +4675,7 @@
       "required": ["by", "at", "expiresAt", "stale"],
       "additionalProperties": false
     },
-    "Wire177": {
+    "Wire185": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -4517,7 +4685,7 @@
       "required": ["id", "description", "sources"],
       "additionalProperties": false
     },
-    "Wire178": {
+    "Wire186": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -4527,7 +4695,7 @@
       "required": ["id", "title", "criteria"],
       "additionalProperties": false
     },
-    "Wire179": {
+    "Wire187": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -4559,7 +4727,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire180": {
+    "Wire188": {
       "type": "object",
       "properties": {
         "before": { "type": "string" },
@@ -4570,20 +4738,20 @@
       "required": ["before", "after", "rationale", "sources"],
       "additionalProperties": false
     },
-    "Wire176": {
+    "Wire184": {
       "type": "object",
       "properties": {
         "name": { "type": "string" },
         "summary": { "type": "string" },
-        "requirements": { "type": "array", "items": { "$ref": "#/components/schemas/Wire177" } },
+        "requirements": { "type": "array", "items": { "$ref": "#/components/schemas/Wire185" } },
         "ambiguities": { "type": "array", "items": { "type": "string" } },
         "assumptions": { "type": "array", "items": { "type": "string" } },
         "constraints": { "type": "array", "items": { "type": "string" } },
         "deliverables": { "type": "array", "items": { "type": "string" } },
         "acceptanceCriteria": { "type": "array", "items": { "type": "string" } },
-        "milestones": { "type": "array", "items": { "$ref": "#/components/schemas/Wire178" } },
-        "tasks": { "type": "array", "items": { "$ref": "#/components/schemas/Wire179" } },
-        "dependencies": { "type": "array", "items": { "$ref": "#/components/schemas/Wire180" } }
+        "milestones": { "type": "array", "items": { "$ref": "#/components/schemas/Wire186" } },
+        "tasks": { "type": "array", "items": { "$ref": "#/components/schemas/Wire187" } },
+        "dependencies": { "type": "array", "items": { "$ref": "#/components/schemas/Wire188" } }
       },
       "required": [
         "name",
@@ -4600,7 +4768,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire181": {
+    "Wire189": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -4611,7 +4779,7 @@
       "required": ["id", "kind"],
       "additionalProperties": false
     },
-    "Wire183": {
+    "Wire191": {
       "type": "object",
       "properties": {
         "name": { "type": "string" },
@@ -4622,7 +4790,7 @@
       "required": ["name", "slug", "description", "status"],
       "additionalProperties": false
     },
-    "Wire184": {
+    "Wire192": {
       "type": "object",
       "properties": {
         "key": { "type": "string" },
@@ -4644,7 +4812,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire185": {
+    "Wire193": {
       "type": "object",
       "properties": {
         "key": { "type": "string" },
@@ -4670,7 +4838,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire186": {
+    "Wire194": {
       "type": "object",
       "properties": {
         "before": { "type": "string" },
@@ -4680,19 +4848,19 @@
       "required": ["before", "after", "type"],
       "additionalProperties": false
     },
-    "Wire182": {
+    "Wire190": {
       "type": "object",
       "properties": {
-        "project": { "$ref": "#/components/schemas/Wire183" },
+        "project": { "$ref": "#/components/schemas/Wire191" },
         "ownerId": { "type": "string" },
-        "milestones": { "type": "array", "items": { "$ref": "#/components/schemas/Wire184" } },
-        "tasks": { "type": "array", "items": { "$ref": "#/components/schemas/Wire185" } },
-        "dependencies": { "type": "array", "items": { "$ref": "#/components/schemas/Wire186" } }
+        "milestones": { "type": "array", "items": { "$ref": "#/components/schemas/Wire192" } },
+        "tasks": { "type": "array", "items": { "$ref": "#/components/schemas/Wire193" } },
+        "dependencies": { "type": "array", "items": { "$ref": "#/components/schemas/Wire194" } }
       },
       "required": ["project", "ownerId", "milestones", "tasks", "dependencies"],
       "additionalProperties": false
     },
-    "Wire187": {
+    "Wire195": {
       "type": "object",
       "properties": {
         "creationOrder": { "type": "array", "items": { "type": "string" } },
@@ -4712,18 +4880,18 @@
       ],
       "additionalProperties": false
     },
-    "Wire173": {
+    "Wire181": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "currentVersion": { "type": "number" },
         "version": { "type": "number" },
-        "history": { "type": "array", "items": { "$ref": "#/components/schemas/Wire174" } },
+        "history": { "type": "array", "items": { "$ref": "#/components/schemas/Wire182" } },
         "status": { "type": "string", "enum": ["QUEUED", "FAILED", "READY"] },
         "failureCode": { "type": "string", "nullable": true },
         "approval": {
           "anyOf": [
-            { "$ref": "#/components/schemas/Wire175" },
+            { "$ref": "#/components/schemas/Wire183" },
             { "type": "object", "enum": [null], "nullable": true }
           ]
         },
@@ -4745,20 +4913,20 @@
         },
         "content": {
           "anyOf": [
-            { "$ref": "#/components/schemas/Wire176" },
+            { "$ref": "#/components/schemas/Wire184" },
             { "type": "object", "enum": [null], "nullable": true }
           ]
         },
-        "evidence": { "type": "array", "items": { "$ref": "#/components/schemas/Wire181" } },
+        "evidence": { "type": "array", "items": { "$ref": "#/components/schemas/Wire189" } },
         "preview": {
           "anyOf": [
-            { "$ref": "#/components/schemas/Wire182" },
+            { "$ref": "#/components/schemas/Wire190" },
             { "type": "object", "enum": [null], "nullable": true }
           ]
         },
         "analysis": {
           "anyOf": [
-            { "$ref": "#/components/schemas/Wire187" },
+            { "$ref": "#/components/schemas/Wire195" },
             { "type": "object", "enum": [null], "nullable": true }
           ]
         }
@@ -4780,7 +4948,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire190": {
+    "Wire198": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -4791,16 +4959,16 @@
       "required": ["id", "title", "score"],
       "additionalProperties": false
     },
-    "Wire189": {
+    "Wire197": {
       "type": "object",
       "properties": {
         "task": { "type": "string" },
-        "matches": { "type": "array", "items": { "$ref": "#/components/schemas/Wire190" } }
+        "matches": { "type": "array", "items": { "$ref": "#/components/schemas/Wire198" } }
       },
       "required": ["task", "matches"],
       "additionalProperties": false
     },
-    "Wire191": {
+    "Wire199": {
       "type": "object",
       "properties": {
         "task": { "type": "string" },
@@ -4820,20 +4988,20 @@
       ],
       "additionalProperties": false
     },
-    "Wire188": {
+    "Wire196": {
       "type": "object",
       "properties": {
-        "similar": { "type": "array", "items": { "$ref": "#/components/schemas/Wire189" } },
-        "suggestedOwners": { "type": "array", "items": { "$ref": "#/components/schemas/Wire191" } },
+        "similar": { "type": "array", "items": { "$ref": "#/components/schemas/Wire197" } },
+        "suggestedOwners": { "type": "array", "items": { "$ref": "#/components/schemas/Wire199" } },
         "id": { "type": "string" },
         "currentVersion": { "type": "number" },
         "version": { "type": "number" },
-        "history": { "type": "array", "items": { "$ref": "#/components/schemas/Wire174" } },
+        "history": { "type": "array", "items": { "$ref": "#/components/schemas/Wire182" } },
         "status": { "type": "string", "enum": ["QUEUED", "FAILED", "READY"] },
         "failureCode": { "type": "string", "nullable": true },
         "approval": {
           "anyOf": [
-            { "$ref": "#/components/schemas/Wire175" },
+            { "$ref": "#/components/schemas/Wire183" },
             { "type": "object", "enum": [null], "nullable": true }
           ]
         },
@@ -4855,20 +5023,20 @@
         },
         "content": {
           "anyOf": [
-            { "$ref": "#/components/schemas/Wire176" },
+            { "$ref": "#/components/schemas/Wire184" },
             { "type": "object", "enum": [null], "nullable": true }
           ]
         },
-        "evidence": { "type": "array", "items": { "$ref": "#/components/schemas/Wire181" } },
+        "evidence": { "type": "array", "items": { "$ref": "#/components/schemas/Wire189" } },
         "preview": {
           "anyOf": [
-            { "$ref": "#/components/schemas/Wire182" },
+            { "$ref": "#/components/schemas/Wire190" },
             { "type": "object", "enum": [null], "nullable": true }
           ]
         },
         "analysis": {
           "anyOf": [
-            { "$ref": "#/components/schemas/Wire187" },
+            { "$ref": "#/components/schemas/Wire195" },
             { "type": "object", "enum": [null], "nullable": true }
           ]
         }
@@ -4892,29 +5060,29 @@
       ],
       "additionalProperties": false
     },
-    "Wire193": {
+    "Wire201": {
       "type": "object",
       "properties": {
-        "before": { "$ref": "#/components/schemas/Wire179" },
-        "after": { "$ref": "#/components/schemas/Wire179" }
+        "before": { "$ref": "#/components/schemas/Wire187" },
+        "after": { "$ref": "#/components/schemas/Wire187" }
       },
       "required": ["before", "after"],
       "additionalProperties": false
     },
-    "Wire192": {
+    "Wire200": {
       "type": "object",
       "properties": {
         "from": { "type": "number" },
         "to": { "type": "number" },
-        "added": { "type": "array", "items": { "$ref": "#/components/schemas/Wire179" } },
-        "removed": { "type": "array", "items": { "$ref": "#/components/schemas/Wire179" } },
-        "changed": { "type": "array", "items": { "$ref": "#/components/schemas/Wire193" } },
+        "added": { "type": "array", "items": { "$ref": "#/components/schemas/Wire187" } },
+        "removed": { "type": "array", "items": { "$ref": "#/components/schemas/Wire187" } },
+        "changed": { "type": "array", "items": { "$ref": "#/components/schemas/Wire201" } },
         "sections": { "type": "array", "items": { "type": "string" } }
       },
       "required": ["from", "to", "added", "removed", "changed", "sections"],
       "additionalProperties": false
     },
-    "Wire194": {
+    "Wire202": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -4924,7 +5092,7 @@
       "required": ["id", "version", "status"],
       "additionalProperties": false
     },
-    "Wire195": {
+    "Wire203": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -4935,18 +5103,18 @@
       "required": ["id", "version", "approvedAt", "expiresAt"],
       "additionalProperties": false
     },
-    "Wire197": { "type": "object", "additionalProperties": { "type": "string" } },
-    "Wire196": {
+    "Wire205": { "type": "object", "additionalProperties": { "type": "string" } },
+    "Wire204": {
       "type": "object",
       "properties": {
         "projectId": { "type": "string" },
-        "taskIds": { "$ref": "#/components/schemas/Wire197" },
-        "milestoneTaskIds": { "$ref": "#/components/schemas/Wire197" }
+        "taskIds": { "$ref": "#/components/schemas/Wire205" },
+        "milestoneTaskIds": { "$ref": "#/components/schemas/Wire205" }
       },
       "required": ["projectId", "taskIds", "milestoneTaskIds"],
       "additionalProperties": false
     },
-    "Wire198": {
+    "Wire206": {
       "type": "object",
       "properties": {
         "name": { "type": "string" },
@@ -4960,17 +5128,17 @@
       "required": ["name"],
       "additionalProperties": false
     },
-    "Wire199": {
+    "Wire207": {
       "type": "object",
       "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire125" } },
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire127" } },
         "nextCursor": { "type": "string", "nullable": true },
         "hasMore": { "type": "boolean" }
       },
       "required": ["items", "nextCursor", "hasMore"],
       "additionalProperties": false
     },
-    "Wire200": {
+    "Wire208": {
       "type": "object",
       "properties": {
         "version": { "type": "number" },
@@ -4984,13 +5152,13 @@
       "required": ["version"],
       "additionalProperties": false
     },
-    "Wire201": {
+    "Wire209": {
       "type": "object",
       "properties": { "version": { "type": "number" } },
       "required": ["version"],
       "additionalProperties": false
     },
-    "Wire203": {
+    "Wire211": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -5001,10 +5169,10 @@
       "required": ["id", "name", "email", "avatarUrl"],
       "additionalProperties": false
     },
-    "Wire202": {
+    "Wire210": {
       "type": "object",
       "properties": {
-        "user": { "$ref": "#/components/schemas/Wire203" },
+        "user": { "$ref": "#/components/schemas/Wire211" },
         "id": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "userId": { "type": "string" },
@@ -5015,7 +5183,7 @@
       "required": ["user", "id", "createdAt", "userId", "projectId", "updatedAt", "role"],
       "additionalProperties": false
     },
-    "Wire204": {
+    "Wire212": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -5028,7 +5196,7 @@
       "required": ["id", "createdAt", "userId", "projectId", "updatedAt", "role"],
       "additionalProperties": false
     },
-    "Wire205": {
+    "Wire213": {
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
@@ -5037,7 +5205,7 @@
       "required": ["userId", "role"],
       "additionalProperties": false
     },
-    "Wire206": {
+    "Wire214": {
       "type": "object",
       "properties": {
         "removed": { "type": "boolean" },
@@ -5047,7 +5215,7 @@
       "required": ["removed", "projectId", "userId"],
       "additionalProperties": false
     },
-    "Wire208": {
+    "Wire216": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -5082,10 +5250,10 @@
       "required": ["id", "entityType", "title", "content", "score", "createdAt"],
       "additionalProperties": false
     },
-    "Wire207": {
+    "Wire215": {
       "type": "object",
       "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire208" } },
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire216" } },
         "total": { "type": "number" },
         "mode": { "type": "string", "enum": ["hybrid", "keyword", "vector"] },
         "nextCursor": { "type": "string", "nullable": true },
@@ -5095,11 +5263,12 @@
       "required": ["items", "total", "mode", "hasMore", "tookMs"],
       "additionalProperties": false
     },
-    "Wire209": {
+    "Wire217": {
       "type": "object",
       "properties": {
         "projectId": { "type": "string" },
         "parentTaskId": { "type": "string" },
+        "isMilestone": { "type": "boolean" },
         "title": { "type": "string" },
         "description": { "type": "string" },
         "status": {
@@ -5116,17 +5285,17 @@
       "required": ["projectId", "title"],
       "additionalProperties": false
     },
-    "Wire210": {
+    "Wire218": {
       "type": "object",
       "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire126" } },
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire128" } },
         "nextCursor": { "type": "string", "nullable": true },
         "hasMore": { "type": "boolean" }
       },
       "required": ["items", "nextCursor", "hasMore"],
       "additionalProperties": false
     },
-    "Wire211": {
+    "Wire219": {
       "type": "object",
       "properties": {
         "hasCycle": { "type": "boolean" },
@@ -5135,10 +5304,10 @@
       "required": ["hasCycle", "order"],
       "additionalProperties": false
     },
-    "Wire212": {
+    "Wire220": {
       "type": "object",
       "properties": {
-        "subtasks": { "type": "array", "items": { "$ref": "#/components/schemas/Wire126" } },
+        "subtasks": { "type": "array", "items": { "$ref": "#/components/schemas/Wire128" } },
         "status": {
           "type": "string",
           "enum": ["CANCELLED", "BACKLOG", "TODO", "IN_PROGRESS", "BLOCKED", "IN_REVIEW", "DONE"]
@@ -5186,7 +5355,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire213": {
+    "Wire221": {
       "type": "object",
       "properties": {
         "version": { "type": "number" },
@@ -5199,14 +5368,14 @@
         "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] },
         "assigneeId": { "type": "string", "nullable": true },
         "startDate": { "type": "string" },
-        "dueDate": { "type": "string" },
+        "dueDate": { "type": "string", "nullable": true },
         "estimatedHours": { "type": "number" },
         "actualHours": { "type": "number" }
       },
       "required": ["version"],
       "additionalProperties": false
     },
-    "Wire214": {
+    "Wire222": {
       "type": "object",
       "properties": {
         "version": { "type": "number" },
@@ -5215,7 +5384,7 @@
       "required": ["version"],
       "additionalProperties": false
     },
-    "Wire215": {
+    "Wire223": {
       "type": "object",
       "properties": {
         "version": { "type": "number" },
@@ -5227,19 +5396,19 @@
       "required": ["version", "status"],
       "additionalProperties": false
     },
-    "Wire216": {
+    "Wire224": {
       "type": "object",
       "properties": { "archived": { "type": "boolean" }, "id": { "type": "string" } },
       "required": ["archived", "id"],
       "additionalProperties": false
     },
-    "Wire217": {
+    "Wire225": {
       "type": "object",
       "properties": { "version": { "type": "number" } },
       "required": ["version"],
       "additionalProperties": false
     },
-    "Wire218": {
+    "Wire226": {
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -5264,7 +5433,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire219": {
+    "Wire227": {
       "type": "object",
       "properties": {
         "targetTaskId": { "type": "string" },
@@ -5276,52 +5445,52 @@
       "required": ["targetTaskId", "dependencyType"],
       "additionalProperties": false
     },
-    "Wire220": {
+    "Wire228": {
       "type": "object",
       "properties": { "removed": { "type": "boolean" }, "id": { "type": "string" } },
       "required": ["removed", "id"],
       "additionalProperties": false
     },
-    "Wire223": { "type": "object", "additionalProperties": { "type": "number" } },
-    "Wire222": {
+    "Wire231": { "type": "object", "additionalProperties": { "type": "number" } },
+    "Wire230": {
       "type": "object",
       "properties": {
         "taskIds": { "type": "array", "items": { "type": "string" } },
-        "depths": { "$ref": "#/components/schemas/Wire223" }
+        "depths": { "$ref": "#/components/schemas/Wire231" }
       },
       "required": ["taskIds", "depths"],
       "additionalProperties": false
     },
-    "Wire221": {
+    "Wire229": {
       "type": "object",
       "properties": {
         "taskId": { "type": "string" },
-        "direct": { "type": "array", "items": { "$ref": "#/components/schemas/Wire218" } },
-        "upstream": { "$ref": "#/components/schemas/Wire222" }
+        "direct": { "type": "array", "items": { "$ref": "#/components/schemas/Wire226" } },
+        "upstream": { "$ref": "#/components/schemas/Wire230" }
       },
       "required": ["taskId", "direct", "upstream"],
       "additionalProperties": false
     },
-    "Wire225": {
+    "Wire233": {
       "type": "object",
       "properties": {
         "taskIds": { "type": "array", "items": { "type": "string" } },
-        "depths": { "$ref": "#/components/schemas/Wire223" }
+        "depths": { "$ref": "#/components/schemas/Wire231" }
       },
       "required": ["taskIds", "depths"],
       "additionalProperties": false
     },
-    "Wire224": {
+    "Wire232": {
       "type": "object",
       "properties": {
         "taskId": { "type": "string" },
-        "direct": { "type": "array", "items": { "$ref": "#/components/schemas/Wire218" } },
-        "downstream": { "$ref": "#/components/schemas/Wire225" }
+        "direct": { "type": "array", "items": { "$ref": "#/components/schemas/Wire226" } },
+        "downstream": { "$ref": "#/components/schemas/Wire233" }
       },
       "required": ["taskId", "direct", "downstream"],
       "additionalProperties": false
     },
-    "Wire226": {
+    "Wire234": {
       "type": "object",
       "properties": {
         "taskId": { "type": "string" },
@@ -5329,7 +5498,7 @@
         "totalImpactedCount": { "type": "number" },
         "maxDepth": { "type": "number" },
         "impactedTaskIds": { "type": "array", "items": { "type": "string" } },
-        "depths": { "$ref": "#/components/schemas/Wire223" },
+        "depths": { "$ref": "#/components/schemas/Wire231" },
         "topologicalOrder": { "type": "array", "items": { "type": "string" } }
       },
       "required": [
@@ -5343,7 +5512,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire228": {
+    "Wire236": {
       "type": "object",
       "properties": {
         "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED", "ARCHIVED"] },
@@ -5367,23 +5536,23 @@
       ],
       "additionalProperties": false
     },
-    "Wire227": {
+    "Wire235": {
       "type": "object",
       "properties": {
-        "tenant": { "$ref": "#/components/schemas/Wire228" },
-        "membership": { "$ref": "#/components/schemas/Wire158" },
+        "tenant": { "$ref": "#/components/schemas/Wire236" },
+        "membership": { "$ref": "#/components/schemas/Wire165" },
         "accessToken": { "type": "string" }
       },
       "required": ["tenant", "membership", "accessToken"],
       "additionalProperties": false
     },
-    "Wire229": {
+    "Wire237": {
       "type": "object",
       "properties": { "name": { "type": "string" }, "slug": { "type": "string" } },
       "required": ["name"],
       "additionalProperties": false
     },
-    "Wire230": {
+    "Wire238": {
       "type": "object",
       "properties": {
         "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED", "ARCHIVED"] },
@@ -5396,7 +5565,19 @@
       "required": ["status", "id", "createdAt", "name", "updatedAt", "slug"],
       "additionalProperties": false
     },
-    "Wire233": {
+    "Wire239": {
+      "type": "object",
+      "properties": { "name": { "type": "string" } },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "Wire240": {
+      "type": "object",
+      "properties": { "name": { "type": "string" } },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "Wire243": {
       "type": "object",
       "properties": {
         "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED", "ARCHIVED"] },
@@ -5407,18 +5588,18 @@
       "required": ["status", "id", "name", "slug"],
       "additionalProperties": false
     },
-    "Wire232": {
+    "Wire242": {
       "type": "object",
       "properties": {
         "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "SUSPENDED", "REMOVED"] },
         "id": { "type": "string" },
-        "tenant": { "$ref": "#/components/schemas/Wire233" },
+        "tenant": { "$ref": "#/components/schemas/Wire243" },
         "role": { "type": "string", "enum": ["OWNER", "ADMIN", "MANAGER", "MEMBER", "VIEWER"] }
       },
       "required": ["status", "id", "tenant", "role"],
       "additionalProperties": false
     },
-    "Wire231": {
+    "Wire241": {
       "type": "object",
       "properties": {
         "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "DISABLED"] },
@@ -5429,7 +5610,7 @@
         "emailVerifiedAt": { "type": "string", "format": "date-time", "nullable": true },
         "email": { "type": "string" },
         "avatarUrl": { "type": "string", "nullable": true },
-        "memberships": { "type": "array", "items": { "$ref": "#/components/schemas/Wire232" } }
+        "memberships": { "type": "array", "items": { "$ref": "#/components/schemas/Wire242" } }
       },
       "required": [
         "status",
@@ -5444,7 +5625,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire234": {
+    "Wire244": {
       "type": "object",
       "properties": {
         "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "DISABLED"] },
@@ -5457,12 +5638,15 @@
       "required": ["status", "id", "name", "updatedAt", "email", "avatarUrl"],
       "additionalProperties": false
     },
-    "Wire235": {
+    "Wire245": {
       "type": "object",
-      "properties": { "name": { "type": "string" }, "avatarUrl": { "type": "string" } },
+      "properties": {
+        "name": { "type": "string" },
+        "avatarUrl": { "type": "string", "nullable": true }
+      },
       "additionalProperties": false
     },
-    "Wire236": {
+    "Wire246": {
       "type": "object",
       "properties": {
         "projectId": { "type": "string" },
@@ -5474,7 +5658,7 @@
       "required": ["projectId", "stale", "snapshot", "insights"],
       "additionalProperties": false
     },
-    "Wire239": {
+    "Wire249": {
       "type": "object",
       "properties": {
         "type": { "type": "string" },
@@ -5484,7 +5668,7 @@
       "required": ["type", "reason"],
       "additionalProperties": false
     },
-    "Wire240": {
+    "Wire250": {
       "type": "object",
       "properties": {
         "type": { "type": "string" },
@@ -5495,7 +5679,7 @@
       "required": ["type", "suggestedPriority"],
       "additionalProperties": false
     },
-    "Wire241": {
+    "Wire251": {
       "type": "object",
       "properties": {
         "type": { "type": "string" },
@@ -5506,18 +5690,18 @@
       "required": ["type", "steps"],
       "additionalProperties": false
     },
-    "Wire238": {
+    "Wire248": {
       "type": "object",
       "properties": {
         "recommendations": {
           "anyOf": [
-            { "type": "array", "items": { "$ref": "#/components/schemas/Wire239" } },
+            { "type": "array", "items": { "$ref": "#/components/schemas/Wire249" } },
             {
               "type": "array",
               "items": {
                 "anyOf": [
-                  { "$ref": "#/components/schemas/Wire240" },
-                  { "$ref": "#/components/schemas/Wire241" }
+                  { "$ref": "#/components/schemas/Wire250" },
+                  { "$ref": "#/components/schemas/Wire251" }
                 ]
               }
             }
@@ -5568,7 +5752,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire237": {
+    "Wire247": {
       "type": "object",
       "properties": {
         "projectId": { "type": "string" },
@@ -5589,12 +5773,12 @@
             { "type": "object", "enum": [null], "nullable": true }
           ]
         },
-        "insights": { "type": "array", "items": { "$ref": "#/components/schemas/Wire238" } }
+        "insights": { "type": "array", "items": { "$ref": "#/components/schemas/Wire248" } }
       },
       "required": ["projectId", "revision", "stale", "snapshot", "insights"],
       "additionalProperties": false
     },
-    "Wire243": {
+    "Wire253": {
       "type": "object",
       "properties": {
         "taskId": { "type": "string" },
@@ -5618,14 +5802,14 @@
       ],
       "additionalProperties": false
     },
-    "Wire242": {
+    "Wire252": {
       "type": "object",
       "properties": {
         "taskId": { "type": "string" },
         "stale": { "type": "boolean" },
         "impact": {
           "anyOf": [
-            { "$ref": "#/components/schemas/Wire243" },
+            { "$ref": "#/components/schemas/Wire253" },
             { "type": "object", "enum": [null], "nullable": true }
           ]
         }
@@ -5633,16 +5817,16 @@
       "required": ["taskId", "stale", "impact"],
       "additionalProperties": false
     },
-    "Wire244": {
+    "Wire254": {
       "type": "object",
       "properties": {
         "stale": { "type": "boolean" },
-        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire238" } }
+        "items": { "type": "array", "items": { "$ref": "#/components/schemas/Wire248" } }
       },
       "required": ["stale", "items"],
       "additionalProperties": false
     },
-    "Wire245": {
+    "Wire255": {
       "type": "object",
       "properties": {
         "status": {
@@ -5689,7 +5873,7 @@
       ],
       "additionalProperties": false
     },
-    "Wire246": {
+    "Wire256": {
       "type": "object",
       "properties": {
         "status": {
@@ -5701,7 +5885,7 @@
       "required": ["status"],
       "additionalProperties": false
     },
-    "Wire247": {
+    "Wire257": {
       "type": "object",
       "properties": {
         "runId": { "type": "string" },
@@ -5714,7 +5898,7 @@
       "required": ["runId", "approvalId", "status"],
       "additionalProperties": false
     },
-    "Wire248": {
+    "Wire258": {
       "type": "object",
       "properties": {
         "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] },
@@ -5723,7 +5907,7 @@
       },
       "additionalProperties": false
     },
-    "Wire249": {
+    "Wire259": {
       "type": "object",
       "properties": { "projectId": { "type": "string" }, "integrationId": { "type": "string" } },
       "required": ["projectId", "integrationId"],

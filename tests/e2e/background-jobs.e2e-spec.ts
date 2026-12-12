@@ -8,6 +8,7 @@ import request from 'supertest';
 import { AppModule } from '../../apps/api/src/app.module';
 import { configureApiApp } from '../../apps/api/src/app.setup';
 import { StructuredLoggerService } from '@nexora/observability';
+import type { MeetingEventsConsumer } from '../../apps/worker/src/consumers/meeting-events.consumer';
 import { ScheduledJobsService } from '../../apps/worker/src/services/scheduled-jobs.service';
 import { ScheduledNotificationsService } from '../../apps/api/src/modules/jobs/scheduled-notifications.service';
 import { JobsService } from '../../apps/api/src/modules/jobs/jobs.service';
@@ -244,11 +245,10 @@ describe('Durable jobs', () => {
 
   it('deduplicates recurring schedules and emits one reminder across repeated deadline checks', async () => {
     const logger = app.get(StructuredLoggerService);
-    const worker = new ScheduledJobsService(db, jobs, logger, app.get<AppEnv>(APP_ENV_TOKEN));
-    await Promise.all([
-      worker.schedule(tenantId),
-      new ScheduledJobsService(db, jobs, logger, app.get<AppEnv>(APP_ENV_TOKEN)).schedule(tenantId),
-    ]);
+    const meetings = { processJob: jest.fn() } as unknown as MeetingEventsConsumer;
+    const createWorker = () =>
+      new ScheduledJobsService(db, jobs, logger, meetings, app.get<AppEnv>(APP_ENV_TOKEN));
+    await Promise.all([createWorker().schedule(tenantId), createWorker().schedule(tenantId)]);
     expect(await db.backgroundJob.count({ where: { tenantId, kind: 'DEADLINES' } })).toBe(1);
     const project = await request(app.getHttpServer())
       .post('/v1/projects')

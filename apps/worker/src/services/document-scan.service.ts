@@ -31,6 +31,28 @@ export class DocumentScanService {
         throw new Error('INVALID_TEXT_ENCODING');
       }
     }
+    await this.inspectMalware(content);
+  }
+
+  async inspectRecording(content: Buffer, mimeType: string) {
+    const prefix = content.toString('ascii', 0, 12);
+    const valid =
+      mimeType === 'audio/wav'
+        ? prefix.startsWith('RIFF') && prefix.endsWith('WAVE')
+        : mimeType === 'audio/mpeg'
+          ? prefix.startsWith('ID3') ||
+            (content.length > 2 && content[0] === 0xff && (content[1]! & 0xe0) === 0xe0)
+          : mimeType === 'audio/mp4'
+            ? prefix.slice(4, 8) === 'ftyp'
+            : mimeType === 'audio/ogg'
+              ? prefix.startsWith('OggS')
+              : mimeType === 'audio/webm' &&
+                content.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+    if (!valid) throw new Error('RECORDING_TYPE_MISMATCH');
+    await this.inspectMalware(content);
+  }
+
+  private async inspectMalware(content: Buffer) {
     if (!this.env.MALWARE_SCANNER_HOST) {
       if (['development', 'test'].includes(this.env.NODE_ENV)) return;
       throw new Error('MALWARE_SCAN_UNAVAILABLE');

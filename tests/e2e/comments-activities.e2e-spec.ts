@@ -285,6 +285,55 @@ describe('Phase 4: Comments, Activities, Sanitization & Permissions (E2E)', () =
     });
   });
 
+  it('scopes reply parents and reactions to their authorized tenant and entity', async () => {
+    const http = request(app.getHttpServer());
+    const create = (
+      token: string,
+      entityType: string,
+      entityId: string,
+      content: string,
+      parentId?: string,
+    ) =>
+      http
+        .post('/v1/comments')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ entityType, entityId, content, parentId });
+    const parent = (await create(ownerAToken, 'TASK', taskAId, 'Phase 25 thread').expect(201)) as {
+      body: { id: string };
+    };
+    const reply = (await create(
+      memberAToken,
+      'TASK',
+      taskAId,
+      'Reply to Phase 25',
+      parent.body.id,
+    ).expect(201)) as { body: { id: string; parentId: string } };
+    expect(reply.body.parentId).toBe(parent.body.id);
+    await create(ownerAToken, 'PROJECT', projectAId, 'Invalid thread', parent.body.id).expect(404);
+    const path = `/v1/comments/${reply.body.id}/reactions/like`;
+    await http.put(path).set('Authorization', `Bearer ${ownerBToken}`).expect(404);
+    await http.put(path).set('Authorization', `Bearer ${viewerAToken}`).expect(403);
+    await Promise.all(
+      [1, 2].map(() => http.put(path).set('Authorization', `Bearer ${memberAToken}`).expect(200)),
+    );
+    const read = (token: string) =>
+      http
+        .get('/v1/comments')
+        .query({ entityType: 'TASK', entityId: taskAId })
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200) as PromiseLike<{ body: { items: { id: string; reactions: unknown[] }[] } }>;
+    expect(
+      (await read(memberAToken)).body.items.find((item) => item.id === reply.body.id)?.reactions,
+    ).toEqual([{ emoji: 'like', count: 1, selected: true }]);
+    expect(
+      (await read(ownerAToken)).body.items.find((item) => item.id === reply.body.id)?.reactions,
+    ).toEqual([{ emoji: 'like', count: 1, selected: false }]);
+    await http.delete(path).set('Authorization', `Bearer ${memberAToken}`).expect(200);
+    expect(
+      (await read(ownerAToken)).body.items.find((item) => item.id === reply.body.id)?.reactions,
+    ).toEqual([]);
+  });
+
   describe('Cross-Tenant Isolation for Comments & Activities', () => {
     it('should forbid cross-tenant comment creation', async () => {
       // Owner B attempts to comment on Task A (Tenant A)

@@ -10,6 +10,7 @@ import { PlanGenerationService } from '../planning/plan-generation.service';
 import { IntelligenceRecomputeService } from '../workspace-intelligence/recompute.service';
 import { ScheduledNotificationsService } from './scheduled-notifications.service';
 
+import { MeetingsService } from '../meetings/meetings.service';
 import { DocumentsService } from '../documents/documents.service';
 import { GovernanceService } from '../governance/governance.service';
 import { BillingService } from '../billing/billing.service';
@@ -29,12 +30,14 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
     private readonly billing: BillingService,
     private readonly governance: GovernanceService,
     private readonly documents: DocumentsService,
+    private readonly meetings: MeetingsService,
     logger: StructuredLoggerService,
   ) {
     this.runner = new BackgroundJobRunner(
       jobs,
       [
         'DOCUMENT_UPLOAD_EXPIRE',
+        'MEETING_RECORDING_EXPIRE',
         'WORKSPACE_DELETE',
         'WORKSPACE_RETENTION',
         'BILLING_RECONCILE',
@@ -67,6 +70,7 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
     if (job.kind === 'WORKSPACE_DELETE' || job.kind === 'WORKSPACE_RETENTION')
       return this.governance.execute(job);
     if (job.kind === 'DOCUMENT_UPLOAD_EXPIRE') return this.documents.expireUpload(job);
+    if (job.kind === 'MEETING_RECORDING_EXPIRE') return this.meetings.expireRecording(job);
     if (job.kind === 'BILLING_RECONCILE') return this.billing.reconcile(job);
     if (job.kind === 'BILLING_GRACE_EXPIRE') return this.billing.expireGrace(job);
     if (job.kind === 'WORKSPACE_INTELLIGENCE') return this.intelligence.execute(job);

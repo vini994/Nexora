@@ -22,6 +22,8 @@ import { StructuredLoggerService } from '@nexora/observability';
 import { RedisService } from '@nexora/redis';
 import type { Server, Socket } from 'socket.io';
 import { PresenceService } from './presence.service';
+
+const validResourceId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 import { type AuthenticatedSocketUser, RealtimeAuthService } from './realtime-auth.service';
 
 interface SocketWithAuth extends Socket {
@@ -205,6 +207,21 @@ export class RealtimeGateway
         !(await this.authService.canAccessTask(user.actor, user.tenant.tenantId, taskId))
       )
         continue;
+      if (parsed.event.startsWith('comment.')) {
+        const targetType = scope === 'entity' ? id : data.entityType;
+        const targetId = scope === 'entity' ? resource : data.entityId;
+        if (
+          !targetType ||
+          !targetId ||
+          !(await this.authService.canReadComments(
+            user.actor,
+            user.tenant.tenantId,
+            targetType,
+            targetId,
+          ))
+        )
+          continue;
+      }
       if (!socket.rooms.has(channel)) continue;
       const workspace = WorkspaceEventSchema.safeParse({
         version: WORKSPACE_PROTOCOL_VERSION,
@@ -273,7 +290,7 @@ export class RealtimeGateway
         `WebSocket disconnected: ${client.id} (user: ${user.actor.userId})`,
         RealtimeGateway.name,
       );
-      await this.presenceService.markOffline(user.tenant.tenantId, user.actor.userId);
+      // TTL handles disconnects across replicas without clearing another open tab.
     }
   }
 
@@ -294,12 +311,20 @@ export class RealtimeGateway
     const user = await this.currentUser(client);
     if (!user) return { status: 'unauthorized' };
 
+    const resource = data?.activeResource;
+    const authorized =
+      typeof resource?.id === 'string' &&
+      validResourceId.test(resource.id) &&
+      (resource.type === 'TASK'
+        ? await this.authService.canAccessTask(user.actor, user.tenant.tenantId, resource.id)
+        : resource.type === 'PROJECT' &&
+          (await this.authService.canAccessProject(user.actor, user.tenant.tenantId, resource.id)));
     const presence = await this.presenceService.heartbeat({
       tenantId: user.tenant.tenantId,
       userId: user.actor.userId,
       userName: user.actor.name,
-      status: data?.status ?? 'ONLINE',
-      activeResource: data?.activeResource,
+      status: data?.status === 'AWAY' ? 'AWAY' : 'ONLINE',
+      activeResource: authorized ? resource : undefined,
     });
 
     return { status: 'ok', presence };
@@ -313,10 +338,7 @@ export class RealtimeGateway
     const user = await this.currentUser(client);
     if (!user) return { error: 'UNAUTHORIZED' };
 
-    if (
-      typeof data?.projectId !== 'string' ||
-      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.projectId)
-    )
+    if (typeof data?.projectId !== 'string' || !validResourceId.test(data.projectId))
       return { error: 'INVALID_RESOURCE_ID' };
     const hasAccess = await this.authService.canAccessProject(
       user.actor,
@@ -348,10 +370,7 @@ export class RealtimeGateway
     const user = await this.currentUser(client);
     if (!user) return { error: 'UNAUTHORIZED' };
 
-    if (
-      typeof data?.taskId !== 'string' ||
-      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.taskId)
-    )
+    if (typeof data?.taskId !== 'string' || !validResourceId.test(data.taskId))
       return { error: 'INVALID_RESOURCE_ID' };
     const hasAccess = await this.authService.canAccessTask(
       user.actor,
@@ -371,6 +390,30 @@ export class RealtimeGateway
     await this.ensureRedisSubscribed(taskCommentsChannel);
 
     return { status: 'subscribed', taskId: data.taskId };
+  }
+
+  @SubscribeMessage('subscribe:comments')
+  async subscribeComments(
+    @ConnectedSocket() client: SocketWithAuth,
+    @MessageBody() data: { entityType: string; entityId: string },
+  ) {
+    const user = await this.currentUser(client);
+    if (!user) return { error: 'UNAUTHORIZED' };
+    if (typeof data?.entityId !== 'string' || !validResourceId.test(data.entityId))
+      return { error: 'INVALID_RESOURCE_ID' };
+    if (
+      !(await this.authService.canReadComments(
+        user.actor,
+        user.tenant.tenantId,
+        data.entityType,
+        data.entityId,
+      ))
+    )
+      return { error: 'FORBIDDEN' };
+    const channel = `entity:${data.entityType}:${data.entityId}:comments`;
+    await client.join(channel);
+    await this.ensureRedisSubscribed(channel);
+    return { status: 'subscribed' };
   }
 
   @SubscribeMessage('unsubscribe')

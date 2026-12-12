@@ -95,36 +95,37 @@ model Tenant {
 }
 
 model User {
-  sessions AuthSession[]
-  emailVerifiedAt DateTime? @map("email_verified_at")
-  id           String     @id @default(uuid()) @db.Uuid
-  email        String     @unique @db.VarChar(255)
-  passwordHash String     @map("password_hash") @db.Text
-  name         String     @db.VarChar(120)
-  avatarUrl    String?    @map("avatar_url") @db.VarChar(512)
-  status       UserStatus @default(ACTIVE)
-  createdAt    DateTime   @default(now()) @map("created_at")
-  updatedAt    DateTime   @updatedAt @map("updated_at")
+  sessions        AuthSession[]
+  emailVerifiedAt DateTime?     @map("email_verified_at")
+  id              String        @id @default(uuid()) @db.Uuid
+  email           String        @unique @db.VarChar(255)
+  passwordHash    String        @map("password_hash") @db.Text
+  name            String        @db.VarChar(120)
+  avatarUrl       String?       @map("avatar_url") @db.VarChar(512)
+  status          UserStatus    @default(ACTIVE)
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
 
-  memberships    Membership[]
-  auditLogs      AuditLog[]
-  ownedProjects  Project[]       @relation("ProjectOwner")
-  createdProjects Project[]      @relation("ProjectCreator")
-  projectMembers ProjectMember[]
-  assignedTasks  Task[]          @relation("TaskAssignee")
-  createdTasks   Task[]          @relation("TaskCreator")
-  comments       Comment[]
-  uploadedDocuments Document[]   @relation("DocumentUploader")
-  createdMeetings Meeting[]      @relation("MeetingCreator")
-  createdDecisions Decision[]    @relation("DecisionCreator")
-  actionItems    MeetingActionItem[] @relation("ActionItemOwner")
-  aiUsageRecords AiUsageRecord[]
-  agentRuns      AgentRun[]
-  approvedActions AgentAction[]  @relation("ActionApprover")
-  approvedApprovals AgentApproval[] @relation("ApprovalApprover")
-  notifications  Notification[]
+  memberships             Membership[]
+  auditLogs               AuditLog[]
+  ownedProjects           Project[]                @relation("ProjectOwner")
+  createdProjects         Project[]                @relation("ProjectCreator")
+  projectMembers          ProjectMember[]
+  assignedTasks           Task[]                   @relation("TaskAssignee")
+  createdTasks            Task[]                   @relation("TaskCreator")
+  comments                Comment[]
+  commentReactions        CommentReaction[]
+  uploadedDocuments       Document[]               @relation("DocumentUploader")
+  createdMeetings         Meeting[]                @relation("MeetingCreator")
+  createdDecisions        Decision[]               @relation("DecisionCreator")
+  actionItems             MeetingActionItem[]      @relation("ActionItemOwner")
+  aiUsageRecords          AiUsageRecord[]
+  agentRuns               AgentRun[]
+  approvedActions         AgentAction[]            @relation("ActionApprover")
+  approvedApprovals       AgentApproval[]          @relation("ApprovalApprover")
+  notifications           Notification[]
   notificationPreferences NotificationPreference[]
-  createdAutomationRules  AutomationRule[] @relation("RuleCreator")
+  createdAutomationRules  AutomationRule[]         @relation("RuleCreator")
 
   @@map("users")
 }
@@ -369,6 +370,7 @@ model Comment {
   authorId   String            @map("author_id") @db.Uuid
   entityType CommentEntityType @map("entity_type")
   entityId   String            @map("entity_id") @db.Uuid
+  parentId   String?           @map("parent_id") @db.Uuid
   content    String            @db.Text
   version    Int               @default(1)
   createdAt  DateTime          @default(now()) @map("created_at")
@@ -378,10 +380,28 @@ model Comment {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   author User   @relation(fields: [authorId], references: [id], onDelete: Restrict)
 
+  parent    Comment?          @relation("CommentThread", fields: [tenantId, entityType, entityId, parentId], references: [tenantId, entityType, entityId, id], onDelete: NoAction, onUpdate: NoAction, map: "comments_thread_target_fkey")
+  replies   Comment[]         @relation("CommentThread")
+  reactions CommentReaction[]
+
+  @@unique([tenantId, entityType, entityId, id], map: "comments_thread_target_key")
+  @@index([tenantId, entityType, entityId, parentId], map: "comments_thread_parent_idx")
   @@index([tenantId, entityType, entityId, createdAt])
   @@index([tenantId, authorId, createdAt])
   @@index([tenantId, createdAt])
   @@map("comments")
+}
+
+model CommentReaction {
+  commentId String  @map("comment_id") @db.Uuid
+  userId    String  @map("user_id") @db.Uuid
+  emoji     String  @db.VarChar(16)
+  comment   Comment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([commentId, userId, emoji])
+  @@index([userId])
+  @@map("comment_reactions")
 }
 
 model Activity {
@@ -524,29 +544,36 @@ enum MeetingStatus {
 }
 
 model Meeting {
-  id              String        @id @default(uuid()) @db.Uuid
-  tenantId        String        @map("tenant_id") @db.Uuid
-  projectId       String?       @map("project_id") @db.Uuid
-  title           String        @db.VarChar(255)
-  description     String?       @db.Text
-  scheduledAt     DateTime?     @map("scheduled_at")
-  durationSeconds Int?          @map("duration_seconds")
-  status          MeetingStatus @default(SCHEDULED)
-  recordingUrl    String?       @map("recording_url") @db.VarChar(1024)
-  transcriptId    String?       @unique @map("transcript_id") @db.Uuid
-  errorReason     String?       @map("error_reason") @db.Text
-  createdBy       String        @map("created_by") @db.Uuid
-  createdAt       DateTime      @default(now()) @map("created_at")
-  updatedAt       DateTime      @updatedAt @map("updated_at")
-  deletedAt       DateTime?     @map("deleted_at")
+  id                       String        @id @default(uuid()) @db.Uuid
+  tenantId                 String        @map("tenant_id") @db.Uuid
+  projectId                String?       @map("project_id") @db.Uuid
+  title                    String        @db.VarChar(255)
+  description              String?       @db.Text
+  summary                  String?       @db.Text
+  recordingUploadId        String?       @map("recording_upload_id") @db.Uuid
+  recordingUploadSize      Int?          @map("recording_upload_size")
+  recordingUploadMime      String?       @map("recording_upload_mime") @db.VarChar(64)
+  recordingUploadExpiresAt DateTime?     @map("recording_upload_expires_at")
+  recordingVerifiedAt      DateTime?     @map("recording_verified_at")
+  recordingEventId         String?       @map("recording_event_id") @db.Uuid
+  scheduledAt              DateTime?     @map("scheduled_at")
+  durationSeconds          Int?          @map("duration_seconds")
+  status                   MeetingStatus @default(SCHEDULED)
+  recordingUrl             String?       @map("recording_url") @db.VarChar(1024)
+  transcriptId             String?       @unique @map("transcript_id") @db.Uuid
+  errorReason              String?       @map("error_reason") @db.Text
+  createdBy                String        @map("created_by") @db.Uuid
+  createdAt                DateTime      @default(now()) @map("created_at")
+  updatedAt                DateTime      @updatedAt @map("updated_at")
+  deletedAt                DateTime?     @map("deleted_at")
 
-  tenant          Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  project         Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  creator         User          @relation("MeetingCreator", fields: [createdBy], references: [id], onDelete: Restrict)
-  transcript      Transcript?   @relation("MeetingTranscript", fields: [transcriptId], references: [id], onDelete: SetNull)
-  decisions       MeetingDecision[]
-  actionItems     MeetingActionItem[]
-  risks           MeetingRisk[]
+  tenant      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project     Project?            @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  creator     User                @relation("MeetingCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  transcript  Transcript?         @relation("MeetingTranscript", fields: [transcriptId], references: [id], onDelete: SetNull)
+  decisions   MeetingDecision[]
+  actionItems MeetingActionItem[]
+  risks       MeetingRisk[]
 
   @@index([tenantId, projectId, status])
   @@index([tenantId, createdAt])

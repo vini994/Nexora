@@ -3,6 +3,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsEnum,
+  IsIn,
   IsInt,
   IsISO8601,
   IsOptional,
@@ -97,7 +98,33 @@ export class AttachRecordingDto implements AttachRecordingInput {
   })
   @IsString()
   @MinLength(1)
+  @MaxLength(1024)
   recordingUrl!: string;
+}
+
+export const RECORDING_MIME_TYPES = [
+  'audio/mpeg',
+  'audio/mp4',
+  'audio/wav',
+  'audio/webm',
+  'audio/ogg',
+] as const;
+export const MAX_RECORDING_BYTES = 25 * 1024 * 1024;
+
+export class ReserveRecordingDto {
+  @ApiProperty({ enum: RECORDING_MIME_TYPES })
+  @IsIn(RECORDING_MIME_TYPES)
+  mimeType!: (typeof RECORDING_MIME_TYPES)[number];
+
+  @IsInt()
+  @Min(1)
+  @Max(MAX_RECORDING_BYTES)
+  sizeBytes!: number;
+}
+
+export class ConfirmRecordingDto {
+  @IsUUID('4')
+  uploadId!: string;
 }
 
 export class ConvertActionItemDto implements ConvertActionItemInput {

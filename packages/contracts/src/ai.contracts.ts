@@ -17,6 +17,7 @@ export const RagQuerySchema = z.object({
     .min(1, 'Query cannot be empty')
     .max(2000, 'Query exceeds 2000 characters'),
   projectId: z.string().uuid('Project ID must be a valid UUID').optional(),
+  previousQuestions: z.array(z.string().max(500)).max(3).optional(),
   maxTokens: z.number().int().min(50).max(4000).optional().default(1000),
   temperature: z.number().min(0).max(1).optional().default(0.2),
 });
@@ -27,6 +28,7 @@ export const CitationDtoSchema = z.object({
   entityId: z.string(),
   title: z.string(),
   snippet: z.string(),
+  projectId: z.string().optional(),
   url: z.string().optional(),
 });
 export type CitationDto = z.infer<typeof CitationDtoSchema>;

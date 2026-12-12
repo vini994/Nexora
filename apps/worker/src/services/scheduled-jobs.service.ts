@@ -2,6 +2,7 @@ import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@ne
 import { APP_ENV_TOKEN, type AppEnv } from '@nexora/config';
 import { BackgroundJobsService, PrismaService, type JobClaim } from '@nexora/database';
 import { BackgroundJobRunner } from '@nexora/events';
+import { MeetingEventsConsumer } from '../consumers/meeting-events.consumer';
 import { StructuredLoggerService } from '@nexora/observability';
 
 @Injectable()
@@ -13,11 +14,12 @@ export class ScheduledJobsService implements OnModuleInit, OnModuleDestroy {
     private readonly db: PrismaService,
     jobs: BackgroundJobsService,
     logger: StructuredLoggerService,
+    private readonly meetings: MeetingEventsConsumer,
     @Inject(APP_ENV_TOKEN) private readonly env: AppEnv,
   ) {
     this.runner = new BackgroundJobRunner(
       jobs,
-      ['EXPIRE_APPROVALS', 'SEARCH_MAINTENANCE'],
+      ['EXPIRE_APPROVALS', 'SEARCH_MAINTENANCE', 'MEETING_RECORDING_PROCESS'],
       (job) => this.execute(jobs, job),
       (error) =>
         logger.error(
@@ -95,6 +97,7 @@ export class ScheduledJobsService implements OnModuleInit, OnModuleDestroy {
   }
 
   private execute(jobs: BackgroundJobsService, job: JobClaim) {
+    if (job.kind === 'MEETING_RECORDING_PROCESS') return this.meetings.processJob(job);
     return jobs.complete(job, async (tx) => {
       if (job.kind === 'EXPIRE_APPROVALS') {
         const { count } = await tx.agentApproval.updateMany({

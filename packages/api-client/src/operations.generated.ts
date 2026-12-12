@@ -14,7 +14,7 @@ export interface Schemas {
     meta: { requestId: string; timestamp: string; path: string; statusCode: number };
   };
   ApproveActionRequestDto: { approved: boolean; rejectionReason?: string };
-  AssignTaskDto: { version: number; assigneeId?: Record<string, never> | null };
+  AssignTaskDto: { version: number; assigneeId?: string | null };
   AttachRecordingDto: { recordingUrl: string };
   BillingPlanDto: {
     plan: 'FREE' | 'PRO' | 'ENTERPRISE';
@@ -38,6 +38,7 @@ export interface Schemas {
   };
   CheckoutDto: { plan: 'PRO' | 'ENTERPRISE' };
   CompletePasswordResetDto: { password: string; token: string };
+  ConfirmRecordingDto: { uploadId: string };
   ConvertActionItemDto: { projectId?: string; priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT' };
   CreateAgentRunRequestDto: {
     defer?: boolean;
@@ -63,6 +64,7 @@ export interface Schemas {
     entityType: 'TASK' | 'PROJECT' | 'MEETING' | 'DOCUMENT';
     entityId: string;
     content: string;
+    parentId?: string;
     mentionedUserIds?: Array<string>;
   };
   CreateDependencyDto: {
@@ -85,6 +87,7 @@ export interface Schemas {
   CreateTaskDto: {
     projectId: string;
     parentTaskId?: string;
+    isMilestone?: boolean;
     title: string;
     description?: string;
     status?: 'BACKLOG' | 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'IN_REVIEW' | 'DONE' | 'CANCELLED';
@@ -141,10 +144,11 @@ export interface Schemas {
   ProposeMitigationDto: {
     priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
     dueDate?: string;
-    assigneeId?: Record<string, never> | null;
+    assigneeId?: string | null;
   };
   RagQueryRequestDto: {
     query: string;
+    previousQuestions?: Array<string>;
     projectId?: string;
     maxTokens?: number;
     temperature?: number;
@@ -163,11 +167,16 @@ export interface Schemas {
     tenantSlug?: string;
   };
   RejectApprovalRequestDto: { reason?: string };
-  RetentionDto: { deletedDocumentRetentionDays: Record<string, never> | null };
+  ReserveRecordingDto: {
+    mimeType: 'audio/mpeg' | 'audio/mp4' | 'audio/wav' | 'audio/webm' | 'audio/ogg';
+    sizeBytes: number;
+  };
+  RetentionDto: { deletedDocumentRetentionDays: number | null };
   ReviewInsightDto: {
     status: 'OPEN' | 'ACKNOWLEDGED' | 'DISMISSED' | 'RESOLVED' | 'CONFIRMED';
     feedback?: string;
   };
+  SetAutomationEnabledDto: { enabled: boolean };
   SimulateBillingDto: {
     action:
       | 'ACTIVATE'
@@ -231,7 +240,7 @@ export interface Schemas {
       | 'BILLING_UPDATE'
     >;
   };
-  UpdateProfileDto: { name?: string; avatarUrl?: string };
+  UpdateProfileDto: { name?: string; avatarUrl?: string | null };
   UpdateProjectDto: {
     version: number;
     name?: string;
@@ -244,9 +253,9 @@ export interface Schemas {
     description?: string;
     status?: 'BACKLOG' | 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'IN_REVIEW' | 'DONE' | 'CANCELLED';
     priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
-    assigneeId?: Record<string, never> | null;
+    assigneeId?: string | null;
     startDate?: string;
-    dueDate?: string;
+    dueDate?: string | null;
     estimatedHours?: number;
     actualHours?: number;
   };
@@ -255,6 +264,7 @@ export interface Schemas {
     monthlyCostBudget?: number;
     hardLimitEnabled?: boolean;
   };
+  UpdateTenantDto: { name: string };
   UpsertProjectMemberDto: { userId: string; role: 'OWNER' | 'EDITOR' | 'COMMENTER' | 'VIEWER' };
   UsageMetricDto: { used: string; limit: number; overLimit: boolean };
   UsageMetricsDto: {
@@ -268,18 +278,32 @@ export interface Schemas {
   UsagePeriodDto: { start: string; end: string };
   Wire1: { status: 'ok'; service: string; timestamp: string; uptimeSeconds: number };
   Wire10: { goal: string; thought: string; steps: Array<Schemas['Wire11']> };
-  Wire100: { items: Array<Schemas['Wire85']>; nextCursor: string | null; kind: 'nodes' };
-  Wire101: { items: Array<Schemas['Wire97']>; nextCursor: string | null; kind: 'edges' };
-  Wire102: {
-    generatedAt: string;
-    tasks: Schemas['Wire103'];
-    deadlines: Array<Schemas['Wire85']>;
-    meetings: Array<Schemas['Wire87']>;
-    notifications: Array<Schemas['Wire104']>;
-    mentions: Array<Schemas['Wire104']>;
+  Wire100: {
+    revision: number;
+    appliedRevision: number;
+    stale: boolean;
+    updatedAt: string;
+    insights: Array<Schemas['Wire101']>;
   };
-  Wire103: { items: Array<Schemas['Wire85']>; nextCursor: string | null };
+  Wire101: {
+    updatedAt: string;
+    status: 'OPEN' | 'ACKNOWLEDGED' | 'DISMISSED' | 'RESOLVED' | 'CONFIRMED';
+    id: string;
+    kind: string;
+    revision: number;
+  };
+  Wire102: { items: Array<Schemas['Wire87']>; nextCursor: string | null; kind: 'nodes' };
+  Wire103: { items: Array<Schemas['Wire99']>; nextCursor: string | null; kind: 'edges' };
   Wire104: {
+    generatedAt: string;
+    tasks: Schemas['Wire105'];
+    deadlines: Array<Schemas['Wire87']>;
+    meetings: Array<Schemas['Wire89']>;
+    notifications: Array<Schemas['Wire106']>;
+    mentions: Array<Schemas['Wire106']>;
+  };
+  Wire105: { items: Array<Schemas['Wire87']>; nextCursor: string | null };
+  Wire106: {
     projectId: string | null;
     createdAt: string;
     type:
@@ -302,9 +326,9 @@ export interface Schemas {
     title: string;
     body: string;
   };
-  Wire105: { items: Array<Schemas['Wire106']>; nextCursor: string | null };
-  Wire106: {
-    estimatedCost: Schemas['Wire107'];
+  Wire107: { items: Array<Schemas['Wire108']>; nextCursor: string | null };
+  Wire108: {
+    estimatedCost: Schemas['Wire109'];
     createdAt: string;
     updatedAt: string;
     status:
@@ -324,18 +348,7 @@ export interface Schemas {
     totalSteps: number;
     totalTokens: number;
   };
-  Wire107: { amount: string; currency: 'USD' };
-  Wire108: { items: Array<Schemas['Wire109']>; nextCursor: string | null };
-  Wire109: {
-    projectId: string | null;
-    status: 'PENDING';
-    requestedAt: string;
-    expiresAt: string;
-    id: string;
-    riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-    toolName: string;
-    agentRunId: string;
-  };
+  Wire109: { amount: string; currency: 'USD' };
   Wire11: {
     stepIndex: number;
     toolName: string;
@@ -345,25 +358,36 @@ export interface Schemas {
     requiresApproval: boolean;
     idempotencyKey: string;
   };
-  Wire110: {
+  Wire110: { items: Array<Schemas['Wire111']>; nextCursor: string | null };
+  Wire111: {
+    projectId: string | null;
+    status: 'PENDING';
+    requestedAt: string;
+    expiresAt: string;
+    id: string;
+    riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+    toolName: string;
+    agentRunId: string;
+  };
+  Wire112: {
     scope: 'TENANT' | 'PERSONAL';
     from: string;
     until: string;
     records: number;
     tokens: number;
-    estimatedCost: Schemas['Wire107'];
-    byModel: Array<Schemas['Wire111']>;
+    estimatedCost: Schemas['Wire109'];
+    byModel: Array<Schemas['Wire113']>;
   };
-  Wire111: { provider: string; model: string; tokens: number; estimatedCost: Schemas['Wire107'] };
-  Wire112: {
+  Wire113: { provider: string; model: string; tokens: number; estimatedCost: Schemas['Wire109'] };
+  Wire114: {
     documentId: string;
     uploadUrl: string;
-    requiredHeaders?: Schemas['Wire113'];
+    requiredHeaders?: Schemas['Wire115'];
     storageKey: string;
     expiresInSeconds: number;
   };
-  Wire113: { [key: string]: string };
-  Wire114: {
+  Wire115: { [key: string]: string };
+  Wire116: {
     projectId: string;
     name: string;
     mimeType:
@@ -377,7 +401,7 @@ export interface Schemas {
       | 'image/jpeg';
     sizeBytes: number;
   };
-  Wire115: {
+  Wire117: {
     id: string;
     tenantId: string;
     projectId: string;
@@ -388,8 +412,8 @@ export interface Schemas {
     status: 'FAILED' | 'PROCESSING' | 'PROCESSED' | 'UPLOADING' | 'UPLOADED';
     createdAt: string;
   };
-  Wire116: { items: Array<Schemas['Wire117']>; nextCursor: string | null; hasMore: boolean };
-  Wire117: {
+  Wire118: { items: Array<Schemas['Wire119']>; nextCursor: string | null; hasMore: boolean };
+  Wire119: {
     id: string;
     tenantId: string;
     projectId: string;
@@ -404,16 +428,16 @@ export interface Schemas {
     createdAt: string;
     updatedAt: string;
   };
-  Wire118: {
+  Wire12: { [key: string]: unknown };
+  Wire120: {
     documentId: string;
     downloadUrl: string;
     expiresInSeconds: number;
     fileName: string;
     mimeType: string;
   };
-  Wire119: { success: boolean };
-  Wire12: { [key: string]: unknown };
-  Wire120: {
+  Wire121: { success: boolean };
+  Wire122: {
     id: string;
     documentId: string;
     chunkIndex: number;
@@ -422,21 +446,21 @@ export interface Schemas {
     metadata?: Schemas['Wire12'] | null;
     createdAt: string;
   };
-  Wire121: { deletedDocumentRetentionDays: number | null };
-  Wire122: { deletedDocumentRetentionDays: number | null };
   Wire123: { deletedDocumentRetentionDays: number | null };
-  Wire124: {
+  Wire124: { deletedDocumentRetentionDays: number | null };
+  Wire125: { deletedDocumentRetentionDays: number | null };
+  Wire126: {
     collection: 'memberships' | 'comments' | 'projects' | 'tasks' | 'documents' | 'meetings';
     records:
-      | Array<Schemas['Wire125']>
-      | Array<Schemas['Wire126']>
       | Array<Schemas['Wire127']>
       | Array<Schemas['Wire128']>
       | Array<Schemas['Wire129']>
-      | Array<Schemas['Wire131']>;
+      | Array<Schemas['Wire130']>
+      | Array<Schemas['Wire131']>
+      | Array<Schemas['Wire133']>;
     next: string | null;
   };
-  Wire125: {
+  Wire127: {
     status: 'PLANNING' | 'COMPLETED' | 'ACTIVE' | 'ARCHIVED' | 'ON_HOLD';
     id: string;
     tenantId: string;
@@ -450,7 +474,7 @@ export interface Schemas {
     ownerId: string;
     createdBy: string;
   };
-  Wire126: {
+  Wire128: {
     status: 'CANCELLED' | 'BACKLOG' | 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'IN_REVIEW' | 'DONE';
     id: string;
     tenantId: string;
@@ -471,7 +495,7 @@ export interface Schemas {
     estimatedHours: number | null;
     actualHours: number | null;
   };
-  Wire127: {
+  Wire129: {
     id: string;
     tenantId: string;
     entityType: 'TASK' | 'PROJECT' | 'MEETING' | 'DOCUMENT';
@@ -482,39 +506,7 @@ export interface Schemas {
     content: string;
     deletedAt: string | null;
     authorId: string;
-  };
-  Wire128: {
-    status:
-      | 'COMPLETED'
-      | 'FAILED'
-      | 'CANCELLED'
-      | 'IN_PROGRESS'
-      | 'SCHEDULED'
-      | 'PROCESSING'
-      | 'PROCESSED';
-    id: string;
-    tenantId: string;
-    createdAt: string;
-    projectId: string | null;
-    title: string;
-    description: string | null;
-    updatedAt: string;
-    deletedAt: string | null;
-    createdBy: string;
-    scheduledAt: string | null;
-    durationSeconds: number | null;
-    transcriptId: string | null;
-    errorReason: string | null;
-  };
-  Wire129: {
-    user: Schemas['Wire130'];
-    status: 'ACTIVE' | 'INVITED' | 'SUSPENDED' | 'REMOVED';
-    id: string;
-    tenantId: string;
-    createdAt: string;
-    userId: string;
-    updatedAt: string;
-    role: 'OWNER' | 'ADMIN' | 'MANAGER' | 'MEMBER' | 'VIEWER';
+    parentId: string | null;
   };
   Wire13: {
     id: string;
@@ -543,8 +535,42 @@ export interface Schemas {
     createdAt: string;
     updatedAt: string;
   };
-  Wire130: { name: string; email: string };
+  Wire130: {
+    status:
+      | 'COMPLETED'
+      | 'FAILED'
+      | 'CANCELLED'
+      | 'IN_PROGRESS'
+      | 'SCHEDULED'
+      | 'PROCESSING'
+      | 'PROCESSED';
+    id: string;
+    tenantId: string;
+    createdAt: string;
+    projectId: string | null;
+    title: string;
+    description: string | null;
+    updatedAt: string;
+    deletedAt: string | null;
+    createdBy: string;
+    summary: string | null;
+    scheduledAt: string | null;
+    durationSeconds: number | null;
+    transcriptId: string | null;
+    errorReason: string | null;
+  };
   Wire131: {
+    user: Schemas['Wire132'];
+    status: 'ACTIVE' | 'INVITED' | 'SUSPENDED' | 'REMOVED';
+    id: string;
+    tenantId: string;
+    createdAt: string;
+    userId: string;
+    updatedAt: string;
+    role: 'OWNER' | 'ADMIN' | 'MANAGER' | 'MEMBER' | 'VIEWER';
+  };
+  Wire132: { name: string; email: string };
+  Wire133: {
     sizeBytes: string;
     status: 'FAILED' | 'PROCESSING' | 'PROCESSED' | 'UPLOADING' | 'UPLOADED';
     id: string;
@@ -555,9 +581,9 @@ export interface Schemas {
     mimeType: string;
     uploadedBy: string;
   };
-  Wire132: { scheduledAt: string };
-  Wire133: { slug: string; password: string };
-  Wire134: {
+  Wire134: { scheduledAt: string };
+  Wire135: { slug: string; password: string };
+  Wire136: {
     id: string;
     tenantId: string;
     provider: 'GITHUB' | 'GOOGLE_CALENDAR';
@@ -567,11 +593,9 @@ export interface Schemas {
     createdAt: string;
     updatedAt: string;
   };
-  Wire135: { authorizationUrl: string; state: string };
-  Wire136: { code: string; state: string; redirectUri?: string };
-  Wire137: { syncedCount: number; nextCursor?: string; hasMore: boolean };
-  Wire138: { fullResync?: boolean };
-  Wire139: { success: boolean };
+  Wire137: { authorizationUrl: string; state: string };
+  Wire138: { code: string; state: string; redirectUri?: string };
+  Wire139: { syncedCount: number; nextCursor?: string; hasMore: boolean };
   Wire14: {
     defer?: boolean;
     prompt: string;
@@ -579,9 +603,11 @@ export interface Schemas {
     projectId?: string;
     options?: Schemas['Wire15'];
   };
-  Wire140: { success: boolean };
-  Wire141: { status: string; deliveryId?: string; eventsProcessed?: number };
-  Wire142: {
+  Wire140: { fullResync?: boolean };
+  Wire141: { success: boolean };
+  Wire142: { success: boolean };
+  Wire143: { status: string; deliveryId?: string; eventsProcessed?: number };
+  Wire144: {
     status: 'FAILED' | 'CANCELLED' | 'PENDING' | 'RUNNING' | 'SUCCEEDED';
     result: string | number | false | true | Schemas['Wire7'] | Schemas['Wire8'] | null;
     id: string;
@@ -598,7 +624,10 @@ export interface Schemas {
     failureMessage: string | null;
     manualRetries: number;
   };
-  Wire143: {
+  Wire145: {
+    summary?: string | null;
+    hasManagedRecording?: boolean;
+    recordingUploadId?: string | null;
     id: string;
     tenantId: string;
     projectId?: string | null;
@@ -620,23 +649,23 @@ export interface Schemas {
     createdBy: string;
     createdAt: string;
     updatedAt: string;
-    transcript?: Schemas['Wire144'] | null;
-    decisions?: Array<Schemas['Wire146']>;
-    actionItems?: Array<Schemas['Wire147']>;
-    risks?: Array<Schemas['Wire148']>;
+    transcript?: Schemas['Wire146'] | null;
+    decisions?: Array<Schemas['Wire148']>;
+    actionItems?: Array<Schemas['Wire149']>;
+    risks?: Array<Schemas['Wire150']>;
   };
-  Wire144: {
+  Wire146: {
     id: string;
     rawText?: string | null;
     language?: string | null;
     durationSeconds?: number | null;
     wordCount?: number | null;
     status: 'COMPLETED' | 'FAILED' | 'PENDING' | 'PROCESSING';
-    segments?: Array<Schemas['Wire145']>;
+    segments?: Array<Schemas['Wire147']>;
     createdAt: string;
     updatedAt: string;
   };
-  Wire145: {
+  Wire147: {
     id: string;
     segmentIndex: number;
     speaker?: string | null;
@@ -646,7 +675,7 @@ export interface Schemas {
     confidence?: number | null;
     createdAt: string;
   };
-  Wire146: {
+  Wire148: {
     id: string;
     title: string;
     description?: string | null;
@@ -654,7 +683,7 @@ export interface Schemas {
     confidence?: number | null;
     createdAt: string;
   };
-  Wire147: {
+  Wire149: {
     id: string;
     title: string;
     description?: string | null;
@@ -665,7 +694,8 @@ export interface Schemas {
     taskId?: string | null;
     createdAt: string;
   };
-  Wire148: {
+  Wire15: { autoApproveLowRisk?: boolean; maxSteps?: number };
+  Wire150: {
     id: string;
     title: string;
     description?: string | null;
@@ -673,16 +703,15 @@ export interface Schemas {
     mitigation?: string | null;
     createdAt: string;
   };
-  Wire149: {
+  Wire151: {
     title: string;
     description?: string;
     projectId?: string;
     scheduledAt?: string;
     durationSeconds?: number;
   };
-  Wire15: { autoApproveLowRisk?: boolean; maxSteps?: number };
-  Wire150: { items: Array<Schemas['Wire143']>; total: number; nextCursor: string | null };
-  Wire151: {
+  Wire152: { items: Array<Schemas['Wire145']>; total: number; nextCursor: string | null };
+  Wire153: {
     title?: string;
     description?: string;
     scheduledAt?: string;
@@ -696,28 +725,45 @@ export interface Schemas {
       | 'PROCESSING'
       | 'PROCESSED';
   };
-  Wire152: { deleted: boolean };
-  Wire153: { recordingUrl: string };
-  Wire154: { actionItem: unknown; task: unknown };
-  Wire155: { projectId?: string; priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT' };
+  Wire154: { deleted: boolean };
+  Wire155: { recordingUrl: string };
   Wire156: {
+    uploadId: string;
+    uploadUrl: string;
+    requiredHeaders: Schemas['Wire157'];
+    expiresInSeconds: number;
+  };
+  Wire157: {
+    'If-None-Match': string;
+    'Content-Type': 'audio/mpeg' | 'audio/mp4' | 'audio/wav' | 'audio/webm' | 'audio/ogg';
+  };
+  Wire158: {
+    mimeType: 'audio/mpeg' | 'audio/mp4' | 'audio/wav' | 'audio/webm' | 'audio/ogg';
+    sizeBytes: number;
+  };
+  Wire159: { uploadId: string };
+  Wire16: { runs: Array<Schemas['Wire9']>; total: number; nextCursor: string | null };
+  Wire160: { url: string; expiresInSeconds: number };
+  Wire161: { actionItem: unknown; task: unknown };
+  Wire162: { projectId?: string; priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT' };
+  Wire163: {
     status: 'ACTIVE' | 'INVITED' | 'SUSPENDED' | 'REMOVED';
     id: string;
     tenantId: string;
     createdAt: string;
     userId: string;
     updatedAt: string;
-    user: Schemas['Wire157'];
+    user: Schemas['Wire164'];
     role: 'OWNER' | 'ADMIN' | 'MANAGER' | 'MEMBER' | 'VIEWER';
   };
-  Wire157: {
+  Wire164: {
     status: 'ACTIVE' | 'INVITED' | 'DISABLED';
     id: string;
     name: string;
     email: string;
     avatarUrl: string | null;
   };
-  Wire158: {
+  Wire165: {
     status: 'ACTIVE' | 'INVITED' | 'SUSPENDED' | 'REMOVED';
     id: string;
     tenantId: string;
@@ -726,18 +772,18 @@ export interface Schemas {
     updatedAt: string;
     role: 'OWNER' | 'ADMIN' | 'MANAGER' | 'MEMBER' | 'VIEWER';
   };
-  Wire159: { email: string; role: 'OWNER' | 'ADMIN' | 'MANAGER' | 'MEMBER' | 'VIEWER' };
-  Wire16: { runs: Array<Schemas['Wire9']>; total: number; nextCursor: string | null };
-  Wire160: { role: 'OWNER' | 'ADMIN' | 'MANAGER' | 'MEMBER' | 'VIEWER' };
-  Wire161: { removed: boolean; id: string };
-  Wire162: {
+  Wire166: { email: string; role: 'OWNER' | 'ADMIN' | 'MANAGER' | 'MEMBER' | 'VIEWER' };
+  Wire167: { role: 'OWNER' | 'ADMIN' | 'MANAGER' | 'MEMBER' | 'VIEWER' };
+  Wire168: { removed: boolean; id: string };
+  Wire169: {
     total: number;
     limit: number;
     offset: number;
-    items: Array<Schemas['Wire163']>;
+    items: Array<Schemas['Wire170']>;
     nextCursor: string | null;
   };
-  Wire163: {
+  Wire17: { approved: boolean; rejectionReason?: string };
+  Wire170: {
     type:
       | 'MENTION'
       | 'TASK_ASSIGNED'
@@ -764,9 +810,9 @@ export interface Schemas {
     inApp: boolean;
     readAt: string | null;
   };
-  Wire164: { count: number };
-  Wire165: { updatedCount: number };
-  Wire166: {
+  Wire171: { count: number };
+  Wire172: { updatedCount: number };
+  Wire173: {
     id: string;
     tenantId: string;
     createdAt: string;
@@ -792,7 +838,7 @@ export interface Schemas {
       | 'BILLING_UPDATE'
     >;
   };
-  Wire167: {
+  Wire174: {
     emailEnabled?: boolean;
     inAppEnabled?: boolean;
     digestFrequency?: 'DAILY' | 'WEEKLY' | 'NEVER';
@@ -813,7 +859,7 @@ export interface Schemas {
       | 'BILLING_UPDATE'
     >;
   };
-  Wire168: {
+  Wire175: {
     id: string;
     tenantId: string;
     action: string;
@@ -826,7 +872,7 @@ export interface Schemas {
     actionConfig: string | number | false | true | Schemas['Wire7'] | Schemas['Wire8'] | null;
     enabled: boolean;
   };
-  Wire169: {
+  Wire176: {
     name: string;
     trigger: string;
     conditions?: Schemas['Wire12'];
@@ -834,8 +880,8 @@ export interface Schemas {
     actionConfig?: Schemas['Wire12'];
     enabled?: boolean;
   };
-  Wire17: { approved: boolean; rejectionReason?: string };
-  Wire170: {
+  Wire177: { enabled: boolean };
+  Wire178: {
     hasContent: boolean;
     subject: string;
     html: string;
@@ -844,7 +890,7 @@ export interface Schemas {
     overdueTasksCount: number;
     pendingApprovalsCount: number;
   };
-  Wire171: {
+  Wire179: {
     projectId: string;
     projectName: string;
     subject: string;
@@ -856,46 +902,47 @@ export interface Schemas {
     overdueTasks: number;
     activeRisksCount: number;
   };
-  Wire172: { id: string; version: number; status: 'QUEUED' | 'FAILED' | 'READY' };
-  Wire173: {
+  Wire18: { approvals: Array<Schemas['Wire19']>; total: number; nextCursor: string | null };
+  Wire180: { id: string; version: number; status: 'QUEUED' | 'FAILED' | 'READY' };
+  Wire181: {
     id: string;
     currentVersion: number;
     version: number;
-    history: Array<Schemas['Wire174']>;
+    history: Array<Schemas['Wire182']>;
     status: 'QUEUED' | 'FAILED' | 'READY';
     failureCode: string | null;
-    approval: Schemas['Wire175'] | null;
+    approval: Schemas['Wire183'] | null;
     appliedVersion: number | null;
     result: string | number | false | true | Schemas['Wire7'] | Schemas['Wire8'] | null;
-    content: Schemas['Wire176'] | null;
-    evidence: Array<Schemas['Wire181']>;
-    preview: Schemas['Wire182'] | null;
-    analysis: Schemas['Wire187'] | null;
+    content: Schemas['Wire184'] | null;
+    evidence: Array<Schemas['Wire189']>;
+    preview: Schemas['Wire190'] | null;
+    analysis: Schemas['Wire195'] | null;
   };
-  Wire174: {
+  Wire182: {
     status: 'QUEUED' | 'FAILED' | 'READY';
     createdAt: string;
     version: number;
     approvedAt: string | null;
     createdBy: string;
   };
-  Wire175: { by: string | null; at: string; expiresAt: string | null; stale: boolean };
-  Wire176: {
+  Wire183: { by: string | null; at: string; expiresAt: string | null; stale: boolean };
+  Wire184: {
     name: string;
     summary: string;
-    requirements: Array<Schemas['Wire177']>;
+    requirements: Array<Schemas['Wire185']>;
     ambiguities: Array<string>;
     assumptions: Array<string>;
     constraints: Array<string>;
     deliverables: Array<string>;
     acceptanceCriteria: Array<string>;
-    milestones: Array<Schemas['Wire178']>;
-    tasks: Array<Schemas['Wire179']>;
-    dependencies: Array<Schemas['Wire180']>;
+    milestones: Array<Schemas['Wire186']>;
+    tasks: Array<Schemas['Wire187']>;
+    dependencies: Array<Schemas['Wire188']>;
   };
-  Wire177: { id: string; description: string; sources: Array<string> };
-  Wire178: { id: string; title: string; criteria: Array<string> };
-  Wire179: {
+  Wire185: { id: string; description: string; sources: Array<string> };
+  Wire186: { id: string; title: string; criteria: Array<string> };
+  Wire187: {
     id: string;
     milestoneId: string;
     parentId: string | null;
@@ -909,69 +956,13 @@ export interface Schemas {
     sources: Array<string>;
     acceptanceCriteria: Array<string>;
   };
-  Wire18: { approvals: Array<Schemas['Wire19']>; total: number; nextCursor: string | null };
-  Wire180: { before: string; after: string; rationale: string; sources: Array<string> };
-  Wire181: {
+  Wire188: { before: string; after: string; rationale: string; sources: Array<string> };
+  Wire189: {
     id: string;
     kind: 'DOCUMENT' | 'BRIEF' | 'CONTEXT';
     entityId?: string;
     updatedAt?: string;
   };
-  Wire182: {
-    project: Schemas['Wire183'];
-    ownerId: string;
-    milestones: Array<Schemas['Wire184']>;
-    tasks: Array<Schemas['Wire185']>;
-    dependencies: Array<Schemas['Wire186']>;
-  };
-  Wire183: { name: string; slug: string; description: string; status: 'PLANNING' };
-  Wire184: {
-    key: string;
-    title: string;
-    description: string;
-    status: string;
-    priority: 'MEDIUM';
-    assigneeId: null;
-    estimatedHours: number;
-  };
-  Wire185: {
-    key: string;
-    parentKey: string | null;
-    milestoneKey: string;
-    title: string;
-    priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
-    status: string;
-    assigneeId: null;
-    estimatedHours: number;
-    description: string;
-  };
-  Wire186: { before: string; after: string; type: string };
-  Wire187: {
-    creationOrder: Array<string>;
-    order: Array<string>;
-    criticalPath: Array<string>;
-    criticalHours: number;
-    totalEffortHours: number;
-    impossibleDeadline: boolean;
-  };
-  Wire188: {
-    similar: Array<Schemas['Wire189']>;
-    suggestedOwners: Array<Schemas['Wire191']>;
-    id: string;
-    currentVersion: number;
-    version: number;
-    history: Array<Schemas['Wire174']>;
-    status: 'QUEUED' | 'FAILED' | 'READY';
-    failureCode: string | null;
-    approval: Schemas['Wire175'] | null;
-    appliedVersion: number | null;
-    result: string | number | false | true | Schemas['Wire7'] | Schemas['Wire8'] | null;
-    content: Schemas['Wire176'] | null;
-    evidence: Array<Schemas['Wire181']>;
-    preview: Schemas['Wire182'] | null;
-    analysis: Schemas['Wire187'] | null;
-  };
-  Wire189: { task: string; matches: Array<Schemas['Wire190']> };
   Wire19: {
     id: string;
     tenantId: string;
@@ -986,12 +977,69 @@ export interface Schemas {
     createdAt: string;
     updatedAt: string;
     actionId?: string | null;
+    executionMode?: 'DEFERRED' | 'MANUAL';
+    projectId?: string | null;
     approvedBy?: string | null;
     approvedAt?: string | null;
     rejectionReason?: string | null;
   };
-  Wire190: { id: string; title: string; projectId?: string | null; score: number };
-  Wire191: {
+  Wire190: {
+    project: Schemas['Wire191'];
+    ownerId: string;
+    milestones: Array<Schemas['Wire192']>;
+    tasks: Array<Schemas['Wire193']>;
+    dependencies: Array<Schemas['Wire194']>;
+  };
+  Wire191: { name: string; slug: string; description: string; status: 'PLANNING' };
+  Wire192: {
+    key: string;
+    title: string;
+    description: string;
+    status: string;
+    priority: 'MEDIUM';
+    assigneeId: null;
+    estimatedHours: number;
+  };
+  Wire193: {
+    key: string;
+    parentKey: string | null;
+    milestoneKey: string;
+    title: string;
+    priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+    status: string;
+    assigneeId: null;
+    estimatedHours: number;
+    description: string;
+  };
+  Wire194: { before: string; after: string; type: string };
+  Wire195: {
+    creationOrder: Array<string>;
+    order: Array<string>;
+    criticalPath: Array<string>;
+    criticalHours: number;
+    totalEffortHours: number;
+    impossibleDeadline: boolean;
+  };
+  Wire196: {
+    similar: Array<Schemas['Wire197']>;
+    suggestedOwners: Array<Schemas['Wire199']>;
+    id: string;
+    currentVersion: number;
+    version: number;
+    history: Array<Schemas['Wire182']>;
+    status: 'QUEUED' | 'FAILED' | 'READY';
+    failureCode: string | null;
+    approval: Schemas['Wire183'] | null;
+    appliedVersion: number | null;
+    result: string | number | false | true | Schemas['Wire7'] | Schemas['Wire8'] | null;
+    content: Schemas['Wire184'] | null;
+    evidence: Array<Schemas['Wire189']>;
+    preview: Schemas['Wire190'] | null;
+    analysis: Schemas['Wire195'] | null;
+  };
+  Wire197: { task: string; matches: Array<Schemas['Wire198']> };
+  Wire198: { id: string; title: string; projectId?: string | null; score: number };
+  Wire199: {
     task: string;
     userId: string;
     skill: string | null;
@@ -999,26 +1047,6 @@ export interface Schemas {
     declaredCapacityHours: number;
     remainingHours: number;
   };
-  Wire192: {
-    from: number;
-    to: number;
-    added: Array<Schemas['Wire179']>;
-    removed: Array<Schemas['Wire179']>;
-    changed: Array<Schemas['Wire193']>;
-    sections: Array<string>;
-  };
-  Wire193: { before: Schemas['Wire179']; after: Schemas['Wire179'] };
-  Wire194: { id: string; version: number; status: string };
-  Wire195: { id: string; version: number; approvedAt: string; expiresAt: string };
-  Wire196: { projectId: string; taskIds: Schemas['Wire197']; milestoneTaskIds: Schemas['Wire197'] };
-  Wire197: { [key: string]: string };
-  Wire198: {
-    name: string;
-    slug?: string;
-    description?: string;
-    status?: 'PLANNING' | 'COMPLETED' | 'ACTIVE' | 'ARCHIVED' | 'ON_HOLD';
-  };
-  Wire199: { items: Array<Schemas['Wire125']>; nextCursor: string | null; hasMore: boolean };
   Wire2: {
     status: 'ready' | 'not_ready';
     service: string;
@@ -1027,14 +1055,35 @@ export interface Schemas {
   };
   Wire20: { reason?: string };
   Wire200: {
+    from: number;
+    to: number;
+    added: Array<Schemas['Wire187']>;
+    removed: Array<Schemas['Wire187']>;
+    changed: Array<Schemas['Wire201']>;
+    sections: Array<string>;
+  };
+  Wire201: { before: Schemas['Wire187']; after: Schemas['Wire187'] };
+  Wire202: { id: string; version: number; status: string };
+  Wire203: { id: string; version: number; approvedAt: string; expiresAt: string };
+  Wire204: { projectId: string; taskIds: Schemas['Wire205']; milestoneTaskIds: Schemas['Wire205'] };
+  Wire205: { [key: string]: string };
+  Wire206: {
+    name: string;
+    slug?: string;
+    description?: string;
+    status?: 'PLANNING' | 'COMPLETED' | 'ACTIVE' | 'ARCHIVED' | 'ON_HOLD';
+  };
+  Wire207: { items: Array<Schemas['Wire127']>; nextCursor: string | null; hasMore: boolean };
+  Wire208: {
     version: number;
     name?: string;
     description?: string;
     status?: 'PLANNING' | 'COMPLETED' | 'ACTIVE' | 'ARCHIVED' | 'ON_HOLD';
   };
-  Wire201: { version: number };
-  Wire202: {
-    user: Schemas['Wire203'];
+  Wire209: { version: number };
+  Wire21: { approvalId: string; toolName: string; status: string; output: unknown };
+  Wire210: {
+    user: Schemas['Wire211'];
     id: string;
     createdAt: string;
     userId: string;
@@ -1042,8 +1091,8 @@ export interface Schemas {
     updatedAt: string;
     role: 'OWNER' | 'VIEWER' | 'EDITOR' | 'COMMENTER';
   };
-  Wire203: { id: string; name: string; email: string; avatarUrl: string | null };
-  Wire204: {
+  Wire211: { id: string; name: string; email: string; avatarUrl: string | null };
+  Wire212: {
     id: string;
     createdAt: string;
     userId: string;
@@ -1051,17 +1100,17 @@ export interface Schemas {
     updatedAt: string;
     role: 'OWNER' | 'VIEWER' | 'EDITOR' | 'COMMENTER';
   };
-  Wire205: { userId: string; role: 'OWNER' | 'VIEWER' | 'EDITOR' | 'COMMENTER' };
-  Wire206: { removed: boolean; projectId: string; userId: string };
-  Wire207: {
-    items: Array<Schemas['Wire208']>;
+  Wire213: { userId: string; role: 'OWNER' | 'VIEWER' | 'EDITOR' | 'COMMENTER' };
+  Wire214: { removed: boolean; projectId: string; userId: string };
+  Wire215: {
+    items: Array<Schemas['Wire216']>;
     total: number;
     mode: 'hybrid' | 'keyword' | 'vector';
     nextCursor?: string | null;
     hasMore: boolean;
     tookMs: number;
   };
-  Wire208: {
+  Wire216: {
     id: string;
     entityType:
       | 'TASK'
@@ -1087,9 +1136,10 @@ export interface Schemas {
     updatedAt?: string;
     metadata?: Schemas['Wire12'];
   };
-  Wire209: {
+  Wire217: {
     projectId: string;
     parentTaskId?: string;
+    isMilestone?: boolean;
     title: string;
     description?: string;
     status?: 'CANCELLED' | 'BACKLOG' | 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'IN_REVIEW' | 'DONE';
@@ -1100,11 +1150,11 @@ export interface Schemas {
     estimatedHours?: number;
     actualHours?: number;
   };
-  Wire21: { approvalId: string; toolName: string; status: string; output: unknown };
-  Wire210: { items: Array<Schemas['Wire126']>; nextCursor: string | null; hasMore: boolean };
-  Wire211: { hasCycle: boolean; order: Array<string> };
-  Wire212: {
-    subtasks: Array<Schemas['Wire126']>;
+  Wire218: { items: Array<Schemas['Wire128']>; nextCursor: string | null; hasMore: boolean };
+  Wire219: { hasCycle: boolean; order: Array<string> };
+  Wire22: { input?: Schemas['Wire12'] };
+  Wire220: {
+    subtasks: Array<Schemas['Wire128']>;
     status: 'CANCELLED' | 'BACKLOG' | 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'IN_REVIEW' | 'DONE';
     id: string;
     tenantId: string;
@@ -1125,7 +1175,7 @@ export interface Schemas {
     estimatedHours: number | null;
     actualHours: number | null;
   };
-  Wire213: {
+  Wire221: {
     version: number;
     title?: string;
     description?: string;
@@ -1133,18 +1183,18 @@ export interface Schemas {
     priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
     assigneeId?: string | null;
     startDate?: string;
-    dueDate?: string;
+    dueDate?: string | null;
     estimatedHours?: number;
     actualHours?: number;
   };
-  Wire214: { version: number; assigneeId?: string | null };
-  Wire215: {
+  Wire222: { version: number; assigneeId?: string | null };
+  Wire223: {
     version: number;
     status: 'CANCELLED' | 'BACKLOG' | 'TODO' | 'IN_PROGRESS' | 'BLOCKED' | 'IN_REVIEW' | 'DONE';
   };
-  Wire216: { archived: boolean; id: string };
-  Wire217: { version: number };
-  Wire218: {
+  Wire224: { archived: boolean; id: string };
+  Wire225: { version: number };
+  Wire226: {
     id: string;
     tenantId: string;
     createdAt: string;
@@ -1153,28 +1203,28 @@ export interface Schemas {
     targetTaskId: string;
     dependencyType: 'BLOCKS' | 'BLOCKED_BY' | 'RELATED_TO' | 'DUPLICATES';
   };
-  Wire219: {
+  Wire227: {
     targetTaskId: string;
     dependencyType: 'BLOCKS' | 'BLOCKED_BY' | 'RELATED_TO' | 'DUPLICATES';
   };
-  Wire22: { input?: Schemas['Wire12'] };
-  Wire220: { removed: boolean; id: string };
-  Wire221: { taskId: string; direct: Array<Schemas['Wire218']>; upstream: Schemas['Wire222'] };
-  Wire222: { taskIds: Array<string>; depths: Schemas['Wire223'] };
-  Wire223: { [key: string]: number };
-  Wire224: { taskId: string; direct: Array<Schemas['Wire218']>; downstream: Schemas['Wire225'] };
-  Wire225: { taskIds: Array<string>; depths: Schemas['Wire223'] };
-  Wire226: {
+  Wire228: { removed: boolean; id: string };
+  Wire229: { taskId: string; direct: Array<Schemas['Wire226']>; upstream: Schemas['Wire230'] };
+  Wire23: { tools: Array<Schemas['Wire24']> };
+  Wire230: { taskIds: Array<string>; depths: Schemas['Wire231'] };
+  Wire231: { [key: string]: number };
+  Wire232: { taskId: string; direct: Array<Schemas['Wire226']>; downstream: Schemas['Wire233'] };
+  Wire233: { taskIds: Array<string>; depths: Schemas['Wire231'] };
+  Wire234: {
     taskId: string;
     directBlockedCount: number;
     totalImpactedCount: number;
     maxDepth: number;
     impactedTaskIds: Array<string>;
-    depths: Schemas['Wire223'];
+    depths: Schemas['Wire231'];
     topologicalOrder: Array<string>;
   };
-  Wire227: { tenant: Schemas['Wire228']; membership: Schemas['Wire158']; accessToken: string };
-  Wire228: {
+  Wire235: { tenant: Schemas['Wire236']; membership: Schemas['Wire165']; accessToken: string };
+  Wire236: {
     status: 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED';
     id: string;
     createdAt: string;
@@ -1184,9 +1234,8 @@ export interface Schemas {
     deletionScheduledAt: string | null;
     deletedDocumentRetentionDays: number | null;
   };
-  Wire229: { name: string; slug?: string };
-  Wire23: { tools: Array<Schemas['Wire24']> };
-  Wire230: {
+  Wire237: { name: string; slug?: string };
+  Wire238: {
     status: 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED';
     id: string;
     createdAt: string;
@@ -1194,7 +1243,16 @@ export interface Schemas {
     updatedAt: string;
     slug: string;
   };
-  Wire231: {
+  Wire239: { name: string };
+  Wire24: {
+    name: string;
+    description: string;
+    requiredPermission: string;
+    riskLevel: string;
+    requiresApproval: boolean;
+  };
+  Wire240: { name: string };
+  Wire241: {
     status: 'ACTIVE' | 'INVITED' | 'DISABLED';
     id: string;
     createdAt: string;
@@ -1203,16 +1261,16 @@ export interface Schemas {
     emailVerifiedAt: string | null;
     email: string;
     avatarUrl: string | null;
-    memberships: Array<Schemas['Wire232']>;
+    memberships: Array<Schemas['Wire242']>;
   };
-  Wire232: {
+  Wire242: {
     status: 'ACTIVE' | 'INVITED' | 'SUSPENDED' | 'REMOVED';
     id: string;
-    tenant: Schemas['Wire233'];
+    tenant: Schemas['Wire243'];
     role: 'OWNER' | 'ADMIN' | 'MANAGER' | 'MEMBER' | 'VIEWER';
   };
-  Wire233: { status: 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED'; id: string; name: string; slug: string };
-  Wire234: {
+  Wire243: { status: 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED'; id: string; name: string; slug: string };
+  Wire244: {
     status: 'ACTIVE' | 'INVITED' | 'DISABLED';
     id: string;
     name: string;
@@ -1220,85 +1278,36 @@ export interface Schemas {
     email: string;
     avatarUrl: string | null;
   };
-  Wire235: { name?: string; avatarUrl?: string };
-  Wire236: {
+  Wire245: { name?: string; avatarUrl?: string | null };
+  Wire246: {
     projectId: string;
     stale: boolean;
     snapshot: null;
     insights: Array<unknown>;
     revision?: unknown;
   };
-  Wire237: {
+  Wire247: {
     projectId: string;
     revision: number;
     stale: boolean;
     snapshot: string | number | false | true | Schemas['Wire7'] | Schemas['Wire8'] | null;
-    insights: Array<Schemas['Wire238']>;
-  };
-  Wire238: {
-    recommendations: Array<Schemas['Wire239']> | Array<Schemas['Wire240'] | Schemas['Wire241']>;
-    status: 'OPEN' | 'ACKNOWLEDGED' | 'DISMISSED' | 'RESOLVED' | 'CONFIRMED';
-    id: string;
-    tenantId: string;
-    projectId: string;
-    updatedAt: string;
-    kind: string;
-    revision: number;
-    key: string;
-    present: boolean;
-    details: string | number | false | true | Schemas['Wire7'] | Schemas['Wire8'] | null;
-    lastNotifiedAt: string | null;
-  };
-  Wire239: { type: string; taskId?: string; reason: string };
-  Wire24: {
-    name: string;
-    description: string;
-    requiredPermission: string;
-    riskLevel: string;
-    requiresApproval: boolean;
-  };
-  Wire240: { type: string; taskId?: string; suggestedPriority: string; steps?: unknown };
-  Wire241: { type: string; taskId?: string; steps: Array<string>; suggestedPriority?: unknown };
-  Wire242: { taskId: string; stale: boolean; impact: Schemas['Wire243'] | null };
-  Wire243: {
-    taskId: string;
-    affected: Array<string>;
-    criticalPath: Array<string>;
-    criticalHours: number | null;
-    delayHours: number | null;
-    milestones: Array<string>;
-    confidence: 'LOW' | 'MEDIUM' | 'HIGH';
-    assumptions: Array<string>;
-  };
-  Wire244: { stale: boolean; items: Array<Schemas['Wire238']> };
-  Wire245: {
-    status: 'OPEN' | 'ACKNOWLEDGED' | 'DISMISSED' | 'RESOLVED' | 'CONFIRMED';
-    id: string;
-    tenantId: string;
-    projectId: string;
-    updatedAt: string;
-    kind: string;
-    revision: number;
-    key: string;
-    present: boolean;
-    details: string | number | false | true | Schemas['Wire7'] | Schemas['Wire8'] | null;
-    lastNotifiedAt: string | null;
-  };
-  Wire246: {
-    status: 'OPEN' | 'ACKNOWLEDGED' | 'DISMISSED' | 'RESOLVED' | 'CONFIRMED';
-    feedback?: string;
-  };
-  Wire247: {
-    runId: string;
-    approvalId: string;
-    status: 'CANCELLED' | 'EXPIRED' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXECUTED';
+    insights: Array<Schemas['Wire248']>;
   };
   Wire248: {
-    priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
-    dueDate?: string;
-    assigneeId?: string | null;
+    recommendations: Array<Schemas['Wire249']> | Array<Schemas['Wire250'] | Schemas['Wire251']>;
+    status: 'OPEN' | 'ACKNOWLEDGED' | 'DISMISSED' | 'RESOLVED' | 'CONFIRMED';
+    id: string;
+    tenantId: string;
+    projectId: string;
+    updatedAt: string;
+    kind: string;
+    revision: number;
+    key: string;
+    present: boolean;
+    details: string | number | false | true | Schemas['Wire7'] | Schemas['Wire8'] | null;
+    lastNotifiedAt: string | null;
   };
-  Wire249: { projectId: string; integrationId: string };
+  Wire249: { type: string; taskId?: string; reason: string };
   Wire25: {
     answer: string;
     intent:
@@ -1313,9 +1322,64 @@ export interface Schemas {
     contextItemsCount: number;
     usage: Schemas['Wire27'];
   };
-  Wire26: { entityType: string; entityId: string; title: string; snippet: string; url?: string };
+  Wire250: { type: string; taskId?: string; suggestedPriority: string; steps?: unknown };
+  Wire251: { type: string; taskId?: string; steps: Array<string>; suggestedPriority?: unknown };
+  Wire252: { taskId: string; stale: boolean; impact: Schemas['Wire253'] | null };
+  Wire253: {
+    taskId: string;
+    affected: Array<string>;
+    criticalPath: Array<string>;
+    criticalHours: number | null;
+    delayHours: number | null;
+    milestones: Array<string>;
+    confidence: 'LOW' | 'MEDIUM' | 'HIGH';
+    assumptions: Array<string>;
+  };
+  Wire254: { stale: boolean; items: Array<Schemas['Wire248']> };
+  Wire255: {
+    status: 'OPEN' | 'ACKNOWLEDGED' | 'DISMISSED' | 'RESOLVED' | 'CONFIRMED';
+    id: string;
+    tenantId: string;
+    projectId: string;
+    updatedAt: string;
+    kind: string;
+    revision: number;
+    key: string;
+    present: boolean;
+    details: string | number | false | true | Schemas['Wire7'] | Schemas['Wire8'] | null;
+    lastNotifiedAt: string | null;
+  };
+  Wire256: {
+    status: 'OPEN' | 'ACKNOWLEDGED' | 'DISMISSED' | 'RESOLVED' | 'CONFIRMED';
+    feedback?: string;
+  };
+  Wire257: {
+    runId: string;
+    approvalId: string;
+    status: 'CANCELLED' | 'EXPIRED' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXECUTED';
+  };
+  Wire258: {
+    priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+    dueDate?: string;
+    assigneeId?: string | null;
+  };
+  Wire259: { projectId: string; integrationId: string };
+  Wire26: {
+    entityType: string;
+    entityId: string;
+    title: string;
+    snippet: string;
+    projectId?: string;
+    url?: string;
+  };
   Wire27: { inputTokens: number; outputTokens: number; totalTokens: number; latencyMs: number };
-  Wire28: { query: string; projectId?: string; maxTokens?: number; temperature?: number };
+  Wire28: {
+    query: string;
+    previousQuestions?: Array<string>;
+    projectId?: string;
+    maxTokens?: number;
+    temperature?: number;
+  };
   Wire29: {
     projectId: string;
     overallScore: number;
@@ -1528,8 +1592,9 @@ export interface Schemas {
   Wire7: {
     [key: string]: string | number | false | true | Schemas['Wire7'] | Schemas['Wire8'] | null;
   };
-  Wire70: {
-    author: Schemas['Wire71'];
+  Wire70: { selected: boolean };
+  Wire71: {
+    author: Schemas['Wire72'];
     id: string;
     tenantId: string;
     entityType: 'TASK' | 'PROJECT' | 'MEETING' | 'DOCUMENT';
@@ -1540,30 +1605,20 @@ export interface Schemas {
     content: string;
     deletedAt: string | null;
     authorId: string;
+    parentId: string | null;
   };
-  Wire71: { id: string; name: string; avatarUrl: string | null };
-  Wire72: {
+  Wire72: { id: string; name: string; avatarUrl: string | null };
+  Wire73: {
     entityType: 'TASK' | 'PROJECT' | 'MEETING' | 'DOCUMENT';
     entityId: string;
     content: string;
+    parentId?: string;
     mentionedUserIds?: Array<string>;
   };
-  Wire73: { items: Array<Schemas['Wire74']>; nextCursor: string | null };
-  Wire74: {
+  Wire74: { items: Array<Schemas['Wire75']>; nextCursor: string | null };
+  Wire75: {
     content: string;
-    author: Schemas['Wire75'];
-    id: string;
-    tenantId: string;
-    entityType: 'TASK' | 'PROJECT' | 'MEETING' | 'DOCUMENT';
-    entityId: string;
-    createdAt: string;
-    version: number;
-    updatedAt: string;
-    deletedAt: string | null;
-    authorId: string;
-  };
-  Wire75: { id: string; name: string; avatarUrl: string | null };
-  Wire76: {
+    reactions: Array<Schemas['Wire76']>;
     author: Schemas['Wire77'];
     id: string;
     tenantId: string;
@@ -1572,41 +1627,57 @@ export interface Schemas {
     createdAt: string;
     version: number;
     updatedAt: string;
+    deletedAt: string | null;
+    authorId: string;
+    parentId: string | null;
+  };
+  Wire76: { emoji: string; count: number; selected: boolean };
+  Wire77: { id: string; name: string; avatarUrl: string | null };
+  Wire78: {
+    author: Schemas['Wire79'];
+    id: string;
+    tenantId: string;
+    entityType: 'TASK' | 'PROJECT' | 'MEETING' | 'DOCUMENT';
+    entityId: string;
+    createdAt: string;
+    version: number;
+    updatedAt: string;
     content: string;
     deletedAt: string | null;
     authorId: string;
+    parentId: string | null;
   };
-  Wire77: { id: string; name: string; avatarUrl: string | null };
-  Wire78: { content: string; version: number };
-  Wire79: { success: boolean };
+  Wire79: { id: string; name: string; avatarUrl: string | null };
   Wire8: {
     length: number;
     [key: string]: string | number | false | true | Schemas['Wire7'] | Schemas['Wire8'] | null;
   };
-  Wire80: {
+  Wire80: { content: string; version: number };
+  Wire81: { success: boolean };
+  Wire82: {
     generatedAt: string;
-    projects: Schemas['Wire81'];
-    taskCounts: Schemas['Wire84'];
-    overdue: Array<Schemas['Wire85']>;
-    highRisk: Array<Schemas['Wire86']> | null;
-    meetings: Array<Schemas['Wire87']>;
-    activity: Array<Schemas['Wire88']>;
+    projects: Schemas['Wire83'];
+    taskCounts: Schemas['Wire86'];
+    overdue: Array<Schemas['Wire87']>;
+    highRisk: Array<Schemas['Wire88']> | null;
+    meetings: Array<Schemas['Wire89']>;
+    activity: Array<Schemas['Wire90']>;
     pendingApprovalCount: number | null;
   };
-  Wire81: { nextCursor: string | null; items: Array<Schemas['Wire82']> };
-  Wire82: {
+  Wire83: { nextCursor: string | null; items: Array<Schemas['Wire84']> };
+  Wire84: {
     updatedAt: string;
-    health: Schemas['Wire83'] | null;
-    tasks: Schemas['Wire84'];
+    health: Schemas['Wire85'] | null;
+    tasks: Schemas['Wire86'];
     status: 'PLANNING' | 'COMPLETED' | 'ACTIVE' | 'ARCHIVED' | 'ON_HOLD';
     id: string;
     name: string;
     version: number;
     slug: string;
   };
-  Wire83: { severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'; score: number; analyzedAt: string };
-  Wire84: { total: number; done: number; cancelled: number; blocked: number; overdue: number };
-  Wire85: {
+  Wire85: { severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'; score: number; analyzedAt: string };
+  Wire86: { total: number; done: number; cancelled: number; blocked: number; overdue: number };
+  Wire87: {
     id: string;
     projectId: string;
     title: string;
@@ -1618,8 +1689,8 @@ export interface Schemas {
     parentTaskId: string | null;
     isMilestone: boolean;
   };
-  Wire86: { id: string; name: string; health: Schemas['Wire83'] | null };
-  Wire87: {
+  Wire88: { id: string; name: string; health: Schemas['Wire85'] | null };
+  Wire89: {
     scheduledAt: string | null;
     status:
       | 'COMPLETED'
@@ -1633,25 +1704,6 @@ export interface Schemas {
     projectId: string | null;
     title: string;
     durationSeconds: number | null;
-  };
-  Wire88: {
-    id: string;
-    actorType: 'USER' | 'AGENT' | 'SYSTEM' | 'INTEGRATION';
-    actorId: string;
-    action: string;
-    entityType: string;
-    entityId: string;
-    createdAt: string;
-  };
-  Wire89: {
-    generatedAt: string;
-    project: Schemas['Wire90'];
-    completion: Schemas['Wire91'];
-    workload: Array<Schemas['Wire92']>;
-    milestones: Schemas['Wire93'];
-    graph: Schemas['Wire94'];
-    healthHistory: Array<Schemas['Wire83']> | null;
-    intelligence: Schemas['Wire98'] | null;
   };
   Wire9: {
     id: string;
@@ -1681,13 +1733,32 @@ export interface Schemas {
   };
   Wire90: {
     id: string;
+    actorType: 'USER' | 'AGENT' | 'SYSTEM' | 'INTEGRATION';
+    actorId: string;
+    action: string;
+    entityType: string;
+    entityId: string;
+    createdAt: string;
+  };
+  Wire91: {
+    generatedAt: string;
+    project: Schemas['Wire92'];
+    completion: Schemas['Wire93'];
+    workload: Array<Schemas['Wire94']>;
+    milestones: Schemas['Wire95'];
+    graph: Schemas['Wire96'];
+    healthHistory: Array<Schemas['Wire85']> | null;
+    intelligence: Schemas['Wire100'] | null;
+  };
+  Wire92: {
+    id: string;
     name: string;
     slug: string;
     status: 'PLANNING' | 'COMPLETED' | 'ACTIVE' | 'ARCHIVED' | 'ON_HOLD';
     version: number;
     updatedAt: string;
   };
-  Wire91: {
+  Wire93: {
     percent: number;
     total: number;
     done: number;
@@ -1695,30 +1766,16 @@ export interface Schemas {
     blocked: number;
     overdue: number;
   };
-  Wire92: { assigneeId: string | null; openTasks: number; estimatedHours: number | null };
-  Wire93: { items: Array<Schemas['Wire85']>; truncated: boolean };
-  Wire94: { nodes: Schemas['Wire95']; edges: Schemas['Wire96'] };
-  Wire95: { items: Array<Schemas['Wire85']>; nextCursor: string | null };
-  Wire96: { items: Array<Schemas['Wire97']>; nextCursor: string | null };
-  Wire97: {
+  Wire94: { assigneeId: string | null; openTasks: number; estimatedHours: number | null };
+  Wire95: { items: Array<Schemas['Wire87']>; truncated: boolean };
+  Wire96: { nodes: Schemas['Wire97']; edges: Schemas['Wire98'] };
+  Wire97: { items: Array<Schemas['Wire87']>; nextCursor: string | null };
+  Wire98: { items: Array<Schemas['Wire99']>; nextCursor: string | null };
+  Wire99: {
     id: string;
     sourceTaskId: string;
     targetTaskId: string;
     dependencyType: 'BLOCKS' | 'BLOCKED_BY' | 'RELATED_TO' | 'DUPLICATES';
-  };
-  Wire98: {
-    revision: number;
-    appliedRevision: number;
-    stale: boolean;
-    updatedAt: string;
-    insights: Array<Schemas['Wire99']>;
-  };
-  Wire99: {
-    updatedAt: string;
-    status: 'OPEN' | 'ACKNOWLEDGED' | 'DISMISSED' | 'RESOLVED' | 'CONFIRMED';
-    id: string;
-    kind: string;
-    revision: number;
   };
 }
 export interface Operations {
@@ -1727,6 +1784,7 @@ export interface Operations {
   ActivityController_list: {
     input: {
       query?: {
+        projectId?: string;
         entityType?: string;
         entityId?: string;
         actorId?: string;
@@ -1875,17 +1933,25 @@ export interface Operations {
         limit?: number;
       };
     };
-    output: Schemas['Wire73'];
+    output: Schemas['Wire74'];
   };
   CommentsController_create: {
     input: { body: Schemas['CreateCommentDto'] };
-    output: Schemas['Wire70'];
+    output: Schemas['Wire71'];
   };
   CommentsController_update: {
     input: { path: { id: string }; body: Schemas['UpdateCommentDto'] };
-    output: Schemas['Wire76'];
+    output: Schemas['Wire78'];
   };
-  CommentsController_delete: { input: { path: { id: string } }; output: Schemas['Wire79'] };
+  CommentsController_delete: { input: { path: { id: string } }; output: Schemas['Wire81'] };
+  CommentsController_addReaction: {
+    input: { path: { id: string; emoji: string } };
+    output: Schemas['Wire70'];
+  };
+  CommentsController_removeReaction: {
+    input: { path: { id: string; emoji: string } };
+    output: Schemas['Wire70'];
+  };
   DashboardController_approvals: {
     input: {
       query?: {
@@ -1896,7 +1962,7 @@ export interface Operations {
         projectId?: string;
       };
     };
-    output: Schemas['Wire108'];
+    output: Schemas['Wire110'];
   };
   DashboardController_runs: {
     input: {
@@ -1917,9 +1983,9 @@ export interface Operations {
         projectId?: string;
       };
     };
-    output: Schemas['Wire105'];
+    output: Schemas['Wire107'];
   };
-  DashboardController_usage: { input: Record<string, never>; output: Schemas['Wire110'] };
+  DashboardController_usage: { input: Record<string, never>; output: Schemas['Wire112'] };
   DashboardController_projects: {
     input: {
       query?: {
@@ -1930,11 +1996,11 @@ export interface Operations {
         status?: 'PLANNING' | 'ACTIVE' | 'ON_HOLD' | 'COMPLETED' | 'ARCHIVED';
       };
     };
-    output: Schemas['Wire81'];
+    output: Schemas['Wire83'];
   };
   DashboardController_project: {
     input: { path: { projectId: string } };
-    output: Schemas['Wire89'];
+    output: Schemas['Wire91'];
   };
   DashboardController_graph: {
     input: {
@@ -1946,7 +2012,7 @@ export interface Operations {
         kind?: 'nodes' | 'edges';
       };
     };
-    output: Schemas['Wire100'] | Schemas['Wire101'];
+    output: Schemas['Wire102'] | Schemas['Wire103'];
   };
   DashboardController_tenant: {
     input: {
@@ -1958,7 +2024,7 @@ export interface Operations {
         status?: 'PLANNING' | 'ACTIVE' | 'ON_HOLD' | 'COMPLETED' | 'ARCHIVED';
       };
     };
-    output: Schemas['Wire80'];
+    output: Schemas['Wire82'];
   };
   DashboardController_work: {
     input: {
@@ -1972,7 +2038,7 @@ export interface Operations {
         projectId?: string;
       };
     };
-    output: Schemas['Wire102'];
+    output: Schemas['Wire104'];
   };
   DashboardController_tasks: {
     input: {
@@ -1986,7 +2052,7 @@ export interface Operations {
         projectId?: string;
       };
     };
-    output: Schemas['Wire103'];
+    output: Schemas['Wire105'];
   };
   DocumentsController_list: {
     input: {
@@ -1999,29 +2065,29 @@ export interface Operations {
         limit?: number;
       };
     };
-    output: Schemas['Wire116'];
+    output: Schemas['Wire118'];
   };
-  DocumentsController_getById: { input: { path: { id: string } }; output: Schemas['Wire117'] };
-  DocumentsController_delete: { input: { path: { id: string } }; output: Schemas['Wire119'] };
+  DocumentsController_getById: { input: { path: { id: string } }; output: Schemas['Wire119'] };
+  DocumentsController_delete: { input: { path: { id: string } }; output: Schemas['Wire121'] };
   DocumentsController_getChunks: {
     input: { path: { id: string } };
-    output: Array<Schemas['Wire120']>;
+    output: Array<Schemas['Wire122']>;
   };
   DocumentsController_confirmUpload: {
     input: { path: { id: string } };
-    output: Schemas['Wire115'];
+    output: Schemas['Wire117'];
   };
   DocumentsController_getDownloadUrl: {
     input: { path: { id: string } };
-    output: Schemas['Wire118'];
+    output: Schemas['Wire120'];
   };
   DocumentsController_createUploadUrl: {
     input: { body: Schemas['CreateUploadUrlDto'] };
-    output: Schemas['Wire112'];
+    output: Schemas['Wire114'];
   };
   GovernanceController_deleteWorkspace: {
     input: { body: Schemas['DeletionDto'] };
-    output: Schemas['Wire132'];
+    output: Schemas['Wire134'];
   };
   GovernanceController_export: {
     input: {
@@ -2030,51 +2096,51 @@ export interface Operations {
       };
       query?: { after?: string };
     };
-    output: Schemas['Wire124'];
+    output: Schemas['Wire126'];
   };
-  GovernanceController_retention: { input: Record<string, never>; output: Schemas['Wire121'] };
+  GovernanceController_retention: { input: Record<string, never>; output: Schemas['Wire123'] };
   GovernanceController_update: {
     input: { body: Schemas['RetentionDto'] };
-    output: Schemas['Wire122'];
+    output: Schemas['Wire124'];
   };
   HealthController_getLive: { input: Record<string, never>; output: Schemas['Wire1'] };
   HealthController_getReady: { input: Record<string, never>; output: Schemas['Wire2'] };
-  IntegrationsController_list: { input: Record<string, never>; output: Array<Schemas['Wire134']> };
-  IntegrationsController_getById: { input: { path: { id: string } }; output: Schemas['Wire134'] };
+  IntegrationsController_list: { input: Record<string, never>; output: Array<Schemas['Wire136']> };
+  IntegrationsController_getById: { input: { path: { id: string } }; output: Schemas['Wire136'] };
   IntegrationsController_disconnect: {
     input: { path: { id: string } };
-    output: Schemas['Wire140'];
+    output: Schemas['Wire142'];
   };
   IntegrationsController_rotateEncryption: {
     input: { path: { id: string } };
-    output: Schemas['Wire139'];
+    output: Schemas['Wire141'];
   };
   IntegrationsController_sync: {
     input: { path: { id: string }; body: Schemas['SyncIntegrationBodyDto'] };
-    output: Schemas['Wire137'];
+    output: Schemas['Wire139'];
   };
   IntegrationsController_authorize: {
     input: { path: { provider: 'GITHUB' | 'GOOGLE_CALENDAR' }; query?: { redirectUri?: string } };
-    output: Schemas['Wire135'];
+    output: Schemas['Wire137'];
   };
   IntegrationsController_callback: {
     input: {
       path: { provider: 'GITHUB' | 'GOOGLE_CALENDAR' };
       body: Schemas['OAuthCallbackBodyDto'];
     };
-    output: Schemas['Wire134'];
+    output: Schemas['Wire136'];
   };
   IntegrationsController_receiveWebhook: {
     input: { path: { provider: 'GITHUB' | 'GOOGLE_CALENDAR' }; body: unknown };
-    output: Schemas['Wire141'];
+    output: Schemas['Wire143'];
   };
   JobsController_list: {
     input: { query?: { limit?: number; offset?: number } };
-    output: Array<Schemas['Wire142']>;
+    output: Array<Schemas['Wire144']>;
   };
-  JobsController_get: { input: { path: { id: string } }; output: Schemas['Wire142'] };
-  JobsController_cancel: { input: { path: { id: string } }; output: Schemas['Wire142'] };
-  JobsController_retry: { input: { path: { id: string } }; output: Schemas['Wire142'] };
+  JobsController_get: { input: { path: { id: string } }; output: Schemas['Wire144'] };
+  JobsController_cancel: { input: { path: { id: string } }; output: Schemas['Wire144'] };
+  JobsController_retry: { input: { path: { id: string } }; output: Schemas['Wire144'] };
   MeetingsController_list: {
     input: {
       query?: {
@@ -2094,38 +2160,50 @@ export interface Operations {
         offset?: number;
       };
     };
-    output: Schemas['Wire150'];
+    output: Schemas['Wire152'];
   };
   MeetingsController_create: {
     input: { body: Schemas['CreateMeetingDto'] };
-    output: Schemas['Wire143'];
+    output: Schemas['Wire145'];
   };
-  MeetingsController_findById: { input: { path: { id: string } }; output: Schemas['Wire143'] };
+  MeetingsController_findById: { input: { path: { id: string } }; output: Schemas['Wire145'] };
   MeetingsController_update: {
     input: { path: { id: string }; body: Schemas['UpdateMeetingDto'] };
-    output: Schemas['Wire143'];
+    output: Schemas['Wire145'];
   };
-  MeetingsController_delete: { input: { path: { id: string } }; output: Schemas['Wire152'] };
+  MeetingsController_delete: { input: { path: { id: string } }; output: Schemas['Wire154'] };
   MeetingsController_convertActionItemToTask: {
     input: { path: { id: string; actionItemId: string }; body: Schemas['ConvertActionItemDto'] };
-    output: Schemas['Wire154'];
+    output: Schemas['Wire161'];
   };
   MeetingsController_attachRecording: {
     input: { path: { id: string }; body: Schemas['AttachRecordingDto'] };
-    output: Schemas['Wire143'];
+    output: Schemas['Wire145'];
   };
-  MembershipsController_list: { input: Record<string, never>; output: Array<Schemas['Wire156']> };
+  MeetingsController_confirmRecording: {
+    input: { path: { id: string }; body: Schemas['ConfirmRecordingDto'] };
+    output: Schemas['Wire145'];
+  };
+  MeetingsController_getPlaybackUrl: {
+    input: { path: { id: string } };
+    output: Schemas['Wire160'];
+  };
+  MeetingsController_reserveRecording: {
+    input: { path: { id: string }; body: Schemas['ReserveRecordingDto'] };
+    output: Schemas['Wire156'];
+  };
+  MembershipsController_list: { input: Record<string, never>; output: Array<Schemas['Wire163']> };
   MembershipsController_addMember: {
     input: { body: Schemas['AddMemberDto'] };
-    output: Schemas['Wire158'];
+    output: Schemas['Wire165'];
   };
   MembershipsController_removeMember: {
     input: { path: { membershipId: string } };
-    output: Schemas['Wire161'];
+    output: Schemas['Wire168'];
   };
   MembershipsController_updateRole: {
     input: { path: { membershipId: string }; body: Schemas['UpdateMemberRoleDto'] };
-    output: Schemas['Wire158'];
+    output: Schemas['Wire165'];
   };
   NotificationsController_listNotifications: {
     input: {
@@ -2138,47 +2216,51 @@ export interface Operations {
         offset?: number;
       };
     };
-    output: Schemas['Wire162'];
+    output: Schemas['Wire169'];
   };
   NotificationsController_markAsRead: {
     input: { path: { id: string } };
-    output: Schemas['Wire163'];
+    output: Schemas['Wire170'];
   };
   NotificationsController_listAutomationRules: {
     input: Record<string, never>;
-    output: Array<Schemas['Wire168']>;
+    output: Array<Schemas['Wire175']>;
   };
   NotificationsController_createAutomationRule: {
     input: { body: Schemas['CreateAutomationRuleRequestDto'] };
-    output: Schemas['Wire168'];
+    output: Schemas['Wire175'];
+  };
+  NotificationsController_setAutomationEnabled: {
+    input: { path: { id: string }; body: Schemas['SetAutomationEnabledDto'] };
+    output: Schemas['Wire175'];
   };
   NotificationsController_deleteAutomationRule: {
     input: { path: { id: string } };
-    output: Schemas['Wire168'];
+    output: Schemas['Wire175'];
   };
   NotificationsController_getDailyDigest: {
     input: Record<string, never>;
-    output: Schemas['Wire170'];
+    output: Schemas['Wire178'];
   };
   NotificationsController_getWeeklyProjectHealth: {
     input: { path: { projectId: string } };
-    output: Schemas['Wire171'];
+    output: Schemas['Wire179'];
   };
   NotificationsController_markAllAsRead: {
     input: Record<string, never>;
-    output: Schemas['Wire165'];
+    output: Schemas['Wire172'];
   };
   NotificationsController_getPreferences: {
     input: Record<string, never>;
-    output: Schemas['Wire166'];
+    output: Schemas['Wire173'];
   };
   NotificationsController_updatePreferences: {
     input: { body: Schemas['UpdateNotificationPreferencesDto'] };
-    output: Schemas['Wire166'];
+    output: Schemas['Wire173'];
   };
   NotificationsController_getUnreadCount: {
     input: Record<string, never>;
-    output: Schemas['Wire164'];
+    output: Schemas['Wire171'];
   };
   PlanningController_submit: {
     input: {
@@ -2190,11 +2272,11 @@ export interface Operations {
         candidates?: Array<{ userId: string; skills: Array<string>; capacityHours: number }>;
       };
     };
-    output: Schemas['Wire172'];
+    output: Schemas['Wire180'];
   };
   PlanningController_get: {
     input: { path: { id: string } };
-    output: Schemas['Wire173'] | Schemas['Wire188'];
+    output: Schemas['Wire181'] | Schemas['Wire196'];
   };
   PlanningController_edit: {
     input: {
@@ -2234,7 +2316,7 @@ export interface Operations {
         };
       };
     };
-    output: Schemas['Wire194'];
+    output: Schemas['Wire202'];
   };
   PlanningController_apply: {
     input: { path: { id: string }; body: { version: number } };
@@ -2245,24 +2327,24 @@ export interface Operations {
       | true
       | Schemas['Wire7']
       | Schemas['Wire8']
-      | Schemas['Wire196']
+      | Schemas['Wire204']
       | null;
   };
   PlanningController_approve: {
     input: { path: { id: string }; body: { version: number } };
-    output: Schemas['Wire195'];
+    output: Schemas['Wire203'];
   };
   PlanningController_compare: {
     input: { path: { id: string }; query: { from: number; to: number } };
-    output: Schemas['Wire192'];
+    output: Schemas['Wire200'];
   };
   PlanningController_regenerate: {
     input: { path: { id: string }; body: { version: number } };
-    output: Schemas['Wire194'];
+    output: Schemas['Wire202'];
   };
   PlanningController_getVersion: {
     input: { path: { id: string; version: number } };
-    output: Schemas['Wire173'] | Schemas['Wire188'];
+    output: Schemas['Wire181'] | Schemas['Wire196'];
   };
   ProjectsController_list: {
     input: {
@@ -2275,63 +2357,63 @@ export interface Operations {
         includeArchived?: boolean;
       };
     };
-    output: Schemas['Wire199'];
+    output: Schemas['Wire207'];
   };
   ProjectsController_create: {
     input: { body: Schemas['CreateProjectDto'] };
-    output: Schemas['Wire125'];
+    output: Schemas['Wire127'];
   };
   ProjectsController_getById: {
     input: { path: { projectId: string } };
-    output: Schemas['Wire125'];
+    output: Schemas['Wire127'];
   };
   ProjectsController_update: {
     input: { path: { projectId: string }; body: Schemas['UpdateProjectDto'] };
-    output: Schemas['Wire125'];
+    output: Schemas['Wire127'];
   };
   ProjectsController_archive: {
     input: { path: { projectId: string }; body: Schemas['ProjectVersionDto'] };
-    output: Schemas['Wire125'];
+    output: Schemas['Wire127'];
   };
   WorkspaceIntelligenceController_get: {
     input: { path: { projectId: string } };
-    output: Schemas['Wire236'] | Schemas['Wire237'];
+    output: Schemas['Wire246'] | Schemas['Wire247'];
   };
   WorkspaceIntelligenceController_duplicates: {
     input: { path: { projectId: string } };
-    output: Schemas['Wire244'];
+    output: Schemas['Wire254'];
   };
   WorkspaceIntelligenceController_impact: {
     input: { path: { projectId: string; taskId: string } };
-    output: Schemas['Wire242'];
+    output: Schemas['Wire252'];
   };
   WorkspaceIntelligenceController_review: {
     input: { path: { projectId: string; id: string }; body: Schemas['ReviewInsightDto'] };
-    output: Schemas['Wire245'];
+    output: Schemas['Wire255'];
   };
   WorkspaceIntelligenceController_propose: {
     input: { path: { projectId: string; id: string }; body: Schemas['ProposeMitigationDto'] };
-    output: Schemas['Wire247'];
+    output: Schemas['Wire257'];
   };
   WorkspaceIntelligenceController_bind: {
     input: { path: { projectId: string; integrationId: string } };
-    output: Schemas['Wire249'];
+    output: Schemas['Wire259'];
   };
   ProjectsController_listMembers: {
     input: { path: { projectId: string } };
-    output: Array<Schemas['Wire202']>;
+    output: Array<Schemas['Wire210']>;
   };
   ProjectsController_upsertMember: {
     input: { path: { projectId: string }; body: Schemas['UpsertProjectMemberDto'] };
-    output: Schemas['Wire204'];
+    output: Schemas['Wire212'];
   };
   ProjectsController_removeMember: {
     input: { path: { projectId: string; userId: string } };
-    output: Schemas['Wire206'];
+    output: Schemas['Wire214'];
   };
   ProjectsController_restore: {
     input: { path: { projectId: string }; body: Schemas['ProjectVersionDto'] };
-    output: Schemas['Wire125'];
+    output: Schemas['Wire127'];
   };
   SearchController_search: {
     input: {
@@ -2357,7 +2439,7 @@ export interface Operations {
         offset?: number;
       };
     };
-    output: Schemas['Wire207'];
+    output: Schemas['Wire215'];
   };
   TasksController_list: {
     input: {
@@ -2374,57 +2456,61 @@ export interface Operations {
         parentTaskId?: string;
       };
     };
-    output: Schemas['Wire210'];
+    output: Schemas['Wire218'];
   };
-  TasksController_create: { input: { body: Schemas['CreateTaskDto'] }; output: Schemas['Wire126'] };
-  TasksController_getById: { input: { path: { taskId: string } }; output: Schemas['Wire212'] };
+  TasksController_create: { input: { body: Schemas['CreateTaskDto'] }; output: Schemas['Wire128'] };
+  TasksController_getById: { input: { path: { taskId: string } }; output: Schemas['Wire220'] };
   TasksController_update: {
     input: { path: { taskId: string }; body: Schemas['UpdateTaskDto'] };
-    output: Schemas['Wire126'];
+    output: Schemas['Wire128'];
   };
   TasksController_archive: {
     input: { path: { taskId: string }; body: Schemas['TaskVersionDto'] };
-    output: Schemas['Wire216'];
+    output: Schemas['Wire224'];
   };
   TasksController_assign: {
     input: { path: { taskId: string }; body: Schemas['AssignTaskDto'] };
-    output: Schemas['Wire126'];
+    output: Schemas['Wire128'];
   };
   TasksController_listDependencies: {
     input: { path: { taskId: string } };
-    output: Schemas['Wire221'];
+    output: Schemas['Wire229'];
   };
   TasksController_createDependency: {
     input: { path: { taskId: string }; body: Schemas['CreateDependencyDto'] };
-    output: Schemas['Wire218'];
+    output: Schemas['Wire226'];
   };
   TasksController_removeDependency: {
     input: { path: { taskId: string; dependencyId: string } };
-    output: Schemas['Wire220'];
+    output: Schemas['Wire228'];
   };
   TasksController_listDependents: {
     input: { path: { taskId: string } };
-    output: Schemas['Wire224'];
+    output: Schemas['Wire232'];
   };
-  TasksController_getImpact: { input: { path: { taskId: string } }; output: Schemas['Wire226'] };
+  TasksController_getImpact: { input: { path: { taskId: string } }; output: Schemas['Wire234'] };
   TasksController_changeStatus: {
     input: { path: { taskId: string }; body: Schemas['ChangeTaskStatusDto'] };
-    output: Schemas['Wire126'];
+    output: Schemas['Wire128'];
   };
   TasksController_getProjectOrder: {
     input: { path: { projectId: string } };
-    output: Schemas['Wire211'];
+    output: Schemas['Wire219'];
   };
   TenantsController_create: {
     input: { body: Schemas['CreateTenantDto'] };
-    output: Schemas['Wire227'];
+    output: Schemas['Wire235'];
   };
-  TenantsController_getById: { input: { path: { tenantId: string } }; output: Schemas['Wire230'] };
-  TenantsController_getCurrent: { input: Record<string, never>; output: Schemas['Wire230'] };
-  UsersController_getMe: { input: Record<string, never>; output: Schemas['Wire231'] };
+  TenantsController_getById: { input: { path: { tenantId: string } }; output: Schemas['Wire238'] };
+  TenantsController_getCurrent: { input: Record<string, never>; output: Schemas['Wire238'] };
+  TenantsController_updateCurrent: {
+    input: { body: Schemas['UpdateTenantDto'] };
+    output: Schemas['Wire239'];
+  };
+  UsersController_getMe: { input: Record<string, never>; output: Schemas['Wire241'] };
   UsersController_updateProfile: {
     input: { body: Schemas['UpdateProfileDto'] };
-    output: Schemas['Wire234'];
+    output: Schemas['Wire244'];
   };
 }
 export const routes = {
@@ -2698,6 +2784,18 @@ export const routes = {
     auth: 'bearer',
     cookie: false,
   },
+  CommentsController_addReaction: {
+    path: '/v1/comments/{id}/reactions/{emoji}',
+    method: 'PUT',
+    auth: 'bearer',
+    cookie: false,
+  },
+  CommentsController_removeReaction: {
+    path: '/v1/comments/{id}/reactions/{emoji}',
+    method: 'DELETE',
+    auth: 'bearer',
+    cookie: false,
+  },
   DashboardController_approvals: {
     path: '/v1/dashboards/agents/approvals',
     method: 'GET',
@@ -2944,6 +3042,24 @@ export const routes = {
     auth: 'bearer',
     cookie: false,
   },
+  MeetingsController_confirmRecording: {
+    path: '/v1/meetings/{id}/recording/confirm',
+    method: 'POST',
+    auth: 'bearer',
+    cookie: false,
+  },
+  MeetingsController_getPlaybackUrl: {
+    path: '/v1/meetings/{id}/recording/playback-url',
+    method: 'GET',
+    auth: 'bearer',
+    cookie: false,
+  },
+  MeetingsController_reserveRecording: {
+    path: '/v1/meetings/{id}/recording/upload-url',
+    method: 'POST',
+    auth: 'bearer',
+    cookie: false,
+  },
   MembershipsController_list: {
     path: '/v1/memberships',
     method: 'GET',
@@ -2989,6 +3105,12 @@ export const routes = {
   NotificationsController_createAutomationRule: {
     path: '/v1/notifications/automation-rules',
     method: 'POST',
+    auth: 'bearer',
+    cookie: false,
+  },
+  NotificationsController_setAutomationEnabled: {
+    path: '/v1/notifications/automation-rules/{id}',
+    method: 'PATCH',
     auth: 'bearer',
     cookie: false,
   },
@@ -3271,6 +3393,12 @@ export const routes = {
   TenantsController_getCurrent: {
     path: '/v1/tenants/current',
     method: 'GET',
+    auth: 'bearer',
+    cookie: false,
+  },
+  TenantsController_updateCurrent: {
+    path: '/v1/tenants/current',
+    method: 'PATCH',
     auth: 'bearer',
     cookie: false,
   },

@@ -2,22 +2,25 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { EmailProvider } from './email-provider.interface';
 import { ConsoleEmailProvider } from './console-email.provider';
 import { MemoryEmailProvider } from './memory-email.provider';
+import { ResendEmailProvider } from './resend-email.provider';
 import { SmtpEmailProvider } from './smtp-email.provider';
 
 @Injectable()
 export class EmailProviderRegistry {
   private readonly providers = new Map<string, EmailProvider>();
   private activeProviderName =
-    process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test' ? 'memory' : 'smtp';
+    process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test' ? 'memory' : 'resend';
 
   constructor(
     consoleProvider: ConsoleEmailProvider,
     memoryProvider: MemoryEmailProvider,
     smtpProvider: SmtpEmailProvider,
+    resendProvider: ResendEmailProvider,
   ) {
     this.registerProvider(consoleProvider);
     this.registerProvider(memoryProvider);
     this.registerProvider(smtpProvider);
+    this.registerProvider(resendProvider);
 
     // Default to memory or console based on environment
     const configured = process.env.EMAIL_PROVIDER?.toLowerCase();

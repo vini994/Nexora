@@ -1,3 +1,5 @@
+import { Transform } from 'class-transformer';
+import { IsBoolean } from 'class-validator';
 import {
   Body,
   Controller,
@@ -20,6 +22,12 @@ import {
 } from './notifications.dto';
 import { ProjectAuthorizationService } from '../projects/project-authorization.service';
 import { NotificationsService } from './notifications.service';
+
+class SetAutomationEnabledDto {
+  @Transform(({ obj, key }) => (obj as Record<string, unknown>)[key])
+  @IsBoolean()
+  enabled!: boolean;
+}
 
 @ApiTags('Notifications & Automations')
 @ApiBearerAuth()
@@ -94,6 +102,17 @@ export class NotificationsController {
     @Body() dto: CreateAutomationRuleRequestDto,
   ) {
     return this.notificationsService.createAutomationRule(tenant.tenantId, actor.userId, dto);
+  }
+
+  @RequireRoles('OWNER', 'ADMIN')
+  @Patch('automation-rules/:id')
+  @ApiOperation({ summary: 'Enable or pause a workspace automation' })
+  setAutomationEnabled(
+    @CurrentTenant() tenant: TenantContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetAutomationEnabledDto,
+  ) {
+    return this.notificationsService.setAutomationEnabled(tenant.tenantId, id, dto.enabled);
   }
 
   @RequireRoles('OWNER', 'ADMIN')

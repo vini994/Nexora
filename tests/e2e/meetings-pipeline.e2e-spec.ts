@@ -13,8 +13,13 @@ process.env.RATE_LIMIT_MAX = '1000';
 delete process.env.KAFKA_BROKERS;
 
 import { Test, type TestingModule } from '@nestjs/testing';
-import { APP_ENV_TOKEN, type AppEnv } from '@nexora/config';
-import { PrismaService } from '@nexora/database';
+import { APP_ENV_TOKEN, validateEnv, type AppEnv } from '@nexora/config';
+import {
+  buildMeetingRecordingKey,
+  MemoryStorageService,
+  STORAGE_SERVICE_TOKEN,
+} from '@nexora/storage';
+import { BackgroundJobsService, PrismaService } from '@nexora/database';
 import {
   MEETING_RECORDING_UPLOADED_EVENT,
   type EventEnvelope,
@@ -33,6 +38,7 @@ describe('Phase 8: Meetings, Asynchronous Transcription & Structured Intelligenc
   let apiApp: ReturnType<TestingModule['createNestApplication']>;
   let prisma: PrismaService;
   let meetingConsumer: MeetingEventsConsumer;
+  const storage = new MemoryStorageService();
 
   const runId = randomUUID().slice(0, 8);
   const ownerAEmail = `p8-ownera.${runId}@nexora.dev`;
@@ -51,7 +57,10 @@ describe('Phase 8: Meetings, Asynchronous Transcription & Structured Intelligenc
     // 1. Initialize API Module
     apiModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(STORAGE_SERVICE_TOKEN)
+      .useValue(storage)
+      .compile();
 
     apiApp = apiModule.createNestApplication();
     const env = apiApp.get<AppEnv>(APP_ENV_TOKEN);
@@ -63,7 +72,10 @@ describe('Phase 8: Meetings, Asynchronous Transcription & Structured Intelligenc
     // 2. Initialize Worker Module
     workerModule = await Test.createTestingModule({
       imports: [WorkerModule],
-    }).compile();
+    })
+      .overrideProvider(STORAGE_SERVICE_TOKEN)
+      .useValue(storage)
+      .compile();
 
     meetingConsumer = workerModule.get(MeetingEventsConsumer);
 
@@ -365,6 +377,187 @@ describe('Phase 8: Meetings, Asynchronous Transcription & Structured Intelligenc
       // Segments count must not double
       expect(afterCount).toBe(beforeCount);
     });
+  });
+
+  it('verifies managed recording reservations, processes inspected audio, and scopes playback', async () => {
+    const http = request(apiApp.getHttpServer());
+    const meeting = (await http
+      .post('/v1/meetings')
+      .set('Authorization', `Bearer ${ownerAToken}`)
+      .send({ title: 'Managed audio', projectId: projectAId })
+      .expect(201)) as { body: MeetingResponse };
+    const endpoint = `/v1/meetings/${meeting.body.id}/recording`;
+    const wav = Buffer.from('RIFF\x24\x00\x00\x00WAVE', 'binary');
+    await http
+      .post(endpoint + '/upload-url')
+      .set('Authorization', `Bearer ${ownerBToken}`)
+      .send({ mimeType: 'audio/wav', sizeBytes: wav.length })
+      .expect(404);
+    const reserved = (await http
+      .post(endpoint + '/upload-url')
+      .set('Authorization', `Bearer ${ownerAToken}`)
+      .send({ mimeType: 'audio/wav', sizeBytes: wav.length })
+      .expect(201)) as { body: { uploadId: string } };
+    const { uploadId } = reserved.body;
+    const confirm = () =>
+      http
+        .post(endpoint + '/confirm')
+        .set('Authorization', `Bearer ${ownerAToken}`)
+        .send({ uploadId });
+    await confirm().expect(400);
+    await storage.putObject(
+      buildMeetingRecordingKey(tenantAId, meeting.body.id, uploadId),
+      wav,
+      'audio/wav',
+    );
+    const accepted = (await confirm().expect(202)) as { body: MeetingResponse };
+    expect(accepted.body).toMatchObject({
+      status: 'PROCESSING',
+      recordingUrl: null,
+      hasManagedRecording: false,
+    });
+    await confirm().expect(202);
+    await http
+      .get(endpoint + '/playback-url')
+      .set('Authorization', `Bearer ${ownerAToken}`)
+      .expect(404);
+    const events = await prisma.outboxEvent.findMany({
+      where: { aggregateId: meeting.body.id, eventType: MEETING_RECORDING_UPLOADED_EVENT },
+    });
+    expect(events).toHaveLength(1);
+    const [event] = events;
+    await meetingConsumer.handleMeetingEvent({
+      eventId: event!.eventId,
+      eventType: event!.eventType,
+      version: event!.version,
+      aggregateId: event!.aggregateId,
+      aggregateType: event!.aggregateType,
+      tenantId: event!.tenantId,
+      occurredAt: event!.occurredAt.toISOString(),
+      payload: event!.payload,
+    });
+    const completed = (await http
+      .get(`/v1/meetings/${meeting.body.id}`)
+      .set('Authorization', `Bearer ${ownerAToken}`)
+      .expect(200)) as { body: MeetingResponse };
+    expect(completed.body).toMatchObject({ status: 'PROCESSED', hasManagedRecording: true });
+    expect(completed.body.summary).toBeTruthy();
+    expect(completed.body.transcript?.segments?.length).toBeGreaterThan(1);
+    await http
+      .get(endpoint + '/playback-url')
+      .set('Authorization', `Bearer ${ownerAToken}`)
+      .expect(200);
+    await http
+      .get(endpoint + '/playback-url')
+      .set('Authorization', `Bearer ${ownerBToken}`)
+      .expect(404);
+    await http
+      .get(endpoint + '/playback-url')
+      .set('Authorization', `Bearer ${viewerAToken}`)
+      .expect(403);
+  });
+
+  it('runs production recording through one durable metered job with a mocked provider transport', async () => {
+    const http = request(apiApp.getHttpServer());
+    const meeting = (await http
+      .post('/v1/meetings')
+      .set('Authorization', `Bearer ${ownerAToken}`)
+      .send({ title: 'Paid pipeline fixture', projectId: projectAId })
+      .expect(201)) as { body: MeetingResponse };
+    const endpoint = `/v1/meetings/${meeting.body.id}/recording`;
+    const wav = Buffer.alloc(16044);
+    wav.write('RIFF');
+    wav.writeUInt32LE(16036, 4);
+    wav.write('WAVEfmt ', 8);
+    wav.writeUInt32LE(16, 16);
+    wav.writeUInt16LE(1, 20);
+    wav.writeUInt16LE(1, 22);
+    wav.writeUInt32LE(8000, 24);
+    wav.writeUInt32LE(16000, 28);
+    wav.writeUInt16LE(2, 32);
+    wav.writeUInt16LE(16, 34);
+    wav.write('data', 36);
+    wav.writeUInt32LE(16000, 40);
+    const ticket = (await http
+      .post(endpoint + '/upload-url')
+      .set('Authorization', `Bearer ${ownerAToken}`)
+      .send({ mimeType: 'audio/wav', sizeBytes: wav.length })
+      .expect(201)) as { body: { uploadId: string } };
+    await storage.putObject(
+      buildMeetingRecordingKey(tenantAId, meeting.body.id, ticket.body.uploadId),
+      wav,
+      'audio/wav',
+    );
+    await http
+      .post(endpoint + '/confirm')
+      .set('Authorization', `Bearer ${ownerAToken}`)
+      .send({ uploadId: ticket.body.uploadId })
+      .expect(202);
+    const event = await prisma.outboxEvent.findFirstOrThrow({
+      where: { aggregateId: meeting.body.id, eventType: MEETING_RECORDING_UPLOADED_EVENT },
+    });
+    const envelope = {
+      ...event,
+      occurredAt: event.occurredAt.toISOString(),
+      correlationId: event.correlationId ?? undefined,
+      causationId: event.causationId ?? undefined,
+    };
+    const model = 'gpt-4o-mini';
+    const rate = { input: 1, output: 1 };
+    const paid = await Test.createTestingModule({ imports: [WorkerModule] })
+      .overrideProvider(APP_ENV_TOKEN)
+      .useValue(
+        validateEnv({
+          ...process.env,
+          MEETING_AI_PROVIDER: 'openai',
+          LLM_API_KEY: 'fixture',
+          LLM_MODEL: model,
+          AI_MODEL_RATES: { 'openai/whisper-1': rate, [`openai/${model}`]: rate },
+        }),
+      )
+      .overrideProvider(STORAGE_SERVICE_TOKEN)
+      .useValue(storage)
+      .compile();
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            text: 'Ship the checklist.',
+            language: 'english',
+            duration: 1,
+            segments: [{ start: 0, end: 1, text: 'Ship the checklist.' }],
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: JSON.stringify({ summary: 'Ship the checklist.' }) } }],
+            usage: { prompt_tokens: 20, completion_tokens: 10, total_tokens: 30 },
+          }),
+        ),
+      );
+    try {
+      const consumer = paid.get(MeetingEventsConsumer);
+      await Promise.all([
+        consumer.handleMeetingEvent(envelope),
+        consumer.handleMeetingEvent(envelope),
+      ]);
+      const jobs = paid.get(BackgroundJobsService);
+      const job = await jobs.claim(['MEETING_RECORDING_PROCESS']);
+      expect(job?.key).toBe(event.eventId);
+      await consumer.processJob(job!);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      const saved = await prisma.meeting.findUniqueOrThrow({ where: { id: meeting.body.id } });
+      expect(saved).toMatchObject({ status: 'PROCESSED', summary: 'Ship the checklist.' });
+      expect(
+        await prisma.aiUsageRecord.count({ where: { tenantId: tenantAId, requestId: job?.id } }),
+      ).toBe(2);
+    } finally {
+      fetchMock.mockRestore();
+      await paid.close();
+    }
   });
 
   describe('Action Item -> Task Conversion', () => {

@@ -1,3 +1,4 @@
+import { roleHasPermission } from '@nexora/contracts';
 import { Injectable } from '@nestjs/common';
 import { TokenService } from '@nexora/auth';
 import type { ActorContext, TenantContext } from '@nexora/contracts';
@@ -142,5 +143,30 @@ export class RealtimeAuthService {
     }
 
     return this.canAccessProject(actor, tenantId, task.projectId);
+  }
+
+  async canReadComments(
+    actor: ActorContext,
+    tenantId: string,
+    type: string,
+    id: string,
+  ): Promise<boolean> {
+    if (!actor.role || !roleHasPermission(actor.role, 'comment.read')) return false;
+    if (type === 'PROJECT')
+      return (
+        roleHasPermission(actor.role, 'project.read') && this.canAccessProject(actor, tenantId, id)
+      );
+    if (type === 'TASK')
+      return roleHasPermission(actor.role, 'task.read') && this.canAccessTask(actor, tenantId, id);
+    const target = { where: { id, tenantId, deletedAt: null }, select: { projectId: true } };
+    const row =
+      type === 'MEETING' && roleHasPermission(actor.role, 'meeting.read')
+        ? await this.prisma.meeting.findFirst(target)
+        : type === 'DOCUMENT' && roleHasPermission(actor.role, 'document.read')
+          ? await this.prisma.document.findFirst(target)
+          : null;
+    return Boolean(
+      row && (!row.projectId || (await this.canAccessProject(actor, tenantId, row.projectId))),
+    );
   }
 }

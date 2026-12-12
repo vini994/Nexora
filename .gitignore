@@ -10,3 +10,6 @@ Thumbs.db
 *.tsbuildinfo
 release-benchmark.local.json
 release-benchmark.local.run-*.json
+.pnpm-store/
+playwright-report/
+test-results/

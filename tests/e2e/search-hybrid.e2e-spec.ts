@@ -630,6 +630,44 @@ describe('Phase 7: Unified Search, pgvector, SearchProvider, EmbeddingProvider &
       expect(forbiddenMatch).toBeUndefined();
     });
 
+    it('filters restricted meeting titles, decisions and action items before returning evidence', async () => {
+      const marker = `Restricted meeting evidence ${runId}`;
+      const meeting = await prisma.meeting.create({
+        data: {
+          tenantId: tenantAId,
+          projectId: projectSecretBetaId,
+          createdBy: ownerAId,
+          title: marker,
+        },
+      });
+      await prisma.meetingDecision.create({
+        data: { tenantId: tenantAId, meetingId: meeting.id, title: marker },
+      });
+      await prisma.meetingActionItem.create({
+        data: { tenantId: tenantAId, meetingId: meeting.id, title: marker },
+      });
+      for (const entityType of ['MEETING', 'DECISION', 'ACTION_ITEM']) {
+        const lookup = (token: string) =>
+          request(apiApp.getHttpServer())
+            .get('/v1/search')
+            .set('Authorization', `Bearer ${token}`)
+            .query({ query: marker, entityType, mode: 'hybrid' })
+            .expect(200);
+        expect((await lookup(memberAToken)).body.items).toEqual([]);
+        expect((await lookup(ownerAToken)).body.items).toHaveLength(1);
+      }
+      await prisma.meeting.update({ where: { id: meeting.id }, data: { deletedAt: new Date() } });
+      expect(
+        (
+          await request(apiApp.getHttpServer())
+            .get('/v1/search')
+            .set('Authorization', `Bearer ${ownerAToken}`)
+            .query({ query: marker, entityType: 'ACTION_ITEM', mode: 'hybrid' })
+            .expect(200)
+        ).body.items,
+      ).toEqual([]);
+    });
+
     it('CRITICAL: Owner A (superadmin of tenant) can search and access secret project items', async () => {
       const res = await request(apiApp.getHttpServer())
         .get('/v1/search')

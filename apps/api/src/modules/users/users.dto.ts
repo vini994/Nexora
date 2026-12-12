@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, IsUrl, MaxLength, MinLength } from 'class-validator';
+import { IsOptional, IsString, IsUrl, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class UpdateProfileDto {
   @ApiPropertyOptional({ example: 'Alice Rivera' })
@@ -7,11 +7,12 @@ export class UpdateProfileDto {
   @IsString()
   @MinLength(1)
   @MaxLength(120)
+  @Matches(/\S/)
   name?: string;
 
-  @ApiPropertyOptional({ example: 'https://example.com/avatar.png' })
+  @ApiPropertyOptional({ example: 'https://example.com/avatar.png', type: String, nullable: true })
   @IsOptional()
   @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
   @MaxLength(512)
-  avatarUrl?: string;
+  avatarUrl?: string | null;
 }

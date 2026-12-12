@@ -2,6 +2,7 @@ import { sortDirection } from '../../read-pagination';
 import { HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { AppException, sanitizeContent } from '@nexora/common';
 import type { ActorContext, CommentCreatedPayload, TenantContext } from '@nexora/contracts';
+import { roleHasPermission } from '@nexora/contracts';
 import { OutboxService, PrismaService, type CommentEntityType } from '@nexora/database';
 import { KafkaEventBus, createDomainEvent } from '@nexora/events';
 import { StructuredLoggerService } from '@nexora/observability';
@@ -11,6 +12,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { AuditService } from '../audit/audit.service';
 import { ProjectAuthorizationService } from '../projects/project-authorization.service';
 import {
+  COMMENT_REACTIONS,
   type CreateCommentDto,
   type ListCommentsQueryDto,
   type UpdateCommentDto,
@@ -41,6 +43,14 @@ export class CommentsService {
     entityId: string,
     action: 'read' | 'write',
   ): Promise<{ projectId?: string }> {
+    const permission = {
+      TASK: 'task.read',
+      PROJECT: 'project.read',
+      MEETING: 'meeting.read',
+      DOCUMENT: 'document.read',
+    } as const;
+    if (!roleHasPermission(tenant.role, permission[entityType]))
+      throw new AppException('Comment target unavailable', 'FORBIDDEN', HttpStatus.FORBIDDEN);
     const roles =
       action === 'write'
         ? (['OWNER', 'EDITOR', 'COMMENTER'] as const)
@@ -87,6 +97,20 @@ export class CommentsService {
     }
 
     const comment = await this.prisma.$transaction(async (tx) => {
+      if (
+        dto.parentId &&
+        !(await tx.comment.findFirst({
+          where: {
+            id: dto.parentId,
+            tenantId: tenant.tenantId,
+            entityType: dto.entityType,
+            entityId: dto.entityId,
+            deletedAt: null,
+          },
+          select: { id: true },
+        }))
+      )
+        throw new AppException('Parent comment unavailable', 'NOT_FOUND', HttpStatus.NOT_FOUND);
       const c = await tx.comment.create({
         data: {
           tenantId: tenant.tenantId,
@@ -94,6 +118,7 @@ export class CommentsService {
           entityType: dto.entityType,
           entityId: dto.entityId,
           content: sanitized,
+          parentId: dto.parentId,
         },
         include: {
           author: {
@@ -298,11 +323,84 @@ export class CommentsService {
     const hasNext = items.length > limit;
     const data = hasNext ? items.slice(0, limit) : items;
     const nextCursor = hasNext ? (data.at(-1)?.id ?? null) : null;
+    const ids = data.map((item) => item.id);
+    const [counts, own] = ids.length
+      ? await Promise.all([
+          this.prisma.commentReaction.groupBy({
+            by: ['commentId', 'emoji'],
+            where: { commentId: { in: ids } },
+            _count: true,
+          }),
+          this.prisma.commentReaction.findMany({
+            where: { commentId: { in: ids }, userId: actor.userId },
+            select: { commentId: true, emoji: true },
+          }),
+        ])
+      : [[], []];
+    const selected = new Set(own.map((row) => `${row.commentId}:${row.emoji}`));
+    const byComment = new Map<string, { emoji: string; count: number; selected: boolean }[]>();
+    for (const row of counts) {
+      const reactions = byComment.get(row.commentId) ?? [];
+      reactions.push({
+        emoji: row.emoji,
+        count: row._count,
+        selected: selected.has(`${row.commentId}:${row.emoji}`),
+      });
+      byComment.set(row.commentId, reactions);
+    }
 
     return {
-      items: data.map((item) => ({ ...item, content: sanitizeContent(item.content) })),
+      items: data.map((item) => ({
+        ...item,
+        content: sanitizeContent(item.content),
+        reactions: byComment.get(item.id) ?? [],
+      })),
       nextCursor,
     };
+  }
+
+  async react(
+    actor: ActorContext,
+    tenant: TenantContext,
+    commentId: string,
+    emoji: string,
+    present: boolean,
+  ) {
+    if (!COMMENT_REACTIONS.some((allowed) => allowed === emoji))
+      throw new AppException('Unsupported reaction', 'INVALID_REACTION', HttpStatus.BAD_REQUEST);
+    const comment = await this.prisma.comment.findFirst({
+      where: { id: commentId, tenantId: tenant.tenantId, deletedAt: null },
+      select: { entityType: true, entityId: true },
+    });
+    if (!comment) throw new AppException('Comment unavailable', 'NOT_FOUND', HttpStatus.NOT_FOUND);
+    const { projectId } = await this.assertEntityAccess(
+      actor,
+      tenant,
+      comment.entityType,
+      comment.entityId,
+      'write',
+    );
+    const data = { commentId, userId: actor.userId, emoji };
+    const changed = present
+      ? await this.prisma.commentReaction.createMany({ data, skipDuplicates: true })
+      : await this.prisma.commentReaction.deleteMany({ where: data });
+    if (changed.count) {
+      const hint = JSON.stringify({
+        event: 'comment.reaction_changed',
+        data: {
+          id: commentId,
+          tenantId: tenant.tenantId,
+          ...comment,
+          projectId,
+          changeId: crypto.randomUUID(),
+        },
+      });
+      await Promise.all([
+        this.redis.publish(`entity:${comment.entityType}:${comment.entityId}:comments`, hint),
+        ...(projectId ? [this.redis.publish(`project:${projectId}:comments`, hint)] : []),
+      ]).catch(() => this.logger.warn('Failed to publish reaction update', CommentsService.name));
+    }
+    return { selected: present };
   }
 
   async update(

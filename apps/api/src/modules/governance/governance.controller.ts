@@ -18,7 +18,7 @@ import {
 import { GovernanceService, exportCollections, type ExportCollection } from './governance.service';
 
 class RetentionDto {
-  @ApiProperty({ nullable: true, minimum: 7, maximum: 3650 })
+  @ApiProperty({ nullable: true, type: Number, minimum: 7, maximum: 3650 })
   @ValidateIf((_body, value) => value !== null)
   @IsInt()
   @Min(7)

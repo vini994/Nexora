@@ -228,6 +228,11 @@ describe('Phase 2: Auth, Tenants, Memberships, RBAC & Tenant Isolation (E2E)', (
       .set('Authorization', `Bearer ${memberAToken}`)
       .expect(403);
     expect(forbiddenAudit.body.error.code).toBe('FORBIDDEN_PERMISSION');
+    await request(app.getHttpServer())
+      .patch('/v1/tenants/current')
+      .set('Authorization', `Bearer ${memberAToken}`)
+      .send({ name: 'Forbidden rename' })
+      .expect(403);
 
     // Owner A cannot change their own role
     const membershipsA = await request(app.getHttpServer())
@@ -303,5 +308,46 @@ describe('Phase 2: Auth, Tenants, Memberships, RBAC & Tenant Isolation (E2E)', (
       .set('Authorization', `Bearer ${ownerAToken}`)
       .expect(400);
     expect(removeLastOwner.body.error.code).toBe('LAST_OWNER_PROTECTED');
+  });
+  it('renames only the authorized workspace and records an audit event', async () => {
+    const update = (token: string, tenantId: string) =>
+      request(app.getHttpServer())
+        .patch('/v1/tenants/current')
+        .set('Authorization', `Bearer ${token}`)
+        .set('X-Tenant-Id', tenantId);
+    const other = await prisma.tenant.findUniqueOrThrow({ where: { id: tenantBId } });
+    await update(ownerAToken, tenantAId)
+      .send({ name: 'Forbidden rename', tenantId: tenantBId })
+      .expect(400);
+    await update(ownerAToken, tenantAId).send({ name: '   ' }).expect(400);
+    const before = await prisma.tenant.findUniqueOrThrow({ where: { id: tenantAId } });
+    const updated = await update(ownerAToken, tenantBId)
+      .send({ name: ' Phase 27 workspace ' })
+      .expect(200);
+    expect(updated.body).toEqual({ name: 'Phase 27 workspace' });
+    expect(await prisma.tenant.findUnique({ where: { id: tenantBId } })).toMatchObject({
+      name: other.name,
+      slug: other.slug,
+    });
+    expect(await prisma.tenant.findUnique({ where: { id: tenantAId } })).toMatchObject({
+      name: 'Phase 27 workspace',
+      slug: before.slug,
+    });
+    expect(
+      await prisma.auditLog.count({
+        where: { tenantId: tenantAId, action: 'tenant.renamed', targetId: tenantAId },
+      }),
+    ).toBe(1);
+  });
+
+  it('validates the signed-in profile and clears an existing avatar', async () => {
+    const profile = () =>
+      request(app.getHttpServer())
+        .patch('/v1/users/me')
+        .set('Authorization', `Bearer ${ownerAToken}`);
+    await profile().send({ name: '  ' }).expect(400);
+    await profile().send({ avatarUrl: 'https://example.org/profile.png' }).expect(200);
+    const cleared = await profile().send({ avatarUrl: null }).expect(200);
+    expect(cleared.body.avatarUrl).toBeNull();
   });
 });

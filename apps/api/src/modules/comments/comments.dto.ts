@@ -6,6 +6,7 @@ import {
   IsArray,
   IsEnum,
   IsInt,
+  MaxLength,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -31,7 +32,12 @@ export class CreateCommentDto {
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(10000)
   content!: string;
+
+  @IsOptional()
+  @IsUUID()
+  parentId?: string;
 
   @IsOptional()
   @IsArray()
@@ -44,12 +50,15 @@ export class CreateCommentDto {
 export class UpdateCommentDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(10000)
   content!: string;
 
   @IsInt()
   @Min(1)
   version!: number;
 }
+
+export const COMMENT_REACTIONS = ['like', 'celebrate', 'heart'] as const;
 
 export class ListCommentsQueryDto extends ListCursorQuery {
   @IsEnum(CommentEntityTypeEnum)

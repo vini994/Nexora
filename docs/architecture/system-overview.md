@@ -45,3 +45,17 @@ The OpenAPI document combines Nest route and validation metadata with schemas ge
 The release harness starts separate API, worker and realtime processes against an isolated database. It loads deterministic workspace data and measures API latency, database activity and durable outbox progress over the existing services. Agent reads and approvals use the current project membership when a run is associated with a project. The worker suppresses workspace-wide notification automation for project-linked approvals. The [release report](../development/backend-release-report.md) records measured limits and the decision for frontend integration.
 
 Hybrid search scopes vector candidates before limiting them and parses the query vector once per PostgreSQL statement. Partial pg_trgm GIN indexes accelerate the lexical substring path on live tasks and comments. See the [release report](../development/backend-release-report.md) for the execution plans and benchmark conditions.
+
+## Knowledge workspace browser flows
+
+The browser reserves document and meeting audio uploads through the API, sends bytes directly to private object storage, and confirms the completed transfer. The API and worker share object storage. The transactional outbox delivers processing events to Kafka. The worker validates the file and persists status and derived records. Meeting event identity prevents an earlier worker result from overwriting a newer recording. Authorized reads issue short-lived playback or download URLs.
+
+The workspace uses the existing hybrid search provider, with source permissions applied before response construction. The browser pages the server's ranked window and reads only authorized result metadata. Comment replies are scoped to their parent tenant and entity by a database relationship. Redis carries comment, reaction, activity and presence hints to Socket.IO, while the browser rehydrates authorized REST snapshots after reconnection. Presence remains ephemeral and does not broadcast project or task identifiers.
+
+## Phase 26 AI browser flows
+
+Copilot uses the tenant-authorized RAG pipeline and keeps bounded follow-up context in the browser. The Command Center reads persisted runs and actions and sends approval decisions to the existing policy and job orchestration boundaries. Project intelligence uses the workspace intelligence snapshot and the existing project risk and planning services. Foreground polling reconciles long-running operations with their stored state.
+
+### Workspace administration browser integration
+
+The typed API client keeps authority in tenant-scoped controllers. OAuth callbacks consume a one-time attempt bound to the active user and workspace and exchange the code on the API. Billing redirects use server-provided sandbox sessions and verified webhook reconciliation. Notification and administrative queries share the user-and-workspace cache boundary. Governance export cursors are consumed separately for each collection.

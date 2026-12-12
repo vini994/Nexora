@@ -375,6 +375,34 @@ describe('Phase 10: AI Provider Abstractions, Context Engine, RAG & Risk Engine 
       expect(validated.usage.latencyMs).toBeGreaterThanOrEqual(0);
     });
 
+    it('accepts bounded follow-up context and returns authorized source navigation metadata', async () => {
+      const http = request(apiApp.getHttpServer());
+      const followUp = await http
+        .post('/v1/ai/rag')
+        .set('Authorization', `Bearer ${memberAToken}`)
+        .send({
+          query: 'What about the migration?',
+          previousQuestions: ['What is blocking the database migration?'],
+          projectId: projectSharedId,
+        })
+        .expect(201);
+      const validated = RagResponseDtoSchema.parse(followUp.body);
+      expect(validated.citations.length).toBeGreaterThan(0);
+      expect(validated.citations.every((citation) => citation.projectId === projectSharedId)).toBe(
+        true,
+      );
+      await http
+        .post('/v1/ai/rag')
+        .set('Authorization', `Bearer ${memberAToken}`)
+        .send({ query: 'What about the migration?', previousQuestions: ['a', 'b', 'c', 'd'] })
+        .expect(400);
+      await http
+        .post('/v1/ai/rag')
+        .set('Authorization', `Bearer ${ownerAToken}`)
+        .send({ query: 'What about the migration?', projectId: projectConfidentialBId })
+        .expect(403);
+    });
+
     it('should respect token budgeting and truncate context if maxTokens is small', async () => {
       const res = await request(apiApp.getHttpServer())
         .post('/v1/ai/rag')

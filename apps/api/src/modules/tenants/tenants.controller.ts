@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentTenant, CurrentUser, RequirePermissions, TenantScoped } from '@nexora/auth';
 import type { ActorContext, TenantContext } from '@nexora/contracts';
-import { CreateTenantDto } from './tenants.dto';
+import { CreateTenantDto, UpdateTenantDto } from './tenants.dto';
 import { TenantsService } from './tenants.service';
 
 @ApiTags('Tenants')
@@ -23,6 +23,18 @@ export class TenantsController {
   @ApiOperation({ summary: 'Get the current authenticated tenant' })
   async getCurrent(@CurrentTenant() tenant: TenantContext) {
     return this.tenantsService.getTenant(tenant);
+  }
+
+  @Patch('current')
+  @TenantScoped()
+  @RequirePermissions('tenant.manage')
+  @ApiOperation({ summary: 'Rename the active workspace' })
+  updateCurrent(
+    @CurrentUser() actor: ActorContext,
+    @CurrentTenant() tenant: TenantContext,
+    @Body() body: UpdateTenantDto,
+  ) {
+    return this.tenantsService.rename(actor, tenant, body.name);
   }
 
   @Get(':tenantId')

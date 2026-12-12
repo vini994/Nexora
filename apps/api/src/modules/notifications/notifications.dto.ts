@@ -5,8 +5,10 @@ import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   Max,
@@ -96,6 +98,15 @@ export class UpdateNotificationPreferencesDto {
   mutedTypes?: NotificationType[];
 }
 
+const triggers = [
+  'TASK_OVERDUE',
+  'PROJECT_RISK_HIGH',
+  'APPROVAL_REQUESTED',
+  'TASK_BLOCKED',
+  'TASK_ASSIGNED',
+] as const;
+const actions = ['NOTIFY_OWNER', 'NOTIFY_MANAGER', 'NOTIFY_APPROVER', 'NOTIFY_ASSIGNEE'] as const;
+
 export class CreateAutomationRuleRequestDto {
   @ApiProperty({
     description: 'Human-readable name for the automation rule',
@@ -109,16 +120,9 @@ export class CreateAutomationRuleRequestDto {
   @ApiProperty({
     description: 'Event trigger code that activates the rule',
     example: 'TASK_OVERDUE',
-    enum: [
-      'TASK_OVERDUE',
-      'PROJECT_RISK_HIGH',
-      'APPROVAL_REQUESTED',
-      'TASK_BLOCKED',
-      'TASK_ASSIGNED',
-    ],
+    enum: triggers,
   })
-  @IsString()
-  @IsNotEmpty()
+  @IsIn(triggers)
   trigger!: string;
 
   @ApiPropertyOptional({
@@ -126,15 +130,15 @@ export class CreateAutomationRuleRequestDto {
     example: { priority: 'URGENT' },
   })
   @IsOptional()
+  @IsObject()
   conditions?: Record<string, unknown>;
 
   @ApiProperty({
     description: 'Target action to execute',
     example: 'NOTIFY_OWNER',
-    enum: ['NOTIFY_OWNER', 'NOTIFY_MANAGER', 'NOTIFY_APPROVER', 'NOTIFY_ASSIGNEE'],
+    enum: actions,
   })
-  @IsString()
-  @IsNotEmpty()
+  @IsIn(actions)
   action!: string;
 
   @ApiPropertyOptional({
@@ -142,6 +146,7 @@ export class CreateAutomationRuleRequestDto {
     example: {},
   })
   @IsOptional()
+  @IsObject()
   actionConfig?: Record<string, unknown>;
 
   @ApiPropertyOptional({

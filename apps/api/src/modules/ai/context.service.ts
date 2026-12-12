@@ -7,6 +7,7 @@ import type {
   ContextItemType,
   TenantContext,
 } from '@nexora/contracts';
+import { roleHasPermission } from '@nexora/contracts';
 import { PrismaService } from '@nexora/database';
 import { StructuredLoggerService } from '@nexora/observability';
 
@@ -38,14 +39,23 @@ export class ContextService {
     const maxBudget = options.maxTokenBudget ?? 3500;
 
     // 1. Authorization: Resolve actor's allowed project IDs in this tenant
-    const { allowedProjectIds, isSuperAdminOrOwner } = await this.resolveAllowedProjects(
+    const { allowedProjectIds, isSuperAdminOrOwner, role } = await this.resolveAllowedProjects(
       actor.userId,
       tenant.tenantId,
     );
 
     // If specific projectId requested, strictly verify authorization
     if (options.projectId) {
-      const isAllowed = isSuperAdminOrOwner || allowedProjectIds.includes(options.projectId);
+      const isAllowed =
+        roleHasPermission(role, 'project.read') &&
+        (isSuperAdminOrOwner
+          ? Boolean(
+              await this.prisma.project.findFirst({
+                where: { id: options.projectId, tenantId: tenant.tenantId, deletedAt: null },
+                select: { id: true },
+              }),
+            )
+          : allowedProjectIds.includes(options.projectId));
       if (!isAllowed) {
         this.logger.warn(
           `Unauthorized context assembly attempt: User ${actor.userId} requested project ${options.projectId} in tenant ${tenant.tenantId}`,
@@ -69,25 +79,33 @@ export class ContextService {
     const shouldRetrieve = (type: ContextItemType) => !types || types.has(type);
 
     await Promise.all([
-      shouldRetrieve('project')
+      shouldRetrieve('project') && roleHasPermission(role, 'project.read')
         ? this.retrieveProjects(tenant.tenantId, targetProjectIds, candidateItems)
         : Promise.resolve(),
-      shouldRetrieve('task') || shouldRetrieve('dependency')
+      (shouldRetrieve('task') || shouldRetrieve('dependency')) &&
+      roleHasPermission(role, 'task.read')
         ? this.retrieveTasksAndDependencies(tenant.tenantId, targetProjectIds, candidateItems)
         : Promise.resolve(),
-      shouldRetrieve('meeting') || shouldRetrieve('decision')
+      (shouldRetrieve('meeting') || shouldRetrieve('decision')) &&
+      roleHasPermission(role, 'meeting.read')
         ? this.retrieveMeetingsAndIntelligence(tenant.tenantId, targetProjectIds, candidateItems)
         : Promise.resolve(),
-      shouldRetrieve('document')
+      shouldRetrieve('document') && roleHasPermission(role, 'document.read')
         ? this.retrieveDocuments(tenant.tenantId, targetProjectIds, candidateItems)
         : Promise.resolve(),
-      shouldRetrieve('comment')
-        ? this.retrieveComments(tenant.tenantId, targetProjectIds, candidateItems)
+      shouldRetrieve('comment') && roleHasPermission(role, 'comment.read')
+        ? this.retrieveComments(tenant.tenantId, targetProjectIds, role, candidateItems)
         : Promise.resolve(),
-      !options.projectId && shouldRetrieve('github_activity')
+      !options.projectId &&
+      isSuperAdminOrOwner &&
+      roleHasPermission(role, 'integration.read') &&
+      shouldRetrieve('github_activity')
         ? this.retrieveGitHubActivity(tenant.tenantId, candidateItems)
         : Promise.resolve(),
-      !options.projectId && shouldRetrieve('calendar_activity')
+      !options.projectId &&
+      isSuperAdminOrOwner &&
+      roleHasPermission(role, 'integration.read') &&
+      shouldRetrieve('calendar_activity')
         ? this.retrieveCalendarActivity(tenant.tenantId, candidateItems)
         : Promise.resolve(),
     ]);
@@ -148,7 +166,7 @@ export class ContextService {
   private async resolveAllowedProjects(
     userId: string,
     tenantId: string,
-  ): Promise<{ allowedProjectIds: string[]; isSuperAdminOrOwner: boolean }> {
+  ): Promise<{ allowedProjectIds: string[]; isSuperAdminOrOwner: boolean; role: RoleCode }> {
     const membership = await this.prisma.membership.findUnique({
       where: {
         tenantId_userId: {
@@ -164,7 +182,7 @@ export class ContextService {
     const isSuperAdminOrOwner = role === 'OWNER' || role === 'ADMIN';
 
     if (isSuperAdminOrOwner) {
-      return { allowedProjectIds: [], isSuperAdminOrOwner: true };
+      return { allowedProjectIds: [], isSuperAdminOrOwner: true, role };
     }
 
     const projectMembers = await this.prisma.projectMember.findMany({
@@ -181,6 +199,7 @@ export class ContextService {
     return {
       allowedProjectIds: projectMembers.map((pm) => pm.projectId),
       isSuperAdminOrOwner: false,
+      role,
     };
   }
 
@@ -227,11 +246,14 @@ export class ContextService {
       where: {
         tenantId,
         deletedAt: null,
+        project: { tenantId, deletedAt: null },
         ...(targetProjectIds ? { projectId: { in: targetProjectIds } } : {}),
       },
       include: {
-        outgoingDependencies: { include: { targetTask: true } },
-        incomingDependencies: { include: { sourceTask: true } },
+        incomingDependencies: {
+          where: { tenantId, sourceTask: { tenantId, deletedAt: null } },
+          include: { sourceTask: { select: { title: true, projectId: true } } },
+        },
       },
       take: 40,
       orderBy: [{ priority: 'desc' }, { updatedAt: 'desc' }],
@@ -239,7 +261,7 @@ export class ContextService {
 
     for (const t of tasks) {
       const blockerList = t.incomingDependencies
-        .filter((d) => d.dependencyType === 'BLOCKS')
+        .filter((d) => d.dependencyType === 'BLOCKS' && d.sourceTask.projectId === t.projectId)
         .map((d) => d.sourceTask.title)
         .join(', ');
 
@@ -272,12 +294,14 @@ export class ContextService {
     const meetings = await this.prisma.meeting.findMany({
       where: {
         tenantId,
+        deletedAt: null,
+        OR: [{ projectId: null }, { project: { tenantId, deletedAt: null } }],
         ...(targetProjectIds ? { projectId: { in: targetProjectIds } } : {}),
       },
       include: {
-        decisions: true,
-        actionItems: true,
-        risks: true,
+        decisions: { where: { tenantId } },
+        actionItems: { where: { tenantId } },
+        risks: { where: { tenantId } },
       },
       take: 10,
       orderBy: { createdAt: 'desc' },
@@ -320,6 +344,7 @@ export class ContextService {
         document: {
           tenantId,
           deletedAt: null,
+          status: 'PROCESSED',
           project: { tenantId, deletedAt: null },
           ...(targetProjectIds ? { projectId: { in: targetProjectIds } } : {}),
         },
@@ -353,29 +378,42 @@ export class ContextService {
   private async retrieveComments(
     tenantId: string,
     targetProjectIds: string[] | undefined,
+    role: RoleCode,
     out: ContextItem[],
   ): Promise<void> {
-    const projectTasks = targetProjectIds
-      ? await this.prisma.task.findMany({
-          where: { tenantId, projectId: { in: targetProjectIds } },
-          select: { id: true, title: true, projectId: true },
-          take: 100,
-        })
-      : [];
+    const project = {
+      tenantId,
+      deletedAt: null,
+      ...(targetProjectIds ? { id: { in: targetProjectIds } } : {}),
+    };
+    const [projectTasks, projects] = await Promise.all([
+      roleHasPermission(role, 'task.read')
+        ? this.prisma.task.findMany({
+            where: { tenantId, deletedAt: null, project },
+            select: { id: true, title: true, projectId: true },
+            take: 100,
+            orderBy: { updatedAt: 'desc' },
+          })
+        : [],
+      roleHasPermission(role, 'project.read')
+        ? this.prisma.project.findMany({
+            where: project,
+            select: { id: true },
+            take: 100,
+            orderBy: { updatedAt: 'desc' },
+          })
+        : [],
+    ]);
     const taskMap = new Map(projectTasks.map((t) => [t.id, t]));
 
     const comments = await this.prisma.comment.findMany({
       where: {
         tenantId,
         deletedAt: null,
-        ...(targetProjectIds
-          ? {
-              OR: [
-                { entityType: 'TASK', entityId: { in: projectTasks.map((t) => t.id) } },
-                { entityType: 'PROJECT', entityId: { in: targetProjectIds } },
-              ],
-            }
-          : {}),
+        OR: [
+          { entityType: 'TASK', entityId: { in: projectTasks.map((t) => t.id) } },
+          { entityType: 'PROJECT', entityId: { in: projects.map((p) => p.id) } },
+        ],
       },
       take: 20,
       orderBy: { createdAt: 'desc' },
@@ -394,7 +432,12 @@ export class ContextService {
         provenance: {
           entityType: 'comment',
           entityId: c.id,
-          projectId: task?.projectId,
+          projectId: task?.projectId ?? (c.entityType === 'PROJECT' ? c.entityId : undefined),
+          url: task
+            ? `/projects/${task.projectId}/board?task=${task.id}`
+            : c.entityType === 'PROJECT'
+              ? `/projects/${c.entityId}/activity`
+              : undefined,
           title,
           updatedAt: c.updatedAt.toISOString(),
         },

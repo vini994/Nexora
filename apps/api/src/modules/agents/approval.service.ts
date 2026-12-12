@@ -165,11 +165,20 @@ export class ApprovalService {
   async getApproval(id: string, tenantId: string, actor?: ActorContext): Promise<AgentApprovalDto> {
     const approval = await this.prisma.agentApproval.findFirst({
       where: { id, tenantId, agentRun: agentRunVisibility(tenantId, actor) },
+      include: { agentRun: { select: { projectId: true } } },
     });
 
     if (!approval) {
       throw new NotFoundException(`Approval request ${id} not found`);
     }
+
+    const deferred =
+      approval.actionId &&
+      (await this.prisma.backgroundJob.findUnique({
+        where: { tenantId_kind_key: { tenantId, kind: 'AGENT_START', key: approval.agentRunId } },
+        select: { id: true },
+      }));
+    const executionMode = deferred ? 'DEFERRED' : 'MANUAL';
 
     // Auto-expire if past expiresAt
     if (approval.status === 'PENDING' && approval.expiresAt < new Date()) {
@@ -184,13 +193,17 @@ export class ApprovalService {
         targetId: id,
         metadata: { expiresAt: approval.expiresAt.toISOString() },
       });
-      return this.formatDto(
-        expired[0] ??
-          (await this.prisma.agentApproval.findUniqueOrThrow({ where: { id, tenantId } })),
-      );
+      return {
+        ...this.formatDto(
+          expired[0] ??
+            (await this.prisma.agentApproval.findUniqueOrThrow({ where: { id, tenantId } })),
+        ),
+        executionMode,
+        projectId: approval.agentRun.projectId,
+      };
     }
 
-    return this.formatDto(approval);
+    return { ...this.formatDto(approval), executionMode, projectId: approval.agentRun.projectId };
   }
 
   /**

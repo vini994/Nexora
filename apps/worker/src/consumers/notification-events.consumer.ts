@@ -481,7 +481,7 @@ export class NotificationEventsConsumer implements OnModuleInit, OnModuleDestroy
                 tenantId: options.tenantId,
                 to: user.email,
                 subject: `[Nexora] ${match.title}`,
-                html: `<p>${match.body}</p>`,
+                html: `<p>${escapeHtml(match.body)}</p>`,
                 text: match.body,
                 idempotencyKey,
               });

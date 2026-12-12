@@ -1,3 +1,4 @@
+import type { AppEnv } from '@nexora/config';
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { NotificationType } from '@nexora/contracts';
@@ -8,6 +9,7 @@ import {
   EmailProviderRegistry,
   MemoryEmailProvider,
   SmtpEmailProvider,
+  ResendEmailProvider,
 } from '@nexora/integrations';
 import { NotificationsService } from '../../apps/api/src/modules/notifications/notifications.service';
 import { DigestService } from '../../apps/api/src/modules/notifications/digests/digest.service';
@@ -29,7 +31,12 @@ describe('Phase 13 Unit: Notifications, Email Providers, Automation & Digests', 
       memoryProvider = new MemoryEmailProvider();
       consoleProvider = new ConsoleEmailProvider();
       smtpProvider = new SmtpEmailProvider();
-      registry = new EmailProviderRegistry(consoleProvider, memoryProvider, smtpProvider);
+      registry = new EmailProviderRegistry(
+        consoleProvider,
+        memoryProvider,
+        smtpProvider,
+        new ResendEmailProvider({} as AppEnv),
+      );
     });
 
     it('should default to MemoryEmailProvider in test environments', () => {
@@ -54,6 +61,38 @@ describe('Phase 13 Unit: Notifications, Email Providers, Automation & Digests', 
 
       registry.setActiveProvider('memory');
       expect(registry.getProvider().name).toBe('memory');
+    });
+
+    it('preserves idempotency and uses the provider message ID for external delivery', async () => {
+      const resend = new ResendEmailProvider({
+        IDENTITY_EMAIL_API_KEY: 'unit-test-credential',
+        IDENTITY_EMAIL_FROM: 'notifications@example.test',
+      } as AppEnv);
+      const send = jest
+        .spyOn(global, 'fetch')
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ id: 'provider-message-id' }), { status: 200 }),
+        );
+      try {
+        await expect(
+          resend.sendEmail({
+            to: 'member@example.test',
+            subject: 'Daily digest',
+            text: 'Workspace update',
+            html: '',
+            idempotencyKey: 'delivery:notification:user',
+          }),
+        ).resolves.toMatchObject({ messageId: 'provider-message-id', delivered: true });
+        expect(send).toHaveBeenCalledWith(
+          'https://api.resend.com/emails',
+          expect.objectContaining({
+            redirect: 'error',
+            headers: expect.objectContaining({ 'Idempotency-Key': 'delivery:notification:user' }),
+          }),
+        );
+      } finally {
+        send.mockRestore();
+      }
     });
 
     it('should track sent messages in MemoryEmailProvider with full introspection', async () => {

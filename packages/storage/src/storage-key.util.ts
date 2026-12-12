@@ -15,3 +15,8 @@ export function buildDocumentStorageKey(
   const cleanName = sanitizeFileName(fileName);
   return `tenants/${tenantId}/projects/${projectId}/documents/${documentId}/${cleanName}`;
 }
+export function buildMeetingRecordingKey(tenantId: string, meetingId: string, uploadId: string) {
+  return `tenants/${tenantId}/meetings/${meetingId}/recordings/${uploadId}`;
+}
+
+export const MANAGED_RECORDING_PREFIX = 'managed:';

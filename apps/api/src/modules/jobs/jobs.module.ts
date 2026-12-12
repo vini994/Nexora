@@ -8,6 +8,7 @@ import { JobsController } from './jobs.controller';
 import { JobsService } from './jobs.service';
 import { ScheduledNotificationsService } from './scheduled-notifications.service';
 
+import { MeetingsModule } from '../meetings/meetings.module';
 import { DocumentsModule } from '../documents/documents.module';
 import { GovernanceModule } from '../governance/governance.module';
 import { BillingModule } from '../billing/billing.module';
@@ -17,6 +18,7 @@ import { BillingModule } from '../billing/billing.module';
     BillingModule,
     GovernanceModule,
     DocumentsModule,
+    MeetingsModule,
     AgentsModule,
     IntegrationsModule,
     NotificationsModule,

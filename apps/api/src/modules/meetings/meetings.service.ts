@@ -8,6 +8,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { isUUID } from 'class-validator';
 import type {
   Meeting,
   Transcript,
@@ -29,8 +30,20 @@ import {
   MEETING_RECORDING_UPLOADED_EVENT,
   TASK_CREATED_EVENT,
 } from '@nexora/contracts';
-import { PrismaService } from '@nexora/database';
+import {
+  BackgroundJobsService,
+  EntitlementService,
+  PrismaService,
+  type JobClaim,
+} from '@nexora/database';
+import {
+  buildMeetingRecordingKey,
+  MANAGED_RECORDING_PREFIX,
+  STORAGE_SERVICE_TOKEN,
+  type StorageService,
+} from '@nexora/storage';
 import { StructuredLoggerService } from '@nexora/observability';
+import { PermanentError } from '@nexora/events';
 import { ProjectAuthorizationService } from '../projects/project-authorization.service';
 import type {
   AttachRecordingDto,
@@ -38,6 +51,7 @@ import type {
   CreateMeetingDto,
   ListMeetingsQueryDto,
   UpdateMeetingDto,
+  ReserveRecordingDto,
 } from './meetings.dto';
 
 type MeetingWithRelations = Meeting & {
@@ -54,6 +68,9 @@ export class MeetingsService {
     private readonly projectAuth: ProjectAuthorizationService,
     private readonly logger: StructuredLoggerService,
     @Inject(APP_ENV_TOKEN) private readonly env: AppEnv,
+    @Inject(STORAGE_SERVICE_TOKEN) private readonly storage: StorageService,
+    private readonly jobs: BackgroundJobsService,
+    private readonly entitlements: EntitlementService,
   ) {}
 
   async create(
@@ -289,6 +306,8 @@ export class MeetingsService {
     id: string,
     dto: AttachRecordingDto,
   ): Promise<MeetingResponse> {
+    if (this.env.MEETING_AI_PROVIDER === 'openai')
+      throw new BadRequestException('Upload a PCM WAV recording for production transcription');
     if (
       !isRecordingReferenceAllowed(
         dto.recordingUrl,
@@ -297,37 +316,247 @@ export class MeetingsService {
       )
     )
       throw new BadRequestException('Recording origin is unavailable');
+    const meeting = await this.recordingMeeting(actor, tenant, id, true);
+    return this.queueRecording(actor, tenant, meeting, dto.recordingUrl);
+  }
+
+  private async recordingMeeting(
+    actor: ActorContext,
+    tenant: TenantContext,
+    id: string,
+    write: boolean,
+  ) {
     const meeting = await this.prisma.meeting.findFirst({
       where: { id, tenantId: tenant.tenantId, deletedAt: null },
     });
-    if (!meeting) {
-      throw new NotFoundException(`Meeting ${id} not found`);
-    }
-
+    if (!meeting) throw new NotFoundException('Meeting unavailable');
     if (meeting.projectId)
-      await this.projectAuth.assertProjectAccess(actor, tenant, meeting.projectId, [
-        'OWNER',
-        'EDITOR',
-      ]);
+      await this.projectAuth.assertProjectAccess(
+        actor,
+        tenant,
+        meeting.projectId,
+        write ? ['OWNER', 'EDITOR'] : ['OWNER', 'EDITOR', 'COMMENTER', 'VIEWER'],
+      );
+    return meeting;
+  }
 
+  async reserveRecording(
+    actor: ActorContext,
+    tenant: TenantContext,
+    id: string,
+    dto: ReserveRecordingDto,
+  ) {
+    if (this.env.MEETING_AI_PROVIDER === 'openai' && dto.mimeType !== 'audio/wav')
+      throw new BadRequestException('Upload a PCM WAV recording for production transcription');
+    const meeting = await this.recordingMeeting(actor, tenant, id, true);
+    const now = new Date();
+    if (meeting.recordingUploadExpiresAt && meeting.recordingUploadExpiresAt > now)
+      throw new ConflictException('A recording upload is already reserved for this meeting');
+    if (dto.sizeBytes > this.env.MAX_FILE_SIZE_BYTES)
+      throw new BadRequestException('Recording is too large');
+    if (
+      meeting.errorReason === 'RECONCILIATION_REQUIRED' ||
+      meeting.transcriptId ||
+      meeting.status === 'PROCESSING' ||
+      meeting.status === 'CANCELLED'
+    )
+      throw new ConflictException('This meeting cannot accept another recording');
+    const uploadId = randomUUID();
+    const key = buildMeetingRecordingKey(tenant.tenantId, id, uploadId);
+    const ticket = await this.storage.generateUploadUrl(key, dto.mimeType, 300, dto.sizeBytes);
+    const expiresAt = new Date(now.getTime() + ticket.expiresInSeconds * 1000);
+    await this.prisma.$transaction(async (tx) => {
+      await this.entitlements.lock(tx, tenant.tenantId);
+      if (
+        !(await tx.tenant.findFirst({
+          where: { id: tenant.tenantId, status: 'ACTIVE' },
+          select: { id: true },
+        }))
+      )
+        throw new ConflictException('Workspace unavailable');
+      await this.entitlements.requireFeature(tenant.tenantId, 'AI', tx);
+      if (meeting.projectId)
+        await this.projectAuth.assertProjectAccess(
+          actor,
+          tenant,
+          meeting.projectId,
+          ['OWNER', 'EDITOR'],
+          {},
+          tx,
+        );
+      const reserved = await tx.meeting.updateMany({
+        where: {
+          id,
+          tenantId: tenant.tenantId,
+          deletedAt: null,
+          transcriptId: null,
+          status: { notIn: ['PROCESSING', 'CANCELLED'] },
+          OR: [{ recordingUploadExpiresAt: null }, { recordingUploadExpiresAt: { lte: now } }],
+        },
+        data: {
+          recordingUploadId: uploadId,
+          recordingUploadSize: dto.sizeBytes,
+          recordingUploadMime: dto.mimeType,
+          recordingUploadExpiresAt: expiresAt,
+        },
+      });
+      if (!reserved.count) throw new ConflictException('A recording upload is already reserved');
+      await this.jobs.enqueue(tx, {
+        tenantId: tenant.tenantId,
+        kind: 'MEETING_RECORDING_EXPIRE',
+        key: uploadId,
+        payload: { meetingId: id },
+        scheduledAt: new Date(expiresAt.getTime() + 60_000),
+        timeoutMs: 40_000,
+      });
+    });
+    return {
+      uploadId,
+      uploadUrl: ticket.url,
+      requiredHeaders: { 'If-None-Match': '*', 'Content-Type': dto.mimeType },
+      expiresInSeconds: ticket.expiresInSeconds,
+    };
+  }
+
+  async confirmRecording(actor: ActorContext, tenant: TenantContext, id: string, uploadId: string) {
+    const meeting = await this.recordingMeeting(actor, tenant, id, true);
+    const reference = MANAGED_RECORDING_PREFIX + uploadId;
+    if (meeting.recordingUrl === reference) {
+      if (meeting.status === 'FAILED' && meeting.errorReason === 'RECONCILIATION_REQUIRED')
+        throw new ConflictException('Recording processing requires operator reconciliation');
+      if (meeting.status === 'FAILED')
+        return this.queueRecording(actor, tenant, meeting, reference);
+      return this.findById(actor, tenant, id);
+    }
+    if (
+      meeting.recordingUploadId !== uploadId ||
+      !meeting.recordingUploadExpiresAt ||
+      meeting.recordingUploadExpiresAt <= new Date()
+    )
+      throw new ConflictException('Recording upload reservation expired or is unavailable');
+    const key = buildMeetingRecordingKey(tenant.tenantId, id, uploadId);
+    const { exists, sizeBytes, mimeType } = await this.storage.headObject(key);
+    if (
+      !exists ||
+      sizeBytes !== meeting.recordingUploadSize ||
+      mimeType !== meeting.recordingUploadMime
+    )
+      throw new BadRequestException(
+        'Recording upload is incomplete or does not match the reservation',
+      );
+    return this.queueRecording(actor, tenant, meeting, reference, uploadId);
+  }
+
+  async expireRecording(job: JobClaim) {
+    const { meetingId } = job.payload as { meetingId?: unknown };
+    if (typeof meetingId !== 'string' || !isUUID(meetingId, '4') || !isUUID(job.key, '4'))
+      throw new PermanentError('Recording upload cleanup target is invalid');
+    const reference = MANAGED_RECORDING_PREFIX + job.key;
+    const expired = await this.jobs.fenced(job, async (tx) => {
+      await tx.meeting.updateMany({
+        where: {
+          id: meetingId,
+          tenantId: job.tenantId,
+          recordingUploadId: job.key,
+          recordingUploadExpiresAt: { lte: new Date() },
+        },
+        data: {
+          recordingUploadId: null,
+          recordingUploadSize: null,
+          recordingUploadMime: null,
+          recordingUploadExpiresAt: null,
+        },
+      });
+      const meeting = await tx.meeting.findFirst({
+        where: { id: meetingId, tenantId: job.tenantId },
+        select: { recordingUrl: true, recordingUploadId: true },
+      });
+      return meeting?.recordingUrl !== reference && meeting?.recordingUploadId !== job.key;
+    });
+    if (expired === undefined) return;
+    if (expired)
+      await this.storage.deleteObject(buildMeetingRecordingKey(job.tenantId, meetingId, job.key));
+    return this.jobs.complete(job, async () => ({ expired }));
+  }
+
+  async getPlaybackUrl(actor: ActorContext, tenant: TenantContext, id: string) {
+    const meeting = await this.recordingMeeting(actor, tenant, id, false);
+    if (!meeting.recordingVerifiedAt || !meeting.recordingUrl?.startsWith(MANAGED_RECORDING_PREFIX))
+      throw new NotFoundException('Uploaded recording unavailable');
+    const key = buildMeetingRecordingKey(
+      tenant.tenantId,
+      id,
+      meeting.recordingUrl.slice(MANAGED_RECORDING_PREFIX.length),
+    );
+    const { url, expiresInSeconds } = await this.storage.generateDownloadUrl(key, 300);
+    return { url, expiresInSeconds };
+  }
+
+  private async queueRecording(
+    actor: ActorContext,
+    tenant: TenantContext,
+    meeting: Meeting,
+    recordingUrl: string,
+    uploadId?: string,
+  ): Promise<MeetingResponse> {
+    const id = meeting.id;
+    if (
+      meeting.errorReason === 'RECONCILIATION_REQUIRED' ||
+      meeting.transcriptId ||
+      meeting.status === 'PROCESSING' ||
+      meeting.status === 'CANCELLED'
+    )
+      throw new ConflictException('This meeting cannot accept another recording');
     const eventId = randomUUID();
     const payload: MeetingRecordingUploadedPayload = {
       meetingId: meeting.id,
       tenantId: tenant.tenantId,
       projectId: meeting.projectId,
-      recordingUrl: dto.recordingUrl,
+      recordingUrl,
       uploadedBy: actor.userId,
     };
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      // 1. Business mutation: attach recording URL and reset error state
-      const m = await tx.meeting.update({
-        where: { id },
-        data: {
-          recordingUrl: dto.recordingUrl,
-          status: 'SCHEDULED',
-          errorReason: null,
+      if (meeting.projectId)
+        await this.projectAuth.assertProjectAccess(
+          actor,
+          tenant,
+          meeting.projectId,
+          ['OWNER', 'EDITOR'],
+          {},
+          tx,
+        );
+      const changed = await tx.meeting.updateMany({
+        where: {
+          id,
+          tenantId: tenant.tenantId,
+          deletedAt: null,
+          transcriptId: null,
+          status: meeting.status,
+          recordingEventId: meeting.recordingEventId,
+          ...(uploadId
+            ? { recordingUploadId: uploadId, recordingUploadExpiresAt: { gt: new Date() } }
+            : {}),
         },
+        data: {
+          recordingUrl,
+          recordingEventId: eventId,
+          ...(meeting.recordingUrl !== recordingUrl ? { recordingVerifiedAt: null } : {}),
+          status: 'PROCESSING',
+          errorReason: null,
+          ...(uploadId
+            ? {
+                recordingUploadId: null,
+                recordingUploadSize: null,
+                recordingUploadMime: null,
+                recordingUploadExpiresAt: null,
+              }
+            : {}),
+        },
+      });
+      if (!changed.count) throw new ConflictException('The meeting or upload reservation changed');
+      const m = await tx.meeting.findUniqueOrThrow({
+        where: { id },
         include: {
           transcript: {
             include: {
@@ -377,6 +606,23 @@ export class MeetingsService {
       MeetingsService.name,
     );
 
+    const oldReference = meeting.recordingUrl;
+    if (
+      oldReference &&
+      oldReference !== recordingUrl &&
+      oldReference.startsWith(MANAGED_RECORDING_PREFIX)
+    ) {
+      const key = buildMeetingRecordingKey(
+        tenant.tenantId,
+        id,
+        oldReference.slice(MANAGED_RECORDING_PREFIX.length),
+      );
+      await this.storage
+        .deleteObject(key)
+        .catch(() =>
+          this.logger.warn('Old meeting recording cleanup failed', MeetingsService.name),
+        );
+    }
     return this.mapToResponse(updated);
   }
 
@@ -550,7 +796,16 @@ export class MeetingsService {
       scheduledAt: meeting.scheduledAt ? meeting.scheduledAt.toISOString() : null,
       durationSeconds: meeting.durationSeconds ?? null,
       status: meeting.status,
-      recordingUrl: meeting.recordingUrl ?? null,
+      recordingUrl: meeting.recordingUrl?.startsWith(MANAGED_RECORDING_PREFIX)
+        ? null
+        : meeting.recordingUrl,
+      hasManagedRecording: Boolean(
+        meeting.recordingVerifiedAt && meeting.recordingUrl?.startsWith(MANAGED_RECORDING_PREFIX),
+      ),
+      recordingUploadId: meeting.recordingUrl?.startsWith(MANAGED_RECORDING_PREFIX)
+        ? meeting.recordingUrl.slice(MANAGED_RECORDING_PREFIX.length)
+        : null,
+      summary: meeting.summary,
       transcriptId: meeting.transcriptId ?? null,
       errorReason: meeting.errorReason ?? null,
       createdBy: meeting.createdBy,
