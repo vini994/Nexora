@@ -43,13 +43,6 @@ export function LiveIntegrations() {
   const manage = has('integration.manage');
   const [params, setParams] = useSearchParams();
   const refresh = useRefresh();
-  const query = useRead(
-    'connected-integrations',
-    adminApi.integrations,
-    null,
-    has('integration.read'),
-    15000,
-  );
   const [selected, setSelected] = useState('');
   const [callbackError, setCallbackError] = useState<unknown>();
   const handled = useRef(false);
@@ -143,6 +136,15 @@ export function LiveIntegrations() {
       setCallbackError(error);
     }
   }, [finish, manage, params, setParams, user.id, user.tenantId]);
+
+  const returningFromProvider = ['code', 'state', 'error'].some((key) => params.has(key));
+  const query = useRead(
+    'connected-integrations',
+    adminApi.integrations,
+    null,
+    has('integration.read') && !returningFromProvider && !finish.isPending,
+    15000,
+  );
 
   if (!has('integration.read')) return <NoAccess />;
   const busy = start.isPending || finish.isPending || sync.isPending || disconnect.isPending;

@@ -54,7 +54,13 @@ describe('Phase 19 defensive validation', () => {
     await expect(local.inspect(Buffer.from([0xff, 0x00]), 'text/plain')).rejects.toThrow(
       'INVALID_TEXT_ENCODING',
     );
-    const deployed = new DocumentScanService(validateEnv({ NODE_ENV: 'staging' }));
+    const deployed = new DocumentScanService(
+      validateEnv({
+        NODE_ENV: 'staging',
+        EMBEDDING_PROVIDER: 'openai',
+        EMBEDDING_API_KEY: 'fixture',
+      }),
+    );
     await expect(deployed.inspect(Buffer.from('some content'), 'text/plain')).rejects.toThrow(
       'MALWARE_SCAN_UNAVAILABLE',
     );

@@ -1,6 +1,14 @@
 import { Inject, Injectable, type OnModuleDestroy, Optional } from '@nestjs/common';
 import { context, propagation, trace, SpanKind } from '@opentelemetry/api';
-import { Kafka, logLevel, type Consumer, type Producer } from 'kafkajs';
+import {
+  Kafka,
+  KafkaJSAggregateError,
+  KafkaJSError,
+  KafkaJSNumberOfRetriesExceeded,
+  logLevel,
+  type Consumer,
+  type Producer,
+} from 'kafkajs';
 import { APP_ENV_TOKEN, type AppEnv, parseKafkaBrokers } from '@nexora/config';
 import { RequestContext } from '@nexora/common';
 import type { DependencyCheck, DomainEventEnvelope, EventEnvelope } from '@nexora/contracts';
@@ -15,10 +23,32 @@ import type {
 } from './event-bus.interface';
 import { DeadLetterService } from './dead-letter.service';
 import { EventMetricsService } from './event-metrics.service';
-import { calculateBackoff, isPermanentError } from './retry-policy';
+import { calculateBackoff, DEFAULT_RETRY_CONFIG, isPermanentError } from './retry-policy';
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isRetriableStartupError(error: unknown): boolean {
+  if (error instanceof KafkaJSAggregateError)
+    return error.errors.length > 0 && error.errors.every(isRetriableStartupError);
+  if (error instanceof KafkaJSNumberOfRetriesExceeded) return isRetriableStartupError(error.cause);
+  return error instanceof KafkaJSError && error.retriable;
+}
+
+export async function retryKafkaStartup(
+  provision: () => Promise<void>,
+  wait: (ms: number) => Promise<void> = sleep,
+): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await provision();
+    } catch (error) {
+      if (attempt >= DEFAULT_RETRY_CONFIG.maxRetries || !isRetriableStartupError(error))
+        throw error;
+      await wait(calculateBackoff(attempt));
+    }
+  }
 }
 
 @Injectable()
@@ -140,13 +170,8 @@ export class KafkaEventBus implements EventBus, OnModuleDestroy {
     const groupId = options.groupId ?? this.defaultGroupId;
     await this.ensureTopic(options.topic);
     const consumer = this.kafka.consumer({ groupId });
+    await this.startConsumer(consumer, options);
     this.consumers.add(consumer);
-
-    await consumer.connect();
-    await consumer.subscribe({
-      topic: options.topic,
-      fromBeginning: options.fromBeginning ?? false,
-    });
 
     const tracer = trace.getTracer('nexora-kafka');
 
@@ -211,13 +236,8 @@ export class KafkaEventBus implements EventBus, OnModuleDestroy {
     }
 
     const consumer = this.kafka.consumer({ groupId });
+    await this.startConsumer(consumer, options);
     this.consumers.add(consumer);
-
-    await consumer.connect();
-    await consumer.subscribe({
-      topic: options.topic,
-      fromBeginning: options.fromBeginning ?? false,
-    });
 
     const tracer = trace.getTracer('nexora-kafka');
 
@@ -416,18 +436,36 @@ export class KafkaEventBus implements EventBus, OnModuleDestroy {
     return carrier;
   }
 
+  private async startConsumer(consumer: Consumer, options: EventSubscriptionOptions) {
+    await retryKafkaStartup(async () => {
+      try {
+        await consumer.connect();
+        await consumer.subscribe({
+          topic: options.topic,
+          fromBeginning: options.fromBeginning ?? false,
+        });
+      } catch (error) {
+        await consumer.disconnect().catch(() => undefined);
+        throw error;
+      }
+    });
+  }
+
   private async ensureTopic(topic: string): Promise<void> {
-    if (!this.kafka) return;
-    const admin = this.kafka.admin();
-    try {
-      await admin.connect();
-      await admin.createTopics({
-        waitForLeaders: true,
-        topics: [{ topic, numPartitions: 1, replicationFactor: 1 }],
-      });
-    } finally {
-      await admin.disconnect().catch(() => undefined);
-    }
+    const kafka = this.kafka;
+    if (!kafka) return;
+    await retryKafkaStartup(async () => {
+      const admin = kafka.admin();
+      try {
+        await admin.connect();
+        await admin.createTopics({
+          waitForLeaders: true,
+          topics: [{ topic, numPartitions: 1, replicationFactor: 1 }],
+        });
+      } finally {
+        await admin.disconnect().catch(() => undefined);
+      }
+    });
   }
 
   private async getConnectedProducer(): Promise<Producer> {

@@ -15,7 +15,7 @@ import {
   type JobClaim,
 } from '@nexora/database';
 import { PermanentError } from '@nexora/events';
-import { LLM_PROVIDER_TOKEN, type LLMProvider } from '@nexora/intelligence';
+import { LLM_PROVIDER_TOKEN, type LLMOptions, type LLMProvider } from '@nexora/intelligence';
 import { AuditService } from '../audit/audit.service';
 import { AiUsageService } from '../ai/ai-usage.service';
 import { analyzePlan } from './plan-analysis';
@@ -72,7 +72,13 @@ export class PlanGenerationService {
           'Use only explicit dependency relationships or explain an inferred relationship. Use null for an unknown skill.',
           JSON.stringify(z.toJSONSchema(ProjectExecutionPlanSchema)),
         ].join('\n');
-        const options = { temperature: 0.2, maxTokens: 4500, timeoutMs: 25000, systemPrompt };
+        const options = {
+          purpose: 'project-planning',
+          temperature: 0.2,
+          maxTokens: 4500,
+          timeoutMs: 25000,
+          systemPrompt,
+        } satisfies LLMOptions;
         const usage = (result: Awaited<ReturnType<LLMProvider['generateText']>>) => ({
           tenantId: job.tenantId,
           userId: plan.requesterId,

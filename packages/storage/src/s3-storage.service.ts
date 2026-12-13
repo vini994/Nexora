@@ -22,6 +22,7 @@ import type {
 @Injectable()
 export class S3StorageService implements StorageService, OnModuleInit {
   private readonly s3Client: S3Client;
+  private readonly uploadSigningClient: S3Client;
   private readonly bucketName: string;
   private readonly defaultExpirySeconds = 900; // 15 minutes
 
@@ -48,6 +49,12 @@ export class S3StorageService implements StorageService, OnModuleInit {
     }
 
     this.s3Client = new S3Client(clientConfig);
+    // The browser supplies the body after signing. The SDK's default CRC32
+    // would bind the URL to an empty body and reject a nonempty file.
+    this.uploadSigningClient = new S3Client({
+      ...clientConfig,
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+    });
   }
 
   async onModuleInit(): Promise<void> {
@@ -89,7 +96,7 @@ export class S3StorageService implements StorageService, OnModuleInit {
       IfNoneMatch: sizeBytes === undefined ? undefined : '*',
     });
 
-    const url = await getSignedUrl(this.s3Client, command, {
+    const url = await getSignedUrl(this.uploadSigningClient, command, {
       expiresIn: expiresInSeconds,
       ...(sizeBytes === undefined
         ? {}

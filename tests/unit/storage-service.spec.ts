@@ -37,7 +37,7 @@ describe('Storage & Storage Key Utilities', () => {
     });
   });
 
-  it('includes the reserved upload length in the S3 request signature', async () => {
+  it('signs upload length and overwrite prevention without signing an empty-body checksum', async () => {
     const storage = new S3StorageService(
       validateEnv({
         NODE_ENV: 'test',
@@ -48,9 +48,11 @@ describe('Storage & Storage Key Utilities', () => {
       new StructuredLoggerService({ serviceName: 'storage-test', level: 'silent' }),
     );
     const upload = await storage.generateUploadUrl('docs/size.txt', 'text/plain', 900, 12);
-    expect(new URL(upload.url).searchParams.get('X-Amz-SignedHeaders')?.split(';')).toContain(
-      'content-length',
+    const query = new URL(upload.url).searchParams;
+    expect(query.get('X-Amz-SignedHeaders')?.split(';')).toEqual(
+      expect.arrayContaining(['content-length', 'if-none-match']),
     );
+    expect(query.has('x-amz-checksum-crc32')).toBe(false);
   });
 
   describe('MemoryStorageService', () => {

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { IdentifiedRisk, QueryIntent } from '@nexora/contracts';
 import { z } from 'zod';
+import { deterministicProjectPlan } from './deterministic-project-plan';
 import type { LLMOptions, LLMProvider, LLMResponse } from './llm.interface';
 
 @Injectable()
@@ -19,7 +20,9 @@ export class DeterministicLLMProvider implements LLMProvider {
         evidence: z.array(z.object({ title: z.string(), excerpt: z.string() })),
       })
       .safeParse(prompt.startsWith('{"question":') ? (JSON.parse(prompt) as unknown) : null);
-    if (grounded.success) {
+    if (options?.purpose === 'project-planning') {
+      responseText = deterministicProjectPlan(prompt);
+    } else if (grounded.success) {
       const first = grounded.data.evidence[0];
       responseText = first
         ? `Based on verified project records for "${grounded.data.question}": ${first.title}. ${first.excerpt.slice(0, 250)}`

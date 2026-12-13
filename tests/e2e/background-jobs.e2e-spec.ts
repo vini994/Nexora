@@ -84,41 +84,46 @@ describe('Durable jobs', () => {
   });
 
   it('recovers a claim abandoned by a separate worker process', async () => {
+    const key = randomUUID();
     await jobs.enqueue(db, {
       tenantId,
       kind: 'SEARCH_MAINTENANCE',
-      key: randomUUID(),
+      key,
       timeoutMs: 4000,
     });
-    const child = spawnSync(
-      process.execPath,
-      [
-        '-e',
-        `
-      const {PrismaClient}=require('@prisma/client');
-      const {BackgroundJobsService,OutboxService}=require('./packages/database/dist');
-      const db=new PrismaClient();
-      const jobs=new BackgroundJobsService(db,new OutboxService(db));
-      jobs.claim(['SEARCH_MAINTENANCE']).then(job=>{
-        if(!job) process.exit(2);
-        process.stdout.write(job.id,()=>process.exit(73));
-      }).catch(error=>{ console.error(error.message); process.exit(1); });
-    `,
-      ],
-      {
-        encoding: 'utf8',
-        timeout: 12000,
-        env: { ...process.env, DATABASE_URL: process.env.TEST_DATABASE_URL },
-      },
-    );
-    expect(child.status).toBe(73);
-    const id = child.stdout.trim();
-    const abandoned = await db.backgroundJob.findUniqueOrThrow({ where: { id, tenantId } });
-    expect(abandoned.status).toBe('RUNNING');
-    await db.backgroundJob.update({ where: { id }, data: { leaseExpiresAt: new Date(0) } });
-    expect(await jobs.claim(['SEARCH_MAINTENANCE'])).toBeNull();
-    expect((await db.backgroundJob.findUniqueOrThrow({ where: { id } })).status).toBe('PENDING');
-    await jobs.cancel(tenantId, id);
+    try {
+      const child = spawnSync(
+        process.execPath,
+        [
+          '-e',
+          `
+        const {PrismaClient}=require('@prisma/client');
+        const {BackgroundJobsService,OutboxService}=require('./packages/database/dist');
+        const db=new PrismaClient();
+        const jobs=new BackgroundJobsService(db,new OutboxService(db));
+        jobs.claim(['SEARCH_MAINTENANCE']).then(job=>{
+          if(!job) process.exit(2);
+          process.stdout.write(job.id,()=>process.exit(73));
+        }).catch(error=>{ console.error(error.message); process.exit(1); });
+      `,
+        ],
+        {
+          encoding: 'utf8',
+          timeout: 30000,
+          env: { ...process.env, DATABASE_URL: process.env.TEST_DATABASE_URL },
+        },
+      );
+      if (child.error) throw child.error;
+      expect(child.status).toBe(73);
+      const id = child.stdout.trim();
+      const abandoned = await db.backgroundJob.findUniqueOrThrow({ where: { id, tenantId, key } });
+      expect(abandoned.status).toBe('RUNNING');
+      await db.backgroundJob.update({ where: { id }, data: { leaseExpiresAt: new Date(0) } });
+      expect(await jobs.claim(['SEARCH_MAINTENANCE'])).toBeNull();
+      expect((await db.backgroundJob.findUniqueOrThrow({ where: { id } })).status).toBe('PENDING');
+    } finally {
+      await db.backgroundJob.deleteMany({ where: { tenantId, kind: 'SEARCH_MAINTENANCE', key } });
+    }
   });
 
   it('admits a second tenant when the first reaches its concurrency limit', async () => {

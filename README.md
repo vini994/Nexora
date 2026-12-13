@@ -103,3 +103,7 @@ Phase 21 provides deterministic fixtures, a 100,000-object benchmark profile, an
 The Phase 21.1 gate requires three consecutive successful eight-client benchmarks. See the [release report](docs/development/backend-release-report.md) for the measured decision.
 
 Workspace administration uses the live API in `pnpm dev:web`. See the [Phase 27 provider setup](docs/development/phase-27-provider-setup.md) for OAuth callbacks, Stripe sandbox, email and local billing simulation.
+
+The [Phase 28 verification record](docs/development/phase-28-verification-report.md) links the live product-launch smoke test. The [Phase 28.1 release record](docs/development/phase-28.1.md) includes the fresh cumulative gate and the provider acceptance checklist.
+
+The [full-stack release report](docs/development/full-stack-release-report.md) separates local, infrastructure and production readiness. Staging and production require `EMBEDDING_PROVIDER=openai` and `EMBEDDING_API_KEY`. See the [Phase 29–30 checklist](docs/development/phase-28.1-provider-checklist.md) for sandbox configuration and verification.

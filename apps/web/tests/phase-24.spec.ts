@@ -1,4 +1,4 @@
-﻿import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import type { Operations } from '@nexora/api-client';
 
 const origin = 'http://127.0.0.1:5182';
@@ -82,7 +82,7 @@ async function backend(page: Page) {
   const calls: string[] = [];
   await page.route('http://127.0.0.1:3000/v1/**', async (route) => {
     const request = route.request();
-    const { pathname } = new URL(request.url());
+    const { pathname, searchParams } = new URL(request.url());
     const method = request.method();
     const headers = {
       'Access-Control-Allow-Origin': origin,
@@ -213,6 +213,24 @@ async function backend(page: Page) {
     }
     if (pathname === '/v1/project-plans' && method === 'POST')
       return await reply({ id: uuid(20), status: 'QUEUED', version }, 201);
+    if (pathname === '/v1/project-plans/' + uuid(20) + '/compare') {
+      expect(searchParams.get('from')).toBe('1');
+      expect(searchParams.get('to')).toBe('2');
+      return await reply({
+        from: 1,
+        to: 2,
+        added: [],
+        removed: [],
+        changed: [],
+        sections: ['name'],
+      });
+    }
+    if (pathname === '/v1/project-plans/' + uuid(20) + '/regenerate') {
+      expect(request.postDataJSON()).toEqual({ version });
+      version++;
+      approved = false;
+      return await reply({ version, status: 'QUEUED' }, 201);
+    }
     if (pathname.endsWith('/approve')) {
       const body = request.postDataJSON() as { version: number };
       expect(body.version).toBe(version);
@@ -313,7 +331,14 @@ test('brief review, versioned edit, explicit approval and apply', async ({ page 
     .fill(JSON.stringify({ ...content, name: 'Reviewed launch' }));
   await page.getByRole('button', { name: 'Save new version' }).click();
   await expect(page.getByText('Version 2: READY')).toBeVisible();
+  await page.getByRole('button', { name: 'Compare versions' }).click();
+  await expect(page.getByText('Changed sections: name')).toBeVisible();
   await page.getByRole('button', { name: 'Approve version 2' }).click();
+  await expect(page.getByRole('button', { name: 'Apply approved plan' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Regenerate plan' }).click();
+  await expect(page.getByText('Version 3: READY')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Apply approved plan' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Approve version 3' }).click();
   await page.getByRole('button', { name: 'Apply approved plan' }).click();
   await expect(page.getByRole('link', { name: 'Open created project' })).toBeVisible();
 });

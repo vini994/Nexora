@@ -5,6 +5,7 @@ export const LLM_PROVIDER_TOKEN = Symbol('LLM_PROVIDER_TOKEN');
 
 export interface LLMOptions {
   model?: string;
+  purpose?: 'project-planning';
   temperature?: number;
   maxTokens?: number;
   timeoutMs?: number;

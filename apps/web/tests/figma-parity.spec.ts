@@ -6,6 +6,7 @@ const reference = process.env.NEXORA_REFERENCE_URL;
 test.describe.configure({ mode: 'parallel' });
 
 async function capture(page: Page) {
+  await page.bringToFront();
   await expect(page.locator('.skeleton')).toHaveCount(0);
   const bell = page.locator('.bell');
   if (await bell.count()) {
@@ -14,6 +15,9 @@ async function capture(page: Page) {
   }
   await page.evaluate(async () => {
     await document.fonts.ready;
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
   });
   return await page.screenshot({
     animations: 'disabled',
@@ -105,7 +109,9 @@ for (const viewport of [
     async function compare(path: string, name: string, ready: (page: Page) => Promise<void>) {
       await Promise.all([actual.goto(baseURL + path), original.goto(reference + path)]);
       await Promise.all([ready(actual), ready(original)]);
-      const [a, b] = await Promise.all([capture(actual), capture(original)]);
+      // Capture both pages in the foreground so their compositing conditions match.
+      const a = await capture(actual);
+      const b = await capture(original);
       const slug = String(++checked).padStart(2, '0') + '-' + name;
       await Promise.all([
         writeFile(`${out}/${slug}-web.png`, a),

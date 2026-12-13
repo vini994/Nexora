@@ -1,0 +1,2132 @@
+{
+  "baselinePhase211SearchP95Ms": [410, 402, 406],
+  "previousPhase28SearchP95Ms": [694.48, 732.15, 784.53],
+  "phase281BeforeStorageFixSearchP95Ms": [428.72, 437.48, 361.65],
+  "host": {
+    "platform": "win32",
+    "osRelease": "10.0.19045",
+    "node": "v24.13.0",
+    "cpu": "Intel(R) Core(TM) i5-8365U CPU @ 1.60GHz",
+    "logicalCpus": 8,
+    "ramBytes": 16985837568
+  },
+  "dataset": {
+    "projects": 80,
+    "tasks": 72000,
+    "comments": 25600,
+    "documents": 4800,
+    "meetings": 2000,
+    "vectors": 4800,
+    "searchable": 104480
+  },
+  "concurrency": 8,
+  "iterations": 25,
+  "targetSearchP95Ms": 1000,
+  "runs": [
+    {
+      "recordedAt": "2026-12-13T14:39:51.252Z",
+      "scenarios": {
+        "search": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 10.88,
+          "requestsPerSecond": 18.38,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 392.56,
+            "p95": 671.35,
+            "p99": 750.45
+          },
+          "peakConnections": 16,
+          "peakActive": 9,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1399286,
+            "blks_read": 8011,
+            "xact_commit": 5561,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9943075271246936
+        },
+        "workspace": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 8.06,
+          "requestsPerSecond": 24.8,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 305.85,
+            "p95": 460.06,
+            "p99": 566.63
+          },
+          "peakConnections": 16,
+          "peakActive": 8,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 712563,
+            "blks_read": 123,
+            "xact_commit": 2907,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9998274134752191
+        },
+        "project": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 4,
+          "requestsPerSecond": 50.04,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 148.66,
+            "p95": 234.66,
+            "p99": 257.44
+          },
+          "peakConnections": 16,
+          "peakActive": 4,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1527623,
+            "blks_read": 1070,
+            "xact_commit": 1137,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9993000556684697
+        },
+        "impact": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 3.59,
+          "requestsPerSecond": 55.77,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 138.07,
+            "p95": 192.64,
+            "p99": 211.75
+          },
+          "peakConnections": 16,
+          "peakActive": 9,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1460995,
+            "blks_read": 14,
+            "xact_commit": 1369,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9999904175812743
+        },
+        "mutation": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 8.15,
+          "requestsPerSecond": 24.55,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 318.85,
+            "p95": 451.79,
+            "p99": 534.92
+          },
+          "peakConnections": 18,
+          "peakActive": 7,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 339662,
+            "blks_read": 138,
+            "xact_commit": 2548,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9995938787522072
+        },
+        "mixed": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 6.85,
+          "requestsPerSecond": 29.22,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 220.22,
+            "p95": 515.63,
+            "p99": 695.1
+          },
+          "peakConnections": 18,
+          "peakActive": 8,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1009631,
+            "blks_read": 24,
+            "xact_commit": 2815,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9999762295041376
+        }
+      },
+      "searchCohorts": {
+        "common": {
+          "requests": 104,
+          "requestsPerSecondDuringCombinedWorkload": 9.55752658710908,
+          "errorRate": 0,
+          "latencyMs": {
+            "p50": 371.57,
+            "p95": 510.11,
+            "p99": 546.34
+          }
+        },
+        "varied": {
+          "requests": 96,
+          "requestsPerSecondDuringCombinedWorkload": 8.822332234254535,
+          "errorRate": 0,
+          "latencyMs": {
+            "p50": 447.71,
+            "p95": 740.28,
+            "p99": 779.7
+          }
+        }
+      },
+      "searchQuality": [
+        {
+          "tenant": 0,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        }
+      ],
+      "database": {
+        "settings": {
+          "postgres": "PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+          "pgvector": "0.8.7",
+          "max_connections": "100",
+          "shared_buffers": "128MB",
+          "work_mem": "4MB",
+          "hnsw_ef_search": "40",
+          "database_bytes": 237141015
+        },
+        "plans": {
+          "taskKeyword": {
+            "planningMs": 4.151,
+            "executionMs": 1.111,
+            "nodes": [
+              {
+                "node": "Limit",
+                "actualMs": 0.826,
+                "rows": 40,
+                "sharedHits": 14,
+                "sharedReads": 0
+              },
+              {
+                "node": "Index Scan",
+                "index": "tasks_tenant_id_updated_at_idx",
+                "actualMs": 0.806,
+                "rows": 40,
+                "sharedHits": 14,
+                "sharedReads": 0
+              }
+            ]
+          },
+          "selectiveTaskKeyword": {
+            "planningMs": 2.507,
+            "executionMs": 52.155,
+            "nodes": [
+              {
+                "node": "Limit",
+                "actualMs": 51.769,
+                "rows": 0,
+                "sharedHits": 532,
+                "sharedReads": 72
+              },
+              {
+                "node": "Sort",
+                "actualMs": 51.764,
+                "rows": 0,
+                "sharedHits": 532,
+                "sharedReads": 72
+              },
+              {
+                "node": "Bitmap Heap Scan",
+                "actualMs": 51.72,
+                "rows": 0,
+                "sharedHits": 529,
+                "sharedReads": 72
+              },
+              {
+                "node": "BitmapOr",
+                "actualMs": 51.705,
+                "rows": 0,
+                "sharedHits": 529,
+                "sharedReads": 72
+              },
+              {
+                "node": "Bitmap Index Scan",
+                "index": "tasks_search_title_trgm_idx",
+                "actualMs": 26.72,
+                "rows": 0,
+                "sharedHits": 230,
+                "sharedReads": 37
+              },
+              {
+                "node": "Bitmap Index Scan",
+                "index": "tasks_search_description_trgm_idx",
+                "actualMs": 24.976,
+                "rows": 0,
+                "sharedHits": 299,
+                "sharedReads": 35
+              }
+            ]
+          },
+          "tenantVector": {
+            "planningMs": 5.852,
+            "executionMs": 51.884,
+            "nodes": [
+              {
+                "node": "Sort",
+                "actualMs": 51.451,
+                "rows": 40,
+                "sharedHits": 3732,
+                "sharedReads": 0
+              },
+              {
+                "node": "Limit",
+                "actualMs": 51.065,
+                "rows": 40,
+                "sharedHits": 3729,
+                "sharedReads": 0
+              },
+              {
+                "node": "Result",
+                "actualMs": 0.004,
+                "rows": 1,
+                "sharedHits": 0,
+                "sharedReads": 0
+              },
+              {
+                "node": "Sort",
+                "actualMs": 51.046,
+                "rows": 40,
+                "sharedHits": 3729,
+                "sharedReads": 0
+              },
+              {
+                "node": "Hash Join",
+                "actualMs": 48.138,
+                "rows": 1200,
+                "sharedHits": 3729,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Heap Scan",
+                "actualMs": 2.347,
+                "rows": 1200,
+                "sharedHits": 54,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Index Scan",
+                "index": "document_chunks_tenant_id_created_at_idx",
+                "actualMs": 0.175,
+                "rows": 1200,
+                "sharedHits": 3,
+                "sharedReads": 0
+              },
+              {
+                "node": "Hash",
+                "actualMs": 5.829,
+                "rows": 1200,
+                "sharedHits": 52,
+                "sharedReads": 0
+              },
+              {
+                "node": "Hash Join",
+                "actualMs": 4.008,
+                "rows": 1200,
+                "sharedHits": 52,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Heap Scan",
+                "actualMs": 2.276,
+                "rows": 1200,
+                "sharedHits": 50,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Index Scan",
+                "index": "documents_tenant_id_created_at_idx",
+                "actualMs": 0.245,
+                "rows": 1200,
+                "sharedHits": 2,
+                "sharedReads": 0
+              },
+              {
+                "node": "Hash",
+                "actualMs": 0.13,
+                "rows": 20,
+                "sharedHits": 2,
+                "sharedReads": 0
+              },
+              {
+                "node": "Seq Scan",
+                "actualMs": 0.103,
+                "rows": 20,
+                "sharedHits": 2,
+                "sharedReads": 0
+              },
+              {
+                "node": "CTE Scan",
+                "actualMs": 51.115,
+                "rows": 40,
+                "sharedHits": 3729,
+                "sharedReads": 0
+              }
+            ]
+          },
+          "dashboardCounts": {
+            "planningMs": 0.904,
+            "executionMs": 39.619,
+            "nodes": [
+              {
+                "node": "Aggregate",
+                "actualMs": 39.427,
+                "rows": 80,
+                "sharedHits": 763,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Heap Scan",
+                "actualMs": 25.76,
+                "rows": 17920,
+                "sharedHits": 763,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Index Scan",
+                "index": "tasks_tenant_id_due_date_idx",
+                "actualMs": 2.754,
+                "rows": 18060,
+                "sharedHits": 20,
+                "sharedReads": 0
+              }
+            ]
+          }
+        }
+      },
+      "worker": {
+        "events": 240,
+        "published": 240,
+        "processed": 240,
+        "publishMs": {
+          "p50": 1052,
+          "p95": 2068,
+          "p99": 2277
+        },
+        "processingMs": {
+          "p50": 1399,
+          "p95": 2696,
+          "p99": 2789
+        }
+      },
+      "gate": {
+        "meetsSearch": true,
+        "noErrors": true,
+        "quality": true,
+        "converged": true
+      }
+    },
+    {
+      "recordedAt": "2026-12-13T14:41:11.696Z",
+      "scenarios": {
+        "search": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 8.54,
+          "requestsPerSecond": 23.41,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 318.79,
+            "p95": 495.76,
+            "p99": 586.2
+          },
+          "peakConnections": 15,
+          "peakActive": 8,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1420197,
+            "blks_read": 135,
+            "xact_commit": 4893,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9999049518000017
+        },
+        "workspace": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 7.68,
+          "requestsPerSecond": 26.05,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 290.72,
+            "p95": 436.14,
+            "p99": 533.58
+          },
+          "peakConnections": 15,
+          "peakActive": 9,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 709827,
+            "blks_read": 11,
+            "xact_commit": 2770,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9999845035064339
+        },
+        "project": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 4.11,
+          "requestsPerSecond": 48.67,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 152.9,
+            "p95": 259.91,
+            "p99": 281.17
+          },
+          "peakConnections": 15,
+          "peakActive": 5,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1545303,
+            "blks_read": 10,
+            "xact_commit": 1171,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9999935288190807
+        },
+        "impact": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 3.53,
+          "requestsPerSecond": 56.72,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 134.28,
+            "p95": 194.22,
+            "p99": 209.71
+          },
+          "peakConnections": 15,
+          "peakActive": 8,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1367081,
+            "blks_read": 0,
+            "xact_commit": 1265,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 1
+        },
+        "mutation": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 7.24,
+          "requestsPerSecond": 27.62,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 272.46,
+            "p95": 392.05,
+            "p99": 418.41
+          },
+          "peakConnections": 18,
+          "peakActive": 6,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 416770,
+            "blks_read": 54,
+            "xact_commit": 2565,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9998704489184884
+        },
+        "mixed": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 8.39,
+          "requestsPerSecond": 23.85,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 292.61,
+            "p95": 615.9,
+            "p99": 791.88
+          },
+          "peakConnections": 18,
+          "peakActive": 9,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1042570,
+            "blks_read": 28,
+            "xact_commit": 2816,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9999731440114022
+        }
+      },
+      "searchCohorts": {
+        "common": {
+          "requests": 104,
+          "requestsPerSecondDuringCombinedWorkload": 12.172918080451613,
+          "errorRate": 0,
+          "latencyMs": {
+            "p50": 287.39,
+            "p95": 492.7,
+            "p99": 504.85
+          }
+        },
+        "varied": {
+          "requests": 96,
+          "requestsPerSecondDuringCombinedWorkload": 11.23653976657072,
+          "errorRate": 0,
+          "latencyMs": {
+            "p50": 347.05,
+            "p95": 512.14,
+            "p99": 643.43
+          }
+        }
+      },
+      "searchQuality": [
+        {
+          "tenant": 0,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        }
+      ],
+      "database": {
+        "settings": {
+          "postgres": "PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+          "pgvector": "0.8.7",
+          "max_connections": "100",
+          "shared_buffers": "128MB",
+          "work_mem": "4MB",
+          "hnsw_ef_search": "40",
+          "database_bytes": 240385047
+        },
+        "plans": {
+          "taskKeyword": {
+            "planningMs": 3.033,
+            "executionMs": 0.692,
+            "nodes": [
+              {
+                "node": "Limit",
+                "actualMs": 0.643,
+                "rows": 40,
+                "sharedHits": 12,
+                "sharedReads": 0
+              },
+              {
+                "node": "Index Scan",
+                "index": "tasks_tenant_id_updated_at_idx",
+                "actualMs": 0.625,
+                "rows": 40,
+                "sharedHits": 12,
+                "sharedReads": 0
+              }
+            ]
+          },
+          "selectiveTaskKeyword": {
+            "planningMs": 1.476,
+            "executionMs": 28.823,
+            "nodes": [
+              {
+                "node": "Limit",
+                "actualMs": 28.571,
+                "rows": 0,
+                "sharedHits": 644,
+                "sharedReads": 0
+              },
+              {
+                "node": "Sort",
+                "actualMs": 28.569,
+                "rows": 0,
+                "sharedHits": 644,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Heap Scan",
+                "actualMs": 28.541,
+                "rows": 0,
+                "sharedHits": 641,
+                "sharedReads": 0
+              },
+              {
+                "node": "BitmapOr",
+                "actualMs": 28.534,
+                "rows": 0,
+                "sharedHits": 641,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Index Scan",
+                "index": "tasks_search_title_trgm_idx",
+                "actualMs": 14.505,
+                "rows": 0,
+                "sharedHits": 291,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Index Scan",
+                "index": "tasks_search_description_trgm_idx",
+                "actualMs": 14.024,
+                "rows": 0,
+                "sharedHits": 350,
+                "sharedReads": 0
+              }
+            ]
+          },
+          "tenantVector": {
+            "planningMs": 2.317,
+            "executionMs": 22.562,
+            "nodes": [
+              {
+                "node": "Sort",
+                "actualMs": 22.428,
+                "rows": 40,
+                "sharedHits": 3732,
+                "sharedReads": 0
+              },
+              {
+                "node": "Limit",
+                "actualMs": 22.299,
+                "rows": 40,
+                "sharedHits": 3729,
+                "sharedReads": 0
+              },
+              {
+                "node": "Result",
+                "actualMs": 0.003,
+                "rows": 1,
+                "sharedHits": 0,
+                "sharedReads": 0
+              },
+              {
+                "node": "Sort",
+                "actualMs": 22.289,
+                "rows": 40,
+                "sharedHits": 3729,
+                "sharedReads": 0
+              },
+              {
+                "node": "Hash Join",
+                "actualMs": 21,
+                "rows": 1200,
+                "sharedHits": 3729,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Heap Scan",
+                "actualMs": 1.039,
+                "rows": 1200,
+                "sharedHits": 54,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Index Scan",
+                "index": "document_chunks_tenant_id_created_at_idx",
+                "actualMs": 0.058,
+                "rows": 1200,
+                "sharedHits": 3,
+                "sharedReads": 0
+              },
+              {
+                "node": "Hash",
+                "actualMs": 1.73,
+                "rows": 1200,
+                "sharedHits": 52,
+                "sharedReads": 0
+              },
+              {
+                "node": "Hash Join",
+                "actualMs": 1.181,
+                "rows": 1200,
+                "sharedHits": 52,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Heap Scan",
+                "actualMs": 0.659,
+                "rows": 1200,
+                "sharedHits": 50,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Index Scan",
+                "index": "documents_tenant_id_created_at_idx",
+                "actualMs": 0.096,
+                "rows": 1200,
+                "sharedHits": 2,
+                "sharedReads": 0
+              },
+              {
+                "node": "Hash",
+                "actualMs": 0.078,
+                "rows": 20,
+                "sharedHits": 2,
+                "sharedReads": 0
+              },
+              {
+                "node": "Seq Scan",
+                "actualMs": 0.036,
+                "rows": 20,
+                "sharedHits": 2,
+                "sharedReads": 0
+              },
+              {
+                "node": "CTE Scan",
+                "actualMs": 22.319,
+                "rows": 40,
+                "sharedHits": 3729,
+                "sharedReads": 0
+              }
+            ]
+          },
+          "dashboardCounts": {
+            "planningMs": 0.39,
+            "executionMs": 20.185,
+            "nodes": [
+              {
+                "node": "Aggregate",
+                "actualMs": 20.087,
+                "rows": 80,
+                "sharedHits": 805,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Heap Scan",
+                "actualMs": 13.442,
+                "rows": 17920,
+                "sharedHits": 805,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Index Scan",
+                "index": "tasks_tenant_id_due_date_idx",
+                "actualMs": 1.585,
+                "rows": 18093,
+                "sharedHits": 20,
+                "sharedReads": 0
+              }
+            ]
+          }
+        }
+      },
+      "worker": {
+        "events": 240,
+        "published": 240,
+        "processed": 240,
+        "publishMs": {
+          "p50": 1566,
+          "p95": 2449,
+          "p99": 2631
+        },
+        "processingMs": {
+          "p50": 2549,
+          "p95": 4868,
+          "p99": 4950
+        }
+      },
+      "gate": {
+        "meetsSearch": true,
+        "noErrors": true,
+        "quality": true,
+        "converged": true
+      }
+    },
+    {
+      "recordedAt": "2026-12-13T14:42:29.767Z",
+      "scenarios": {
+        "search": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 8.7,
+          "requestsPerSecond": 22.98,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 323.23,
+            "p95": 524.87,
+            "p99": 591.23
+          },
+          "peakConnections": 15,
+          "peakActive": 8,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1385084,
+            "blks_read": 10,
+            "xact_commit": 4776,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9999927802733966
+        },
+        "workspace": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 7.38,
+          "requestsPerSecond": 27.1,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 287.47,
+            "p95": 386.13,
+            "p99": 426.29
+          },
+          "peakConnections": 15,
+          "peakActive": 9,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 785898,
+            "blks_read": 21,
+            "xact_commit": 2850,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9999732796891283
+        },
+        "project": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 3.49,
+          "requestsPerSecond": 57.23,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 133.81,
+            "p95": 174.57,
+            "p99": 197.36
+          },
+          "peakConnections": 15,
+          "peakActive": 5,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1469975,
+            "blks_read": 0,
+            "xact_commit": 1107,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 1
+        },
+        "impact": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 3.91,
+          "requestsPerSecond": 51.11,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 141.32,
+            "p95": 240.08,
+            "p99": 295.41
+          },
+          "peakConnections": 15,
+          "peakActive": 7,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1523725,
+            "blks_read": 11,
+            "xact_commit": 1466,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9999927809016785
+        },
+        "mutation": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 7.49,
+          "requestsPerSecond": 26.72,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 268.33,
+            "p95": 478.18,
+            "p99": 537.87
+          },
+          "peakConnections": 17,
+          "peakActive": 7,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 349134,
+            "blks_read": 57,
+            "xact_commit": 2501,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.9998367655523768
+        },
+        "mixed": {
+          "requests": 200,
+          "success": 200,
+          "seconds": 7.05,
+          "requestsPerSecond": 28.39,
+          "errorRate": 0,
+          "status": {
+            "200": 200
+          },
+          "latencyMs": {
+            "p50": 234.85,
+            "p95": 666.32,
+            "p99": 824.38
+          },
+          "peakConnections": 17,
+          "peakActive": 9,
+          "peakLockWaits": 0,
+          "databaseDelta": {
+            "blks_hit": 1059116,
+            "blks_read": 9,
+            "xact_commit": 2759,
+            "xact_rollback": 0,
+            "temp_bytes": 0,
+            "deadlocks": 0
+          },
+          "bufferHitRate": 0.99999150241945
+        }
+      },
+      "searchCohorts": {
+        "common": {
+          "requests": 104,
+          "requestsPerSecondDuringCombinedWorkload": 11.94970941811177,
+          "errorRate": 0,
+          "latencyMs": {
+            "p50": 285.7,
+            "p95": 503.46,
+            "p99": 539.78
+          }
+        },
+        "varied": {
+          "requests": 96,
+          "requestsPerSecondDuringCombinedWorkload": 11.030501001333942,
+          "errorRate": 0,
+          "latencyMs": {
+            "p50": 360.14,
+            "p95": 534.24,
+            "p99": 774.78
+          }
+        }
+      },
+      "searchQuality": [
+        {
+          "tenant": 0,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 0,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 1,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 2,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 0,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 0,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 7,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 7,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 17,
+          "mode": "vector",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        },
+        {
+          "tenant": 3,
+          "project": 17,
+          "mode": "hybrid",
+          "rank": 1,
+          "status": 200,
+          "wrongProjectDocuments": 0
+        }
+      ],
+      "database": {
+        "settings": {
+          "postgres": "PostgreSQL 16.16 (Debian 16.16-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+          "pgvector": "0.8.7",
+          "max_connections": "100",
+          "shared_buffers": "128MB",
+          "work_mem": "4MB",
+          "hnsw_ef_search": "40",
+          "database_bytes": 243506199
+        },
+        "plans": {
+          "taskKeyword": {
+            "planningMs": 2.574,
+            "executionMs": 0.51,
+            "nodes": [
+              {
+                "node": "Limit",
+                "actualMs": 0.454,
+                "rows": 40,
+                "sharedHits": 9,
+                "sharedReads": 0
+              },
+              {
+                "node": "Index Scan",
+                "index": "tasks_tenant_id_updated_at_idx",
+                "actualMs": 0.441,
+                "rows": 40,
+                "sharedHits": 9,
+                "sharedReads": 0
+              }
+            ]
+          },
+          "selectiveTaskKeyword": {
+            "planningMs": 1.471,
+            "executionMs": 56.844,
+            "nodes": [
+              {
+                "node": "Limit",
+                "actualMs": 56.432,
+                "rows": 0,
+                "sharedHits": 685,
+                "sharedReads": 0
+              },
+              {
+                "node": "Sort",
+                "actualMs": 56.429,
+                "rows": 0,
+                "sharedHits": 685,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Heap Scan",
+                "actualMs": 56.371,
+                "rows": 0,
+                "sharedHits": 682,
+                "sharedReads": 0
+              },
+              {
+                "node": "BitmapOr",
+                "actualMs": 56.362,
+                "rows": 0,
+                "sharedHits": 682,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Index Scan",
+                "index": "tasks_search_title_trgm_idx",
+                "actualMs": 31.492,
+                "rows": 0,
+                "sharedHits": 315,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Index Scan",
+                "index": "tasks_search_description_trgm_idx",
+                "actualMs": 24.864,
+                "rows": 0,
+                "sharedHits": 367,
+                "sharedReads": 0
+              }
+            ]
+          },
+          "tenantVector": {
+            "planningMs": 2.522,
+            "executionMs": 51.65,
+            "nodes": [
+              {
+                "node": "Sort",
+                "actualMs": 51.447,
+                "rows": 40,
+                "sharedHits": 3732,
+                "sharedReads": 0
+              },
+              {
+                "node": "Limit",
+                "actualMs": 51.283,
+                "rows": 40,
+                "sharedHits": 3729,
+                "sharedReads": 0
+              },
+              {
+                "node": "Result",
+                "actualMs": 0.002,
+                "rows": 1,
+                "sharedHits": 0,
+                "sharedReads": 0
+              },
+              {
+                "node": "Sort",
+                "actualMs": 51.272,
+                "rows": 40,
+                "sharedHits": 3729,
+                "sharedReads": 0
+              },
+              {
+                "node": "Hash Join",
+                "actualMs": 47.526,
+                "rows": 1200,
+                "sharedHits": 3729,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Heap Scan",
+                "actualMs": 2.133,
+                "rows": 1200,
+                "sharedHits": 54,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Index Scan",
+                "index": "document_chunks_tenant_id_created_at_idx",
+                "actualMs": 0.1,
+                "rows": 1200,
+                "sharedHits": 3,
+                "sharedReads": 0
+              },
+              {
+                "node": "Hash",
+                "actualMs": 2.138,
+                "rows": 1200,
+                "sharedHits": 52,
+                "sharedReads": 0
+              },
+              {
+                "node": "Hash Join",
+                "actualMs": 1.38,
+                "rows": 1200,
+                "sharedHits": 52,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Heap Scan",
+                "actualMs": 0.782,
+                "rows": 1200,
+                "sharedHits": 50,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Index Scan",
+                "index": "documents_tenant_id_created_at_idx",
+                "actualMs": 0.048,
+                "rows": 1200,
+                "sharedHits": 2,
+                "sharedReads": 0
+              },
+              {
+                "node": "Hash",
+                "actualMs": 0.059,
+                "rows": 20,
+                "sharedHits": 2,
+                "sharedReads": 0
+              },
+              {
+                "node": "Seq Scan",
+                "actualMs": 0.047,
+                "rows": 20,
+                "sharedHits": 2,
+                "sharedReads": 0
+              },
+              {
+                "node": "CTE Scan",
+                "actualMs": 51.354,
+                "rows": 40,
+                "sharedHits": 3729,
+                "sharedReads": 0
+              }
+            ]
+          },
+          "dashboardCounts": {
+            "planningMs": 0.515,
+            "executionMs": 38.108,
+            "nodes": [
+              {
+                "node": "Aggregate",
+                "actualMs": 37.977,
+                "rows": 80,
+                "sharedHits": 804,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Heap Scan",
+                "actualMs": 24.22,
+                "rows": 17920,
+                "sharedHits": 804,
+                "sharedReads": 0
+              },
+              {
+                "node": "Bitmap Index Scan",
+                "index": "tasks_tenant_id_due_date_idx",
+                "actualMs": 1.635,
+                "rows": 18112,
+                "sharedHits": 20,
+                "sharedReads": 0
+              }
+            ]
+          }
+        }
+      },
+      "worker": {
+        "events": 240,
+        "published": 240,
+        "processed": 240,
+        "publishMs": {
+          "p50": 1523,
+          "p95": 2599,
+          "p99": 2860
+        },
+        "processingMs": {
+          "p50": 2723,
+          "p95": 4546,
+          "p99": 4642
+        }
+      },
+      "gate": {
+        "meetsSearch": true,
+        "noErrors": true,
+        "quality": true,
+        "converged": true
+      }
+    }
+  ],
+  "profile": {
+    "conditions": "Fresh API process with PostgreSQL buffers retained. Separate from the cumulative gate.",
+    "firstRequests": {
+      "requests": 8,
+      "latencyMs": {
+        "p50": 362.4,
+        "p95": 390.24,
+        "p99": 390.24
+      },
+      "requestsPerSecond": 20.31445764714907,
+      "errorRate": 0,
+      "databaseDelta": {
+        "blksRead": 11,
+        "blksHit": 9806
+      }
+    },
+    "preFixBenchmarkPlans": {
+      "taskKeyword": {
+        "planningMs": 1.811,
+        "executionMs": 0.468,
+        "nodes": [
+          {
+            "node": "Limit",
+            "actualMs": 0.262,
+            "rows": 40,
+            "sharedHits": 16,
+            "sharedReads": 0
+          },
+          {
+            "node": "Index Scan",
+            "index": "tasks_tenant_id_updated_at_idx",
+            "actualMs": 0.256,
+            "rows": 40,
+            "sharedHits": 16,
+            "sharedReads": 0
+          }
+        ]
+      },
+      "selectiveTaskKeyword": {
+        "planningMs": 1.664,
+        "executionMs": 7.942,
+        "nodes": [
+          {
+            "node": "Limit",
+            "actualMs": 7.718,
+            "rows": 0,
+            "sharedHits": 330,
+            "sharedReads": 0
+          },
+          {
+            "node": "Sort",
+            "actualMs": 7.716,
+            "rows": 0,
+            "sharedHits": 330,
+            "sharedReads": 0
+          },
+          {
+            "node": "Bitmap Heap Scan",
+            "actualMs": 7.691,
+            "rows": 0,
+            "sharedHits": 327,
+            "sharedReads": 0
+          },
+          {
+            "node": "BitmapOr",
+            "actualMs": 7.682,
+            "rows": 0,
+            "sharedHits": 327,
+            "sharedReads": 0
+          },
+          {
+            "node": "Bitmap Index Scan",
+            "index": "tasks_search_title_trgm_idx",
+            "actualMs": 3.341,
+            "rows": 0,
+            "sharedHits": 167,
+            "sharedReads": 0
+          },
+          {
+            "node": "Bitmap Index Scan",
+            "index": "tasks_search_description_trgm_idx",
+            "actualMs": 4.337,
+            "rows": 0,
+            "sharedHits": 160,
+            "sharedReads": 0
+          }
+        ]
+      },
+      "tenantVector": {
+        "planningMs": 2.321,
+        "executionMs": 29.681,
+        "nodes": [
+          {
+            "node": "Sort",
+            "actualMs": 29.54,
+            "rows": 40,
+            "sharedHits": 3736,
+            "sharedReads": 0
+          },
+          {
+            "node": "Limit",
+            "actualMs": 29.471,
+            "rows": 40,
+            "sharedHits": 3733,
+            "sharedReads": 0
+          },
+          {
+            "node": "Result",
+            "actualMs": 0.003,
+            "rows": 1,
+            "sharedHits": 0,
+            "sharedReads": 0
+          },
+          {
+            "node": "Sort",
+            "actualMs": 29.463,
+            "rows": 40,
+            "sharedHits": 3733,
+            "sharedReads": 0
+          },
+          {
+            "node": "Hash Join",
+            "actualMs": 27.59,
+            "rows": 1200,
+            "sharedHits": 3733,
+            "sharedReads": 0
+          },
+          {
+            "node": "Bitmap Heap Scan",
+            "actualMs": 1.395,
+            "rows": 1200,
+            "sharedHits": 58,
+            "sharedReads": 0
+          },
+          {
+            "node": "Bitmap Index Scan",
+            "index": "document_chunks_tenant_id_created_at_idx",
+            "actualMs": 0.138,
+            "rows": 1200,
+            "sharedHits": 4,
+            "sharedReads": 0
+          },
+          {
+            "node": "Hash",
+            "actualMs": 2.378,
+            "rows": 1200,
+            "sharedHits": 52,
+            "sharedReads": 0
+          },
+          {
+            "node": "Hash Join",
+            "actualMs": 1.569,
+            "rows": 1200,
+            "sharedHits": 52,
+            "sharedReads": 0
+          },
+          {
+            "node": "Bitmap Heap Scan",
+            "actualMs": 0.853,
+            "rows": 1200,
+            "sharedHits": 50,
+            "sharedReads": 0
+          },
+          {
+            "node": "Bitmap Index Scan",
+            "index": "documents_tenant_id_created_at_idx",
+            "actualMs": 0.084,
+            "rows": 1200,
+            "sharedHits": 2,
+            "sharedReads": 0
+          },
+          {
+            "node": "Hash",
+            "actualMs": 0.057,
+            "rows": 20,
+            "sharedHits": 2,
+            "sharedReads": 0
+          },
+          {
+            "node": "Seq Scan",
+            "actualMs": 0.046,
+            "rows": 20,
+            "sharedHits": 2,
+            "sharedReads": 0
+          },
+          {
+            "node": "CTE Scan",
+            "actualMs": 29.483,
+            "rows": 40,
+            "sharedHits": 3733,
+            "sharedReads": 0
+          }
+        ]
+      },
+      "dashboardCounts": {
+        "planningMs": 0.297,
+        "executionMs": 30.864,
+        "nodes": [
+          {
+            "node": "Aggregate",
+            "actualMs": 30.786,
+            "rows": 80,
+            "sharedHits": 765,
+            "sharedReads": 0
+          },
+          {
+            "node": "Bitmap Heap Scan",
+            "actualMs": 20.25,
+            "rows": 17920,
+            "sharedHits": 765,
+            "sharedReads": 0
+          },
+          {
+            "node": "Bitmap Index Scan",
+            "index": "tasks_tenant_id_due_date_idx",
+            "actualMs": 1.156,
+            "rows": 18060,
+            "sharedHits": 20,
+            "sharedReads": 0
+          }
+        ]
+      }
+    },
+    "samples": 8,
+    "medianElapsedMs": 347.24,
+    "medianSerializationAndFinishMs": 1.03,
+    "medianStageMs": {
+      "prisma": 449.51,
+      "authentication": 19.26,
+      "embedding": 1.58,
+      "vectorBranch": 93.41,
+      "lexical": 278.04,
+      "fusion": 0.7,
+      "rerank": 0.02,
+      "provider": 279,
+      "authorizationAndSearch": 302.96
+    },
+    "note": "Prisma is summed statement duration across concurrent branches. Stages overlap and should not be added."
+  }
+}

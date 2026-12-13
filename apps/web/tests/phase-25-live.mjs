@@ -156,6 +156,22 @@ try {
   await second.getByRole('button', { name: new RegExp(team + ' member', 'i') }).click();
   await expect(second.getByRole('button', { name: new RegExp(team + ' Workspace') })).toBeVisible();
   if (useObjectStorage) {
+    const uploadRequests = [];
+    const storageOrigin = new URL(process.env.S3_ENDPOINT).origin;
+    first.on('response', (response) => {
+      const url = new URL(response.url());
+      if (
+        url.origin === storageOrigin ||
+        (url.origin === api && url.pathname.includes('/documents'))
+      )
+        uploadRequests.push(
+          `${url.origin === storageOrigin ? 'storage' : 'api'} ${response.request().method()} ${response.status()}`,
+        );
+    });
+    first.on('requestfailed', (request) => {
+      if (new URL(request.url()).origin === storageOrigin)
+        uploadRequests.push(`storage ${request.method()} ${request.failure()?.errorText}`);
+    });
     await first.goto(app + '/documents');
     await first.getByLabel('Upload to project').selectOption(project.id);
     const body = 'Phase 25 searchable release documentation ' + suffix;
@@ -165,7 +181,12 @@ try {
       mimeType: 'text/plain',
       buffer: Buffer.from(body),
     });
-    await first.getByRole('link', { name: filename }).click({ timeout: 40_000 });
+    try {
+      await first.getByRole('link', { name: filename }).click({ timeout: 40_000 });
+    } catch (error) {
+      console.error('Upload request status:', uploadRequests.join(', '));
+      throw error;
+    }
     await expect(first.getByRole('button', { name: 'Download' })).toBeVisible({ timeout: 75_000 });
     await first.getByRole('button', { name: 'Extracted chunks', exact: false }).click();
     await expect(first.getByText(body)).toBeVisible();

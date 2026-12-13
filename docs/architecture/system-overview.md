@@ -2,6 +2,8 @@
 
 The modular NestJS API serves versioned REST routes, validates DTOs and derives actor and tenant contexts from JWTs and active memberships. Modules share Prisma and PostgreSQL. Search combines text retrieval with pgvector. RAG, risk analysis, planning, tool policy and approval handling run in the API.
 
+Staging and production validate the OpenAI embedding selection and credential before startup. Local development and tests can use deterministic embeddings. Use a fresh test embedding index when changing provider or model because vectors from different models are incompatible.
+
 Document and meeting processing, integration activity and notification dispatch run in the worker. Domain writes can enqueue JSONB outbox records in the business transaction. The relay publishes persisted IDs to aggregate-specific Kafka topics. Consumer groups handle retries and dead letters. Task, project and feed database projections can commit their effect with their unique processed-event marker. External side effects require separate recovery semantics.
 
 The realtime process authenticates Socket.IO clients and uses Redis for presence and room publications. The gateway checks the current session before protected delivery to local sockets. Structured logging and OpenTelemetry are shared across processes. The [Phase 14 audit](../development/phase-14-audit.md) documents limitations, including delivery guarantees and provider availability.
@@ -59,3 +61,5 @@ Copilot uses the tenant-authorized RAG pipeline and keeps bounded follow-up cont
 ### Workspace administration browser integration
 
 The typed API client keeps authority in tenant-scoped controllers. OAuth callbacks consume a one-time attempt bound to the active user and workspace and exchange the code on the API. Billing redirects use server-provided sandbox sessions and verified webhook reconciliation. Notification and administrative queries share the user-and-workspace cache boundary. Governance export cursors are consumed separately for each collection.
+
+Kafka topic provisioning and consumer connection startup retry transient metadata and transport errors with bounded backoff. Consumer startup closes partial connections before retrying. The full-stack smoke harness waits for worker initialization before producing workflow events.

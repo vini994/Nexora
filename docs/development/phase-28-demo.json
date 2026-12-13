@@ -1,0 +1,29 @@
+{
+  "status": "PASSED",
+  "provider": "local deterministic",
+  "liveServices": [
+    "PostgreSQL",
+    "Redis",
+    "Kafka",
+    "API",
+    "worker",
+    "Socket.IO",
+    "Vite",
+    "Chromium"
+  ],
+  "signInThroughDashboardMs": 1919,
+  "stages": [
+    "onboarding",
+    "plan",
+    "DAG",
+    "delay",
+    "impact",
+    "recommendation",
+    "approval",
+    "task update",
+    "realtime",
+    "notifications",
+    "audit",
+    "cross-tenant denial"
+  ]
+}

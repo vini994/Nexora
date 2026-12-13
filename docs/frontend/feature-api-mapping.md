@@ -98,3 +98,17 @@ Operation evidence for behavior that OpenAPI alone cannot express includes the [
 ## Phase 27 control audit
 
 The normal runtime uses the typed server contracts above. The intentional Figma preview keeps its original fixtures. Live replacements use server-supported automation triggers and recipients, supported notification categories, cursor-based export pages and the most recent audit records. The prototype's free-form text operator, channel-only rule actions, generic document mute, invented provider actions and fabricated session device labels have no equivalent backend behavior. Live integrations expose GitHub and Google Calendar. Provider setup is documented in the [Phase 27 setup guide](../development/phase-27-provider-setup.md).
+
+## Phase 28 planning controls
+
+Live plan review exposes regeneration for eligible unapplied drafts through `POST /project-plans/{id}/regenerate` and a version comparison form through the existing comparison operation. Generated plans retain their source-backed preview, explicit version approval and transactional application. The local provider now returns a bounded structured plan for the developer workflow. Credentialed generation quality is tracked in the [Phase 28 matrix](../development/phase-28-matrix.md).
+
+## Phase 28.1 verification
+
+The existing typed contracts and OpenAPI drift check passed in the fresh cumulative release gate. Two local browsers verified invitation and active workspace isolation, a Kanban version conflict with rollback and realtime retry, notification preferences, local checkout restrictions, automation lifecycle, retention, governed export and AI budget persistence. Provider redirects and delivery, Stripe sandbox settlement, hosted AI quality and hosted storage require separate credentialed verification. See the [current requirement matrix](../development/phase-28-matrix.md) and [provider setup checklist](../development/phase-28.1-provider-checklist.md).
+
+The live knowledge workspace check verified signed document and recording transfers through private local S3-compatible storage, worker extraction, deterministic meeting processing, permission-scoped search and two-user comment, reply and reaction updates. The storage fix preserves the existing upload and confirmation contracts.
+
+## Phase 28.2 verification
+
+The real browser verified email verification, password recovery, prior-session revocation, recovery-code reuse denial and the Google Calendar missing-credential state. Browser contract tests passed for ownership and tenant guards, expired approvals, provider callback replay and administrative controls. The authenticated control-level sweep and credentialed acceptance are tracked separately. [Phase 28.2 evidence](../development/phase-28.2.md)

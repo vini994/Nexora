@@ -1,4 +1,4 @@
-﻿import type { Operations, Schemas } from '@nexora/api-client';
+import type { Operations, Schemas } from '@nexora/api-client';
 import type { createSessionApi } from './session-api';
 import type { Status } from '@/shared/model';
 
@@ -71,6 +71,14 @@ export function createProjectApi({ perform }: ReturnType<typeof createSessionApi
       perform((api) => api.request('PlanningController_submit', { body })),
     plan: (id: string, signal?: AbortSignal) =>
       perform((api) => api.request('PlanningController_get', { path: { id } }, { signal })),
+    regeneratePlan: (id: string, version: number) =>
+      perform((api) =>
+        api.request('PlanningController_regenerate', { path: { id }, body: { version } }),
+      ),
+    comparePlans: (id: string, from: number, to: number) =>
+      perform((api) =>
+        api.request('PlanningController_compare', { path: { id }, query: { from, to } }),
+      ),
     editPlan: (id: string, version: number, content: PlanContent) =>
       perform((api) =>
         api.request('PlanningController_edit', { path: { id }, body: { version, content } }),

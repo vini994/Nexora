@@ -63,8 +63,8 @@ describe('Infrastructure Health & Failure Resilience (Integration)', () => {
       const env = validateEnv({
         NODE_ENV: 'test',
         DATABASE_URL: process.env.TEST_DATABASE_URL,
-        REDIS_URL: 'redis://localhost:6379',
-        KAFKA_BROKERS: 'localhost:9092',
+        REDIS_URL: process.env.REDIS_URL ?? 'redis://localhost:6379',
+        KAFKA_BROKERS: process.env.KAFKA_BROKERS ?? 'localhost:9092',
       });
 
       // 1. PostgreSQL

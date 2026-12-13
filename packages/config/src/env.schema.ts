@@ -227,6 +227,15 @@ export const EnvSchema = z
         });
       }
     }
+    if (env.NODE_ENV === 'staging' || env.NODE_ENV === 'production') {
+      if (env.EMBEDDING_PROVIDER !== 'openai' || !env.EMBEDDING_API_KEY) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['EMBEDDING_PROVIDER'],
+          message: 'Staging and production require openai and EMBEDDING_API_KEY',
+        });
+      }
+    }
     if (env.NODE_ENV === 'production') {
       if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) {
         ctx.addIssue({

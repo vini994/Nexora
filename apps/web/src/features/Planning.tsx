@@ -1,4 +1,4 @@
-﻿import { useMutation } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { EditProjectPlanSchema, SubmitProductBriefSchema } from '@nexora/contracts';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useState, type FormEvent } from 'react';
@@ -131,6 +131,14 @@ function PlanReview({ id, canWrite }: { id: string; canWrite: boolean }) {
     },
     onSuccess: refresh,
   });
+  const regenerate = useMutation({
+    mutationFn: (version: number) => projectApi.regeneratePlan(id, version),
+    onSuccess: refresh,
+  });
+  const compare = useMutation({
+    mutationFn: ({ from, to }: { from: number; to: number }) =>
+      projectApi.comparePlans(id, from, to),
+  });
   const plan = query.data;
   if (!plan) return <Guard query={query}>{null}</Guard>;
   const preview = plan.preview;
@@ -259,6 +267,90 @@ function PlanReview({ id, canWrite }: { id: string; canWrite: boolean }) {
                 Save new version
               </Button>
             </form>
+          </Card>
+        )}
+        {canWrite && !plan.appliedVersion && plan.status !== 'QUEUED' && (
+          <Card className="p-5 form-stack">
+            <SectionTitle
+              title="Regenerate draft"
+              description="Generation creates a new version that needs its own approval."
+            />
+            <Button
+              variant="secondary"
+              disabled={regenerate.isPending || action.isPending || edit.isPending}
+              onClick={() => regenerate.mutate(plan.currentVersion)}
+            >
+              Regenerate plan
+            </Button>
+            {regenerate.isError && (
+              <ErrorState error={regenerate.error} retry={() => void query.refetch()} />
+            )}
+          </Card>
+        )}
+        {plan.currentVersion > 1 && (
+          <Card className="p-5 form-stack">
+            <SectionTitle title="Compare plan versions" />
+            <form
+              className="toolbar"
+              key={plan.currentVersion}
+              onSubmit={(event) => {
+                event.preventDefault();
+                const values = new FormData(event.currentTarget);
+                compare.mutate({ from: Number(values.get('from')), to: Number(values.get('to')) });
+              }}
+            >
+              <Field label="From version" name="compare-from">
+                <input
+                  id="compare-from"
+                  name="from"
+                  type="number"
+                  min={1}
+                  max={plan.currentVersion}
+                  defaultValue={plan.currentVersion - 1}
+                  required
+                />
+              </Field>
+              <Field label="To version" name="compare-to">
+                <input
+                  id="compare-to"
+                  name="to"
+                  type="number"
+                  min={1}
+                  max={plan.currentVersion}
+                  defaultValue={plan.currentVersion}
+                  required
+                />
+              </Field>
+              <Button variant="secondary" type="submit" disabled={compare.isPending}>
+                Compare versions
+              </Button>
+            </form>
+            {compare.isError && <ErrorState error={compare.error} retry={() => compare.reset()} />}
+            {compare.data && (
+              <div aria-live="polite">
+                <p>
+                  Version {compare.data.from} to {compare.data.to}
+                </p>
+                {compare.data.added.map((task) => (
+                  <p key={task.id}>Added: {task.title}</p>
+                ))}
+                {compare.data.removed.map((task) => (
+                  <p key={task.id}>Removed: {task.title}</p>
+                ))}
+                {compare.data.changed.map(({ before, after }) => (
+                  <p key={after.id}>
+                    Changed: {before.title} to {after.title}
+                  </p>
+                ))}
+                {compare.data.sections.length ? (
+                  <p>Changed sections: {compare.data.sections.join(', ')}</p>
+                ) : null}
+                {!compare.data.added.length &&
+                  !compare.data.removed.length &&
+                  !compare.data.changed.length &&
+                  !compare.data.sections.length && <p>No changes</p>}
+              </div>
+            )}
           </Card>
         )}
         {plan.status === 'FAILED' && (
